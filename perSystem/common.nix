@@ -552,6 +552,22 @@
         # watchdog's resolution of its names (`resolve_topology`).
         disableLedgerPeers = os == "windows";
 
+        # The port of the node's Prometheus server, one per network so that two
+        # Daedalus networks running side by side do not share it. The watchdog
+        # reads the established peer count from it, and only from the node it
+        # started (`node.metrics_port`). The ports are below the ranges the
+        # operating systems hand out to outgoing connections (32768 on Linux,
+        # 49152 on Windows and macOS), and apart from 12798, the port the
+        # shipped configuration used for every network, and from 12788, the EKG
+        # port of older node configurations.
+        metricsPorts = {
+          mainnet = 12831;
+          "mainnet-flight" = 12832;
+          preprod = 12833;
+          preview = 12834;
+        };
+        metricsPort = metricsPorts.${network} or null;
+
         mkConfigFiles = nodeConfigFiles: daedalusConfig: installerConfig: dappRuntimeConfig: let
           isLinux = os == "linux";
           isWindows = os == "windows";
@@ -649,7 +665,15 @@
                 # watchdog resolves the names in it before each node start and
                 # gives the node addresses for every name that resolves now or
                 # has resolved before.
-                // lib.optionalAttrs disableLedgerPeers {resolve_topology = true;};
+                // lib.optionalAttrs disableLedgerPeers {resolve_topology = true;}
+                # Restart a node that has had no established peers for a sustained
+                # period while a bootstrap relay is reachable. Every threshold is
+                # the watchdog's default. The port is the one the node configuration
+                # serves its metrics on.
+                // lib.optionalAttrs (metricsPort != null) {
+                  metrics_port = metricsPort;
+                  peer_watch = {};
+                };
               wallet = {
                 exe = wWalletBin;
                 args =
@@ -767,13 +791,35 @@
               mkNetworkCfg "pre-release-preview"
               "https://aggregator.pre-release-preview.api.mithril.network/aggregator";
           };
+          withMetricsPort = config:
+            if metricsPort == null || !(config ? TraceOptions) || !((config.TraceOptions."" or {}) ? backends)
+            then config
+            else
+              config
+              // {
+                TraceOptions =
+                  config.TraceOptions
+                  // {
+                    "" =
+                      config.TraceOptions.""
+                      // {
+                        backends =
+                          map
+                          (backend:
+                            if lib.hasPrefix "PrometheusSimple" backend
+                            then "PrometheusSimple suffix 127.0.0.1 ${toString metricsPort}"
+                            else backend)
+                          config.TraceOptions."".backends;
+                      };
+                  };
+              };
           nodeConfig = let
             nodeConfigAttrs =
               if (null == null)
               then envCfg.nodeConfig
               else __fromJSON (__readFile null);
           in
-            builtins.toJSON (filterMonitoring (nodeConfigAttrs
+            builtins.toJSON (filterMonitoring (withMetricsPort nodeConfigAttrs
               // {
                 # cardano-node defaults this to the machine host name, which it
                 # writes to stdout in the console code page and crashes on when

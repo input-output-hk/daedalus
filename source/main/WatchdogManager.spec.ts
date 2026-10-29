@@ -174,6 +174,44 @@ describe('WatchdogManager wallet no-response', () => {
   });
 });
 
+describe('WatchdogManager node no-peers', () => {
+  const noPeers = (willRestart: boolean, trigger = 'metrics') => ({
+    event: 'node_no_peers',
+    no_peers_ms: 1_200_000,
+    trigger,
+    reachable_relay: 'relay.example (192.0.2.1:3001)',
+    restart_attempt: 1,
+    will_restart: willRestart,
+  });
+
+  it('starts with no restarts for no peers', () => {
+    const { manager } = makeManager();
+    expect(manager.getState().nodeNoPeersRestarts).toBe(0);
+    expect(manager.getState().lastNodeNoPeers).toBeNull();
+  });
+
+  it('counts a restart and keeps the trigger', () => {
+    const { manager, emit } = makeManager();
+    emit(noPeers(true, 'log'));
+    emit(noPeers(true));
+    const state = manager.getState();
+    expect(state.nodeNoPeersRestarts).toBe(2);
+    expect(state.lastNodeNoPeers).toMatchObject({
+      trigger: 'metrics',
+      willRestart: true,
+    });
+    expect(state.lastNodeNoPeers?.at).toBeGreaterThan(0);
+  });
+
+  it('does not count the verdict that leaves the node running', () => {
+    const { manager, emit } = makeManager();
+    emit(noPeers(true));
+    emit(noPeers(false));
+    expect(manager.getState().nodeNoPeersRestarts).toBe(1);
+    expect(manager.getState().lastNodeNoPeers?.willRestart).toBe(false);
+  });
+});
+
 describe('WatchdogManager unrecoverable state', () => {
   it('records node_unrecoverable', () => {
     const { manager, emit } = makeManager();

@@ -18,6 +18,12 @@
 // With MOCK_NODE_LATE_LINES=<file> it prints that file's contents to stdout
 // once a file named <socket_path>.late exists, and keeps running, so a test
 // can inject log lines after the wallet is ready.
+// With MOCK_NODE_METRICS_PORT=<port> it serves Prometheus text on
+// 127.0.0.1:<port> at /metrics, like cardano-node's metrics server: the
+// established peer count read from the file MOCK_NODE_PEERS_FILE on every
+// request (0 if the file is absent), and the start time of the process, or
+// the value of MOCK_NODE_METRICS_START_TIME (Unix seconds) when set, so a
+// test can make it look like another process.
 //
 // Given --topology <file>, it prints the path and, on one line, the contents of
 // that file, so a test can assert on the topology the node was started with.
@@ -59,6 +65,7 @@ fn main() {
     if let Some(file) = std::env::var_os("MOCK_NODE_LATE_LINES") {
         print_when_triggered(&socket_path, &file);
     }
+    serve_metrics_if_asked();
 
     if let Some(ms) = std::env::var("MOCK_NODE_CRASH_AFTER_READY_MS")
         .ok()
@@ -94,6 +101,50 @@ fn print_when_triggered(socket_path: &str, file: &std::ffi::OsStr) {
         let mut out = std::io::stdout();
         out.write_all(text.as_bytes()).unwrap();
         out.flush().unwrap();
+    });
+}
+
+/// Serve `/metrics` on a thread when MOCK_NODE_METRICS_PORT is set.
+fn serve_metrics_if_asked() {
+    let Some(port) = std::env::var("MOCK_NODE_METRICS_PORT")
+        .ok()
+        .and_then(|v| v.parse::<u16>().ok())
+    else {
+        return;
+    };
+    let listener = std::net::TcpListener::bind(("127.0.0.1", port)).expect("bind the metrics port");
+    let started = std::env::var("MOCK_NODE_METRICS_START_TIME")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or_else(|| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs()
+        });
+    let peers_file = std::env::var_os("MOCK_NODE_PEERS_FILE");
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let mut request = [0u8; 1024];
+            let _ = std::io::Read::read(&mut stream, &mut request);
+            let peers: u64 = peers_file
+                .as_ref()
+                .and_then(|f| std::fs::read_to_string(f).ok())
+                .and_then(|t| t.trim().parse().ok())
+                .unwrap_or(0);
+            let body = format!(
+                "# TYPE cardano_node_metrics_peerSelection_EstablishedPeers_int gauge\n\
+                 cardano_node_metrics_peerSelection_EstablishedPeers_int {peers}\n\
+                 # TYPE cardano_node_metrics_node_start_time_int gauge\n\
+                 cardano_node_metrics_node_start_time_int {started}\n# EOF\n"
+            );
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: text/plain;version=0.0.4;charset=utf-8\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            );
+        }
     });
 }
 

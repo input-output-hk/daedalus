@@ -29,6 +29,7 @@ import type {
   WalletDbDamage,
   WalletDbRepairView,
   WalletUnresponsive,
+  NodeNoPeers,
 } from '../../../common/types/watchdog.types';
 
 // DEFINE CONSTANTS
@@ -128,6 +129,8 @@ export default class BackendStore extends Store {
   @observable lastWalletExitSignal: string | null = null;
   @observable walletUnresponsiveRestarts = 0;
   @observable lastWalletUnresponsive: WalletUnresponsive | null = null;
+  @observable nodeNoPeersRestarts = 0;
+  @observable lastNodeNoPeers: NodeNoPeers | null = null;
   @observable mithrilSignificantlyBehind: {
     localImmutableCount: number;
     latestCertifiedImmutable: number;
@@ -303,6 +306,8 @@ export default class BackendStore extends Store {
         this.lastWalletExitSignal = state.lastWalletExitSignal;
         this.walletUnresponsiveRestarts = state.walletUnresponsiveRestarts ?? 0;
         this.lastWalletUnresponsive = state.lastWalletUnresponsive ?? null;
+        this.nodeNoPeersRestarts = state.nodeNoPeersRestarts ?? 0;
+        this.lastNodeNoPeers = state.lastNodeNoPeers ?? null;
         if (!this._mithrilPromptDismissed) {
           this.mithrilSignificantlyBehind = state.mithrilSignificantlyBehind;
         }

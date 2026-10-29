@@ -62,6 +62,12 @@ export interface WatchdogState {
   // The latest such event; willRestart is false once the watchdog has stopped
   // restarting the wallet by itself
   lastWalletUnresponsive: WalletUnresponsive | null;
+  // Times the watchdog restarted cardano-node because it had no established
+  // peers while the network was reachable
+  nodeNoPeersRestarts: number;
+  // The latest such event; willRestart is false once the watchdog has stopped
+  // restarting the node by itself
+  lastNodeNoPeers: NodeNoPeers | null;
   // Set once when probe fires and node is significantly behind certified tip
   mithrilSignificantlyBehind: {
     localImmutableCount: number;
@@ -141,6 +147,14 @@ export type WalletDbRepairView = 'offer' | 'repairing' | 'done';
 export type WalletUnresponsive = {
   at: number;
   lastError: string;
+  willRestart: boolean;
+};
+
+// NodeNoPeers — the latest node_no_peers event, with the time Daedalus
+// received it. trigger is `metrics` or `log`.
+export type NodeNoPeers = {
+  at: number;
+  trigger: string;
   willRestart: boolean;
 };
 

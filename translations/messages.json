@@ -1852,6 +1852,36 @@
         "id": "daedalus.diagnostics.dialog.lastWalletUnresponsiveStopped"
       },
       {
+        "defaultMessage": "!!!Node restarts after no peers",
+        "description": "Number of times the watchdog restarted cardano-node because it had no established peers while the network was reachable",
+        "id": "daedalus.diagnostics.dialog.nodeNoPeersRestarts"
+      },
+      {
+        "defaultMessage": "!!!Last node no-peers event",
+        "description": "When the watchdog last found that cardano-node had no established peers while the network was reachable, and what it found",
+        "id": "daedalus.diagnostics.dialog.lastNodeNoPeers"
+      },
+      {
+        "defaultMessage": "!!!{time}: the node had no established peers",
+        "description": "Time of the most recent event where cardano-node had no established peers, found from its metrics",
+        "id": "daedalus.diagnostics.dialog.lastNodeNoPeersMetrics"
+      },
+      {
+        "defaultMessage": "!!!{time}: the node had no established peers. Automatic restarts are paused (limit reached).",
+        "description": "Time of the most recent event where cardano-node had no established peers, found from its metrics, when the watchdog has paused restarting the node by itself",
+        "id": "daedalus.diagnostics.dialog.lastNodeNoPeersMetricsStopped"
+      },
+      {
+        "defaultMessage": "!!!{time}: the node reported a bootstrap peers timeout",
+        "description": "Time of the most recent event where cardano-node reported in its log that its bootstrap peers timed out",
+        "id": "daedalus.diagnostics.dialog.lastNodeNoPeersLog"
+      },
+      {
+        "defaultMessage": "!!!{time}: the node reported a bootstrap peers timeout. Automatic restarts are paused (limit reached).",
+        "description": "Time of the most recent event where cardano-node reported in its log that its bootstrap peers timed out, when the watchdog has paused restarting the node by itself",
+        "id": "daedalus.diagnostics.dialog.lastNodeNoPeersLogStopped"
+      },
+      {
         "defaultMessage": "!!!Watchdog process ID",
         "description": "PID of the cardano-watchdog supervisor process",
         "id": "daedalus.diagnostics.dialog.watchdogPid"

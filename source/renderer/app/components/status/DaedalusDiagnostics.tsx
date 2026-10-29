@@ -25,6 +25,7 @@ import { formatDiagnosticsText } from '../../utils/formatDiagnosticsText';
 import type { DiagnosticsTextSection } from '../../utils/formatDiagnosticsText';
 import type {
   ChainDamage,
+  NodeNoPeers,
   WalletUnresponsive,
 } from '../../../../common/types/watchdog.types';
 import { getSupportUrl } from '../../../../common/utils/reporting';
@@ -198,6 +199,44 @@ export const messages = defineMessages({
     defaultMessage: '!!!{time}: {error}. Automatic restarts have stopped.',
     description:
       'Time and last error of the most recent wallet no-response, when the watchdog has stopped restarting the wallet by itself',
+  },
+  nodeNoPeersRestarts: {
+    id: 'daedalus.diagnostics.dialog.nodeNoPeersRestarts',
+    defaultMessage: '!!!Node restarts after no peers',
+    description:
+      'Number of times the watchdog restarted cardano-node because it had no established peers while the network was reachable',
+  },
+  lastNodeNoPeers: {
+    id: 'daedalus.diagnostics.dialog.lastNodeNoPeers',
+    defaultMessage: '!!!Last node no-peers event',
+    description:
+      'When the watchdog last found that cardano-node had no established peers while the network was reachable, and what it found',
+  },
+  lastNodeNoPeersMetrics: {
+    id: 'daedalus.diagnostics.dialog.lastNodeNoPeersMetrics',
+    defaultMessage: '!!!{time}: the node had no established peers',
+    description:
+      'Time of the most recent event where cardano-node had no established peers, found from its metrics',
+  },
+  lastNodeNoPeersMetricsStopped: {
+    id: 'daedalus.diagnostics.dialog.lastNodeNoPeersMetricsStopped',
+    defaultMessage:
+      '!!!{time}: the node had no established peers. Automatic restarts are paused (limit reached).',
+    description:
+      'Time of the most recent event where cardano-node had no established peers, found from its metrics, when the watchdog has paused restarting the node by itself',
+  },
+  lastNodeNoPeersLog: {
+    id: 'daedalus.diagnostics.dialog.lastNodeNoPeersLog',
+    defaultMessage: '!!!{time}: the node reported a bootstrap peers timeout',
+    description:
+      'Time of the most recent event where cardano-node reported in its log that its bootstrap peers timed out',
+  },
+  lastNodeNoPeersLogStopped: {
+    id: 'daedalus.diagnostics.dialog.lastNodeNoPeersLogStopped',
+    defaultMessage:
+      '!!!{time}: the node reported a bootstrap peers timeout. Automatic restarts are paused (limit reached).',
+    description:
+      'Time of the most recent event where cardano-node reported in its log that its bootstrap peers timed out, when the watchdog has paused restarting the node by itself',
   },
   watchdogPid: {
     id: 'daedalus.diagnostics.dialog.watchdogPid',
@@ -530,6 +569,24 @@ const formatLastUnresponsive = (
     { time: new Date(value.at).toISOString(), error: value.lastError }
   );
 
+// The latest node no-peers event as one line: when it happened, how the
+// watchdog found out, and whether it has stopped restarting the node.
+const formatLastNoPeers = (
+  formatMessage: (message: any, values?: Record<string, any>) => string,
+  value: NodeNoPeers
+): string => {
+  const fromLog = value.trigger === 'log';
+  let message = fromLog
+    ? messages.lastNodeNoPeersLog
+    : messages.lastNodeNoPeersMetrics;
+  if (!value.willRestart) {
+    message = fromLog
+      ? messages.lastNodeNoPeersLogStopped
+      : messages.lastNodeNoPeersMetricsStopped;
+  }
+  return formatMessage(message, { time: new Date(value.at).toISOString() });
+};
+
 type Props = {
   systemInfo: SystemInfo;
   coreInfo: CoreSystemInfo;
@@ -787,6 +844,8 @@ class DaedalusDiagnostics extends Component<Props, State> {
       lastWalletExitCode,
       walletUnresponsiveRestarts,
       lastWalletUnresponsive,
+      nodeNoPeersRestarts,
+      lastNodeNoPeers,
       nodeSocketWaitMs,
       walletReadyWaitMs,
     } = coreInfo;
@@ -957,6 +1016,14 @@ class DaedalusDiagnostics extends Component<Props, State> {
                     intl.formatMessage,
                     lastWalletUnresponsive
                   )
+                )}
+              {nodeNoPeersRestarts != null &&
+                nodeNoPeersRestarts > 0 &&
+                getRow('nodeNoPeersRestarts', nodeNoPeersRestarts)}
+              {lastNodeNoPeers != null &&
+                getRow(
+                  'lastNodeNoPeers',
+                  formatLastNoPeers(intl.formatMessage, lastNodeNoPeers)
                 )}
               {nodeSocketWaitMs != null &&
                 getRow('nodeSocketWaitMs', `${nodeSocketWaitMs}ms`)}
@@ -1348,6 +1415,18 @@ class DaedalusDiagnostics extends Component<Props, State> {
                     formatMessage,
                     coreInfo.lastWalletUnresponsive
                   )
+                ),
+              ]
+            : []),
+          ...(coreInfo.nodeNoPeersRestarts != null &&
+          coreInfo.nodeNoPeersRestarts > 0
+            ? [row('nodeNoPeersRestarts', coreInfo.nodeNoPeersRestarts)]
+            : []),
+          ...(coreInfo.lastNodeNoPeers != null
+            ? [
+                row(
+                  'lastNodeNoPeers',
+                  formatLastNoPeers(formatMessage, coreInfo.lastNodeNoPeers)
                 ),
               ]
             : []),

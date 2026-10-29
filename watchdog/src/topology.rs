@@ -442,6 +442,85 @@ pub async fn node_args_for_start(node: &NodeConfig) -> Vec<String> {
     .await
 }
 
+/// A relay named in the topology: a host name or an IP literal, and a port.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Relay {
+    pub host: String,
+    pub port: u16,
+}
+
+/// The bootstrap relays in `topology`; when it lists none, its public roots.
+/// An access point without a port is an SRV domain to the node and is not
+/// tried, and neither is an unspecified address or port 0, which would reach
+/// this machine. Local roots are not included: they are the user's own nodes, and a
+/// reachable one does not show that the network is.
+pub fn bootstrap_relays_in(topology: &Value) -> Vec<Relay> {
+    fn collect(list: Option<&Value>, relays: &mut Vec<Relay>) {
+        for point in list.and_then(Value::as_array).into_iter().flatten() {
+            let host = point.get("address").and_then(Value::as_str);
+            let port = point
+                .get("port")
+                .and_then(Value::as_u64)
+                .and_then(|p| u16::try_from(p).ok());
+            if let (Some(host), Some(port)) = (host, port.filter(|p| *p != 0)) {
+                let literal = host.trim_start_matches('[').trim_end_matches(']');
+                if literal
+                    .parse::<IpAddr>()
+                    .is_ok_and(|ip| ip.is_unspecified())
+                {
+                    continue;
+                }
+                let relay = Relay {
+                    host: host
+                        .trim_start_matches('[')
+                        .trim_end_matches(']')
+                        .to_string(),
+                    port,
+                };
+                if !relays.contains(&relay) {
+                    relays.push(relay);
+                }
+            }
+        }
+    }
+    let mut relays = Vec::new();
+    collect(topology.get("bootstrapPeers"), &mut relays);
+    if relays.is_empty() {
+        for group in topology
+            .get("publicRoots")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            collect(group.get("accessPoints"), &mut relays);
+        }
+    }
+    relays
+}
+
+/// The bootstrap relays of the topology file the node is configured with
+/// (`--topology` in `node.args`, not the resolved copy), read afresh. Empty
+/// when the file cannot be read.
+pub async fn bootstrap_relays(args: &[String], state_dir: &str) -> Vec<Relay> {
+    let Some(arg) = state::flag_value(args, "--topology") else {
+        return Vec::new();
+    };
+    let path = Path::new(state_dir).join(arg);
+    match tokio::fs::read_to_string(&path).await {
+        Ok(text) => match serde_json::from_str::<Value>(&text) {
+            Ok(topology) => bootstrap_relays_in(&topology),
+            Err(e) => {
+                warn!("topology: cannot parse {}: {e}", path.display());
+                Vec::new()
+            }
+        },
+        Err(e) => {
+            warn!("topology: cannot read {}: {e}", path.display());
+            Vec::new()
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -992,5 +1071,52 @@ mod tests {
             .unwrap();
         assert!(address.is_loopback());
         assert_eq!(resolved["bootstrapPeers"][0]["port"], 3001);
+    }
+
+    #[test]
+    fn bootstrap_relays_in_lists_bootstrap_peers_and_falls_back_to_public_roots() {
+        let with_bootstrap = json!({
+            "bootstrapPeers": [{"address": "a.example", "port": 3001}, {"address": "[::1]", "port": 3002}],
+            "publicRoots": [{"accessPoints": [{"address": "p.example", "port": 1}]}]
+        });
+        assert_eq!(
+            bootstrap_relays_in(&with_bootstrap),
+            vec![
+                Relay {
+                    host: "a.example".into(),
+                    port: 3001
+                },
+                Relay {
+                    host: "::1".into(),
+                    port: 3002
+                }
+            ]
+        );
+        let without = json!({
+            "bootstrapPeers": [],
+            "publicRoots": [{"accessPoints": [{"address": "p.example", "port": 1}]}]
+        });
+        assert_eq!(
+            bootstrap_relays_in(&without),
+            vec![Relay {
+                host: "p.example".into(),
+                port: 1
+            }]
+        );
+        assert!(bootstrap_relays_in(&json!({})).is_empty());
+        let unusable = json!({"bootstrapPeers": [
+            {"address": "srv.example"},
+            {"address": "0.0.0.0", "port": 3001},
+            {"address": "[::]", "port": 3001},
+            {"address": "zero.example", "port": 0},
+            {"address": "ok.example", "port": 3001}
+        ]});
+        assert_eq!(
+            bootstrap_relays_in(&unusable),
+            vec![Relay {
+                host: "ok.example".into(),
+                port: 3001
+            }]
+        );
     }
 }

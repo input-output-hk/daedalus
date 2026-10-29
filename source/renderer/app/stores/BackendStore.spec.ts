@@ -1277,6 +1277,42 @@ describe('BackendStore wallet no-response', () => {
   });
 });
 
+describe('BackendStore node no-peers', () => {
+  const polled = (overrides: Record<string, unknown>) => ({
+    hasChain: true,
+    blockSyncProgress: {
+      replayedBlock: 0,
+      validatingChunk: 0,
+      pushingLedger: 0,
+    },
+    mithrilPhase: null,
+    walletUnrecoverable: false,
+    nodeUnrecoverable: false,
+    ...overrides,
+  });
+
+  it('mirrors the count and the last event from the poll', async () => {
+    const store = makeStore();
+    const last = { at: 1000, trigger: 'metrics', willRestart: true };
+    (getCachedBackendStatusChannel.request as jest.Mock).mockResolvedValue(
+      polled({ nodeNoPeersRestarts: 1, lastNodeNoPeers: last })
+    );
+    await store._pollBackendStatus();
+    expect(store.nodeNoPeersRestarts).toBe(1);
+    expect(store.lastNodeNoPeers).toEqual(last);
+  });
+
+  it('reads a poll from a state without the fields as none', async () => {
+    const store = makeStore();
+    (getCachedBackendStatusChannel.request as jest.Mock).mockResolvedValue(
+      polled({})
+    );
+    await store._pollBackendStatus();
+    expect(store.nodeNoPeersRestarts).toBe(0);
+    expect(store.lastNodeNoPeers).toBeNull();
+  });
+});
+
 describe('BackendStore Mithril run after the backend was given up on', () => {
   const polled = (overrides: Record<string, unknown>) => ({
     hasChain: true,
