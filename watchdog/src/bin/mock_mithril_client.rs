@@ -15,6 +15,9 @@
 // MOCK_MITHRIL_ARGS_FILE, if set, receives the download arguments as a JSON
 // array so tests can assert what the watchdog passed.
 //
+// With MOCK_MITHRIL_SHOW_FILE=<path>, "snapshot show" creates that file before
+// it answers, so a test can tell that the watchdog's probe has started.
+//
 // "snapshot show" states a database size of 1000 bytes, or of
 // MOCK_SNAPSHOT_SIZE bytes when that is set.
 //
@@ -61,6 +64,9 @@ fn main() {
         {
             eprintln!("mock-mithril-client: network unavailable");
             std::process::exit(1);
+        }
+        if let Ok(path) = env::var("MOCK_MITHRIL_SHOW_FILE") {
+            fs::write(path, b"").unwrap();
         }
         if env::var("MOCK_MITHRIL_PROBE_FAIL").as_deref() == Ok("1") {
             eprintln!("mock-mithril-client: aggregator unreachable");

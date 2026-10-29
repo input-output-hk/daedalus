@@ -42,12 +42,24 @@ const MOCK_CONVERTER_CHATTY: &str = env!("CARGO_BIN_EXE_mock-snapshot-converter-
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
+/// A port that is free now and that no other test in this process has been
+/// given. The listener is dropped before the mock binds the port, so without
+/// the record two concurrent tests could be handed one port, and one test's
+/// connection check would then reach the other test's process.
 fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port()
+    static HANDED_OUT: std::sync::Mutex<Vec<u16>> = std::sync::Mutex::new(Vec::new());
+    loop {
+        let port = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let mut handed_out = HANDED_OUT.lock().unwrap();
+        if !handed_out.contains(&port) {
+            handed_out.push(port);
+            return port;
+        }
+    }
 }
 
 struct TempDir(PathBuf);
@@ -826,21 +838,52 @@ fn wallet_crashing_after_ready_exhausts_the_crash_window() {
         .restart_delay(0)
         .wallet_crash_window(3, 600)
         .build();
-    // Longer than the watchdog's 500 ms port poll, so each crash follows ready.
-    let (mut child, mut stdin, rx) =
-        spawn_watchdog_with_env(&cfg, &[("MOCK_WALLET_CRASH_AFTER_MS", "1500")]);
+    // The mock wallet crashes when the test creates this file, which it does
+    // only after the watchdog has reported the wallet ready, so every crash
+    // follows ready whatever the machine load.
+    let crash_file = dir.path().join("wallet-crash");
+    let (mut child, mut stdin, rx) = spawn_watchdog_with_env(
+        &cfg,
+        &[("MOCK_WALLET_CRASH_ON_FILE", crash_file.to_str().unwrap())],
+    );
 
     let node = expect(&rx, "node_started");
     for i in 0..3 {
         expect(&rx, "wallet_ready");
+        std::fs::write(&crash_file, b"").unwrap();
         let exited = expect(&rx, "wallet_exited");
         assert_eq!(exited["phase"], "post_ready", "crash {i}");
     }
-    let unrec = expect_within(&rx, "wallet_unrecoverable", Duration::from_secs(10));
+    let unrec = expect(&rx, "wallet_unrecoverable");
     // Each crash followed a successful start, so the consecutive count is 1.
     assert_eq!(unrec["attempt"], 1);
 
-    expect_none_of(&rx, &["wallet_started", "node_shutdown_ms", "stopped"], 700);
+    // The watchdog handles commands in order, so once it has answered this
+    // one, a restart or a shutdown that was going to follow the unrecoverable
+    // report would already have been announced.
+    send(
+        &mut stdin,
+        json!({
+            "cmd": "validate_chain_dir",
+            "path": dir.path().join("chain").to_str().unwrap(),
+            "default_chain_path": dir.path().join("chain").to_str().unwrap(),
+            "required_space_bytes": 0
+        }),
+    );
+    loop {
+        let v = rx
+            .recv_timeout(Duration::from_secs(15))
+            .unwrap_or_else(|_| panic!("timeout waiting for 'chain_dir_validation'"));
+        assert!(
+            !["wallet_started", "node_shutdown_ms", "stopped"]
+                .iter()
+                .any(|n| v["event"] == *n),
+            "unexpected event: {v}"
+        );
+        if v["event"] == "chain_dir_validation" {
+            break;
+        }
+    }
     let node_pid = node["pid"].as_i64().unwrap() as i32;
     assert!(
         nix::sys::signal::kill(nix::unistd::Pid::from_raw(node_pid), None).is_ok(),
@@ -851,10 +894,11 @@ fn wallet_crashing_after_ready_exhausts_the_crash_window() {
     send(&mut stdin, json!({"cmd": "restart_wallet"}));
     for i in 0..3 {
         expect(&rx, "wallet_ready");
+        std::fs::write(&crash_file, b"").unwrap();
         let exited = expect(&rx, "wallet_exited");
         assert_eq!(exited["phase"], "post_ready", "retry crash {i}");
     }
-    expect_within(&rx, "wallet_unrecoverable", Duration::from_secs(10));
+    expect(&rx, "wallet_unrecoverable");
 
     stop(&mut stdin);
     expect(&rx, "node_shutdown_ms");
@@ -983,12 +1027,20 @@ fn sigkill_watchdog_kills_children() {
 
 /// A closed stdout (crashed parent) must not abort the watchdog: the EPIPE'd
 /// event is dropped, and the stdin EOF that follows still runs the orderly
-/// shutdown, so the wallet is stopped rather than orphaned.
+/// shutdown, so the wallet is stopped rather than orphaned. The watchdog logs
+/// `watchdog stopped` only after it has written its final event, so the log
+/// shows the watchdog got past the broken pipe.
 #[test]
 fn stdout_close_does_not_orphan_children() {
     let dir = TempDir::new("epipe");
     dir.populate_chain();
-    let (cfg, wallet_port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET).mithril().build();
+    let (cfg, _wallet_port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET).mithril().build();
+    // The mock wallet writes this file when it sees its stdin close, which the
+    // orderly shutdown does; a wallet stopped by a signal does not write it.
+    let exit_file = dir.path().join("wallet-exit");
+    // The mock mithril client creates this file when the probe starts, which is
+    // before the watchdog writes the probe result to the closed stdout.
+    let probe_file = dir.path().join("probe-started");
 
     let state_dir = cfg["node"]["state_dir"].as_str().expect("node.state_dir");
     let config_path = std::path::Path::new(state_dir).join("daedalus-config.json");
@@ -997,6 +1049,8 @@ fn stdout_close_does_not_orphan_children() {
     let mut child = Command::new(WATCHDOG)
         .arg("--config")
         .arg(&config_path)
+        .env("MOCK_WALLET_EXIT_FILE", &exit_file)
+        .env("MOCK_MITHRIL_SHOW_FILE", &probe_file)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -1008,31 +1062,52 @@ fn stdout_close_does_not_orphan_children() {
     // Read events inline (not via event_reader) so this test owns stdout and
     // can close it deterministically.
     let mut reader = BufReader::new(stdout);
+    let mut wallet_pid = None;
     loop {
         let mut line = String::new();
         assert!(reader.read_line(&mut line).unwrap() > 0, "unexpected EOF");
-        if line.contains("wallet_ready") {
+        let event: Value = serde_json::from_str(&line).unwrap_or(Value::Null);
+        if event["event"] == "wallet_started" {
+            wallet_pid = event["pid"].as_i64();
+        }
+        if event["event"] == "wallet_ready" {
             break;
         }
     }
+    // The wallet is identified by the pid the watchdog reported, not by its
+    // port, which another process could be listening on.
+    let wallet_pid = nix::unistd::Pid::from_raw(wallet_pid.expect("wallet_started pid") as i32);
     drop(reader); // close the parent's read end of the watchdog's stdout
 
     // Trigger an event emission: the probe result's write hits EPIPE.
     send(&mut stdin, json!({"cmd": "probe_mithril"}));
-    std::thread::sleep(Duration::from_millis(500));
+    let start = std::time::Instant::now();
+    while !probe_file.exists() {
+        assert!(
+            start.elapsed() < Duration::from_secs(15),
+            "the watchdog never ran the Mithril probe"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
     assert!(
-        child.try_wait().unwrap().is_none(),
-        "watchdog must survive a broken stdout pipe"
-    );
-    assert!(
-        std::net::TcpStream::connect(("127.0.0.1", wallet_port)).is_ok(),
+        nix::sys::signal::kill(wallet_pid, None).is_ok(),
         "wallet should still be running"
     );
 
     drop(stdin); // EOF → implicit stop → orderly shutdown
     wait_for_exit(&mut child, Duration::from_secs(15));
     assert!(
-        std::net::TcpStream::connect(("127.0.0.1", wallet_port)).is_err(),
+        watchdog_log(&dir).contains("watchdog stopped"),
+        "the watchdog must survive a broken stdout pipe and stop in order"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&exit_file).unwrap_or_default(),
+        "stdin-eof",
+        "the wallet must be stopped by the orderly shutdown"
+    );
+    assert_eq!(
+        nix::sys::signal::kill(wallet_pid, None),
+        Err(nix::errno::Errno::ESRCH),
         "wallet must not outlive the watchdog"
     );
 }
@@ -1087,7 +1162,13 @@ fn fixture(name: &str) -> String {
 }
 
 /// Run a full start with `env` set, wait for the wallet, and return the
-/// `chain_damage` events seen up to a short while after the stack is ready.
+/// `chain_damage` events the injected lines caused.
+///
+/// The detector reports a line before the watchdog writes it to the process
+/// log, so once the last injected line is in the log, as many times as its
+/// file holds it, every report for it has been written to the event stream. A
+/// `validate_chain_dir` answer then marks the end of that stream: the watchdog
+/// writes it after those reports.
 fn chain_damage_events(label: &str, env: &[(&str, &str)]) -> Vec<Value> {
     let dir = TempDir::new(label);
     dir.populate_chain();
@@ -1096,27 +1177,72 @@ fn chain_damage_events(label: &str, env: &[(&str, &str)]) -> Vec<Value> {
 
     let mut seen = Vec::new();
     let mut ready = false;
-    let deadline = std::time::Instant::now() + Duration::from_secs(15);
-    while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
-        let Ok(v) = rx.recv_timeout(left) else { break };
+    while !ready {
+        let v = rx
+            .recv_timeout(Duration::from_secs(15))
+            .unwrap_or_else(|_| panic!("wallet never became ready"));
         if v["event"] == "chain_damage" {
             seen.push(v);
         } else if v["event"] == "wallet_ready" {
             ready = true;
         }
-        if ready {
-            // The mock prints its lines before the node or wallet is ready,
-            // so anything they cause has arrived by now.
-            std::thread::sleep(Duration::from_millis(300));
-            while let Ok(v) = rx.try_recv() {
-                if v["event"] == "chain_damage" {
-                    seen.push(v);
-                }
-            }
+    }
+
+    // Each injected file's last line and how often the file holds it. The
+    // watchdog logs the last copy after it has checked every line before it.
+    let last_lines: Vec<(String, usize)> = env
+        .iter()
+        .map(|(_, file)| {
+            let text = std::fs::read_to_string(file).unwrap();
+            let last = text
+                .lines()
+                .rev()
+                .find(|l| !l.trim().is_empty())
+                .unwrap()
+                .to_string();
+            let times = text.lines().filter(|l| *l == last).count();
+            (last, times)
+        })
+        .collect();
+    let logs = dir.path().join("logs");
+    let logged = || {
+        let text: String = std::fs::read_dir(&logs)
+            .unwrap()
+            .filter_map(|e| std::fs::read_to_string(e.unwrap().path()).ok())
+            .collect();
+        last_lines
+            .iter()
+            .all(|(l, times)| text.matches(l.as_str()).count() >= *times)
+    };
+    let start = std::time::Instant::now();
+    while !logged() {
+        assert!(
+            start.elapsed() < Duration::from_secs(15),
+            "the injected lines never reached the process logs"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+
+    let chain = dir.path().join("chain");
+    send(
+        &mut stdin,
+        json!({
+            "cmd": "validate_chain_dir",
+            "path": chain.to_str().unwrap(),
+            "default_chain_path": chain.to_str().unwrap(),
+            "required_space_bytes": 0
+        }),
+    );
+    loop {
+        let v = rx
+            .recv_timeout(Duration::from_secs(15))
+            .unwrap_or_else(|_| panic!("timeout waiting for 'chain_dir_validation'"));
+        if v["event"] == "chain_damage" {
+            seen.push(v);
+        } else if v["event"] == "chain_dir_validation" {
             break;
         }
     }
-    assert!(ready, "wallet never became ready");
 
     stop(&mut stdin);
     expect(&rx, "stopped");
