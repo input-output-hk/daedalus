@@ -260,6 +260,7 @@ struct Cfg<'a> {
     mithril_bin: Option<&'a str>,
     converter_bin: Option<&'a str>,
     resolve_topology: bool,
+    peer_watch: Option<(Option<u16>, Value)>,
 }
 
 impl<'a> Cfg<'a> {
@@ -289,6 +290,7 @@ impl<'a> Cfg<'a> {
             mithril_bin: None,
             converter_bin: None,
             resolve_topology: false,
+            peer_watch: None,
         }
     }
 
@@ -298,6 +300,13 @@ impl<'a> Cfg<'a> {
         self.node_args
             .extend(["--topology".to_string(), file.to_str().unwrap().to_string()]);
         self.resolve_topology = resolve;
+        self
+    }
+
+    /// Turn the node peer watch on with `settings`, reading the metrics from
+    /// `metrics_port` when given.
+    fn peer_watch(mut self, metrics_port: Option<u16>, settings: Value) -> Self {
+        self.peer_watch = Some((metrics_port, settings));
         self
     }
 
@@ -416,6 +425,12 @@ impl<'a> Cfg<'a> {
         });
         if self.resolve_topology {
             cfg["node"]["resolve_topology"] = json!(true);
+        }
+        if let Some((port, settings)) = self.peer_watch {
+            cfg["node"]["peer_watch"] = settings;
+            if let Some(port) = port {
+                cfg["node"]["metrics_port"] = json!(port);
+            }
         }
         if let Some(secs) = self.node_stop_timeout_secs {
             cfg["node"]["stop_timeout_secs"] = json!(secs);
@@ -2210,6 +2225,283 @@ fn node_gets_the_configured_topology_without_the_flag() {
     let (shipped, given, contents, _) = node_topology("topology-unresolved", false);
     assert_eq!(given, shipped);
     assert_eq!(contents["bootstrapPeers"][0]["address"], "localhost");
+}
+
+// ── Tests: node peer watch ───────────────────────────────────────────────────
+
+/// Settings that make the watch act within about a second.
+fn quick_peer_watch(max_restarts: u32) -> Value {
+    json!({
+        "metrics_interval_ms": 100,
+        "metrics_timeout_ms": 500,
+        "no_peers_ms": 500,
+        "reachability_recheck_ms": 300,
+        "reachability_timeout_ms": 500,
+        "max_restarts": max_restarts
+    })
+}
+
+/// A topology whose only bootstrap relay is `127.0.0.1:<port>`.
+fn relay_topology(dir: &TempDir, port: u16) -> PathBuf {
+    let file = dir.path().join("relay-topology.json");
+    std::fs::write(
+        &file,
+        json!({"bootstrapPeers": [{"address": "127.0.0.1", "port": port}]}).to_string(),
+    )
+    .unwrap();
+    file
+}
+
+fn node_starts(rx: &mpsc::Receiver<Value>, count: usize) -> Vec<Value> {
+    (0..count).map(|_| expect(rx, "node_started")).collect()
+}
+
+/// A node with no established peers is stopped and started again once a
+/// bootstrap relay accepts a connection.
+#[test]
+fn node_with_no_peers_is_restarted_when_a_relay_is_reachable() {
+    let dir = TempDir::new("peers-restart");
+    dir.populate_chain();
+    let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+    let topology = relay_topology(&dir, relay.local_addr().unwrap().port());
+    let metrics_port = free_port();
+    let (cfg, _port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .topology(&topology, false)
+        .peer_watch(Some(metrics_port), quick_peer_watch(2))
+        .build();
+    let (mut child, mut stdin, rx) = spawn_watchdog_with_env(
+        &cfg,
+        &[("MOCK_NODE_METRICS_PORT", &metrics_port.to_string())],
+    );
+
+    let first = expect(&rx, "node_started");
+    expect(&rx, "wallet_ready");
+    let verdict = expect_within(&rx, "node_no_peers", Duration::from_secs(10));
+    assert_eq!(verdict["trigger"], "metrics", "{verdict}");
+    assert_eq!(verdict["will_restart"], true, "{verdict}");
+    assert_eq!(verdict["restart_attempt"], 1, "{verdict}");
+    assert!(verdict["no_peers_ms"].as_u64().unwrap() >= 500, "{verdict}");
+    assert!(
+        verdict["reachable_relay"]
+            .as_str()
+            .unwrap()
+            .starts_with("127.0.0.1 (127.0.0.1:"),
+        "{verdict}"
+    );
+    let second = expect(&rx, "node_started");
+    assert_ne!(first["pid"], second["pid"]);
+    expect(&rx, "wallet_ready");
+
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+    let log = watchdog_log(&dir);
+    assert!(log.contains("restarting it (restart 1 of 2)"), "{log}");
+}
+
+/// A restart for no peers is not a crash: the node's crash limit of one
+/// attempt is not reached by it.
+#[test]
+fn restart_for_no_peers_does_not_count_as_a_crash() {
+    let dir = TempDir::new("peers-no-crash");
+    dir.populate_chain();
+    let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+    let topology = relay_topology(&dir, relay.local_addr().unwrap().port());
+    let metrics_port = free_port();
+    let mut cfg = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .topology(&topology, false)
+        .peer_watch(Some(metrics_port), quick_peer_watch(5));
+    cfg.node_max_crash_attempts = 1;
+    let (cfg, _port) = cfg.build();
+    let (mut child, mut stdin, rx) = spawn_watchdog_with_env(
+        &cfg,
+        &[("MOCK_NODE_METRICS_PORT", &metrics_port.to_string())],
+    );
+    expect(&rx, "node_started");
+    expect_within(&rx, "node_no_peers", Duration::from_secs(10));
+    expect(&rx, "node_started");
+    expect_within(&rx, "node_no_peers", Duration::from_secs(10));
+    expect(&rx, "node_started");
+    expect_none_of(&rx, &["node_unrecoverable"], 300);
+
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+}
+
+/// With a relay that accepts no connection the machine is taken for offline:
+/// nothing is restarted, and the node is restarted once the relay is
+/// reachable.
+#[test]
+fn node_with_no_peers_is_left_alone_while_no_relay_is_reachable() {
+    let dir = TempDir::new("peers-offline");
+    dir.populate_chain();
+    let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+    let relay_port = relay.local_addr().unwrap().port();
+    drop(relay);
+    let topology = relay_topology(&dir, relay_port);
+    let metrics_port = free_port();
+    let (cfg, _port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .topology(&topology, false)
+        .peer_watch(Some(metrics_port), quick_peer_watch(2))
+        .build();
+    let (mut child, mut stdin, rx) = spawn_watchdog_with_env(
+        &cfg,
+        &[("MOCK_NODE_METRICS_PORT", &metrics_port.to_string())],
+    );
+    expect(&rx, "node_started");
+    expect(&rx, "wallet_ready");
+    expect_none_of(&rx, &["node_no_peers", "node_exited"], 2_500);
+    let log = watchdog_log(&dir);
+    assert!(
+        log.contains("no bootstrap relay is reachable"),
+        "the failed test not logged:\n{log}"
+    );
+
+    let _relay = TcpListener::bind(("127.0.0.1", relay_port)).unwrap();
+    let verdict = expect_within(&rx, "node_no_peers", Duration::from_secs(10));
+    assert_eq!(verdict["will_restart"], true, "{verdict}");
+
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+}
+
+/// A node with peers is left alone.
+#[test]
+fn node_with_peers_is_left_alone() {
+    let dir = TempDir::new("peers-present");
+    dir.populate_chain();
+    let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+    let topology = relay_topology(&dir, relay.local_addr().unwrap().port());
+    let peers_file = dir.path().join("peers");
+    std::fs::write(&peers_file, "4").unwrap();
+    let metrics_port = free_port();
+    let (cfg, _port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .topology(&topology, false)
+        .peer_watch(Some(metrics_port), quick_peer_watch(2))
+        .build();
+    let (mut child, mut stdin, rx) = spawn_watchdog_with_env(
+        &cfg,
+        &[
+            ("MOCK_NODE_METRICS_PORT", &metrics_port.to_string()),
+            ("MOCK_NODE_PEERS_FILE", peers_file.to_str().unwrap()),
+        ],
+    );
+    expect(&rx, "wallet_ready");
+    expect_none_of(&rx, &["node_no_peers", "node_exited"], 2_000);
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+}
+
+/// Metrics from a process with another start time are not read as zero peers.
+#[test]
+fn metrics_from_another_process_are_not_acted_on() {
+    let dir = TempDir::new("peers-foreign");
+    dir.populate_chain();
+    let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+    let topology = relay_topology(&dir, relay.local_addr().unwrap().port());
+    let metrics_port = free_port();
+    let (cfg, _port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .topology(&topology, false)
+        .peer_watch(Some(metrics_port), quick_peer_watch(2))
+        .build();
+    let (mut child, mut stdin, rx) = spawn_watchdog_with_env(
+        &cfg,
+        &[
+            ("MOCK_NODE_METRICS_PORT", &metrics_port.to_string()),
+            ("MOCK_NODE_METRICS_START_TIME", "1000"),
+        ],
+    );
+    expect(&rx, "wallet_ready");
+    expect_none_of(&rx, &["node_no_peers", "node_exited"], 2_000);
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+    let log = watchdog_log(&dir);
+    assert!(log.contains("the reply is from another process"), "{log}");
+}
+
+/// A node that reports its bootstrap timeout is restarted at once, with no
+/// metrics port, once a relay is reachable.
+#[test]
+fn node_reporting_its_bootstrap_timeout_is_restarted() {
+    let dir = TempDir::new("peers-log");
+    dir.populate_chain();
+    let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+    let topology = relay_topology(&dir, relay.local_addr().unwrap().port());
+    let extra = dir.path().join("extra-lines");
+    std::fs::write(
+        &extra,
+        "[daedalus:cardano.node.Net.PeerSelection.Selection.OutboundGovernorCriticalFailure:Error:60] [2026-10-28 10:20:49.31 UTC] TraceOutboundGovernorCriticalFailure BootstrapPeersCriticalTimeoutError\n",
+    )
+    .unwrap();
+    let (cfg, _port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .topology(&topology, false)
+        .peer_watch(None, quick_peer_watch(2))
+        .build();
+    let (mut child, mut stdin, rx) =
+        spawn_watchdog_with_env(&cfg, &[("MOCK_NODE_EXTRA_LINES", extra.to_str().unwrap())]);
+    expect(&rx, "node_started");
+    let verdict = expect_within(&rx, "node_no_peers", Duration::from_secs(10));
+    assert_eq!(verdict["trigger"], "log", "{verdict}");
+    assert_eq!(verdict["no_peers_ms"], 0, "{verdict}");
+    expect(&rx, "node_started");
+    // The restarted mock prints the line again, so the cap decides.
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+}
+
+/// After the allowed restarts the node is left running.
+#[test]
+fn node_is_left_running_after_the_cap_for_peer_restarts() {
+    let dir = TempDir::new("peers-cap");
+    dir.populate_chain();
+    let relay = TcpListener::bind("127.0.0.1:0").unwrap();
+    let topology = relay_topology(&dir, relay.local_addr().unwrap().port());
+    let metrics_port = free_port();
+    let (cfg, _port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .topology(&topology, false)
+        .peer_watch(Some(metrics_port), quick_peer_watch(2))
+        .build();
+    let (mut child, mut stdin, rx) = spawn_watchdog_with_env(
+        &cfg,
+        &[("MOCK_NODE_METRICS_PORT", &metrics_port.to_string())],
+    );
+    expect(&rx, "node_started");
+    let first = expect_within(&rx, "node_no_peers", Duration::from_secs(10));
+    assert_eq!(first["restart_attempt"], 1, "{first}");
+    node_starts(&rx, 1);
+    let second = expect_within(&rx, "node_no_peers", Duration::from_secs(10));
+    assert_eq!(second["restart_attempt"], 2, "{second}");
+    assert_eq!(second["will_restart"], true, "{second}");
+    node_starts(&rx, 1);
+    let third = expect_within(&rx, "node_no_peers", Duration::from_secs(15));
+    assert_eq!(third["restart_attempt"], 3, "{third}");
+    assert_eq!(third["will_restart"], false, "{third}");
+    expect_none_of(
+        &rx,
+        &["node_started", "node_exited", "node_no_peers"],
+        3_000,
+    );
+
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+    let log = watchdog_log(&dir);
+    assert!(
+        log.contains("leaving it running, 2 restarts already made"),
+        "{log}"
+    );
 }
 
 // ── Tests: protocol robustness ────────────────────────────────────────────────

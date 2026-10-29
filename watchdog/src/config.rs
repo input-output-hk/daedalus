@@ -72,6 +72,13 @@ pub struct NodeConfig {
     /// resolved by then is treated as not resolving.
     #[serde(default = "default_resolve_timeout_ms")]
     pub resolve_timeout_ms: u64,
+    /// Port of the node's Prometheus metrics server on 127.0.0.1, as set in the
+    /// node configuration. Absent, the metrics are not read.
+    #[serde(default)]
+    pub metrics_port: Option<u16>,
+    /// The node peer watch. Absent, the watch is off.
+    #[serde(default)]
+    pub peer_watch: Option<NodePeerWatchConfig>,
     /// Network magic of the cluster, which cardano-node writes to a new
     /// database's `protocolMagicId` file and requires of an existing one.
     /// Set by `WatchdogConfig::set_network_magic`; None when it is unknown.
@@ -85,6 +92,80 @@ pub struct NodeConfig {
 }
 
 pub const DEFAULT_RESOLVE_TIMEOUT_MS: u64 = 5_000;
+
+/// Settings of the node peer watch: the watchdog restarts a node that has had
+/// no established peers for a sustained period while the machine can reach a
+/// bootstrap relay. Every field has a default, so `"peer_watch": {}` turns
+/// the watch on.
+#[derive(Debug, Deserialize, Clone)]
+pub struct NodePeerWatchConfig {
+    /// Milliseconds between reads of the node's metrics.
+    #[serde(default = "default_metrics_interval_ms")]
+    pub metrics_interval_ms: u64,
+    /// Milliseconds a metrics read may take; a slow read is unknown, not zero.
+    #[serde(default = "default_metrics_timeout_ms")]
+    pub metrics_timeout_ms: u64,
+    /// Milliseconds the established peer count must stay at zero before the
+    /// reachability test. Doubled for each restart already in the window.
+    #[serde(default = "default_no_peers_ms")]
+    pub no_peers_ms: u64,
+    /// Milliseconds between reachability tests while the count stays at zero
+    /// and no relay is reachable.
+    #[serde(default = "default_reachability_recheck_ms")]
+    pub reachability_recheck_ms: u64,
+    /// Milliseconds a connection to a relay may take before it counts as
+    /// refused.
+    #[serde(default = "default_reachability_timeout_ms")]
+    pub reachability_timeout_ms: u64,
+    /// Most restarts for no peers in any `restart_window_ms`; past it the node is
+    /// left running.
+    #[serde(default = "default_peer_max_restarts")]
+    pub max_restarts: u32,
+    #[serde(default = "default_peer_restart_window_ms")]
+    pub restart_window_ms: u64,
+}
+
+impl Default for NodePeerWatchConfig {
+    fn default() -> Self {
+        Self {
+            metrics_interval_ms: default_metrics_interval_ms(),
+            metrics_timeout_ms: default_metrics_timeout_ms(),
+            no_peers_ms: default_no_peers_ms(),
+            reachability_recheck_ms: default_reachability_recheck_ms(),
+            reachability_timeout_ms: default_reachability_timeout_ms(),
+            max_restarts: default_peer_max_restarts(),
+            restart_window_ms: default_peer_restart_window_ms(),
+        }
+    }
+}
+
+fn default_metrics_interval_ms() -> u64 {
+    60_000
+}
+
+fn default_metrics_timeout_ms() -> u64 {
+    5_000
+}
+
+fn default_no_peers_ms() -> u64 {
+    1_200_000
+}
+
+fn default_reachability_recheck_ms() -> u64 {
+    300_000
+}
+
+fn default_reachability_timeout_ms() -> u64 {
+    5_000
+}
+
+fn default_peer_max_restarts() -> u32 {
+    2
+}
+
+fn default_peer_restart_window_ms() -> u64 {
+    21_600_000
+}
 
 fn default_resolve_timeout_ms() -> u64 {
     DEFAULT_RESOLVE_TIMEOUT_MS
@@ -1055,5 +1136,45 @@ mod tests {
             assert_eq!(c.node.args, args);
             assert_eq!(c.wallet.args, args);
         }
+    }
+
+    #[test]
+    fn node_peer_watch_is_off_when_the_section_is_absent() {
+        let c: WatchdogConfig = serde_json::from_str(&minimal_json("")).unwrap();
+        assert!(c.node.peer_watch.is_none());
+        assert!(c.node.metrics_port.is_none());
+    }
+
+    #[test]
+    fn node_peer_watch_empty_section_turns_the_watch_on_with_defaults() {
+        let json = r#"{
+            "node": {"exe":"n","args":[],"state_dir":"/","socket_path":"/s",
+                     "metrics_port":12801,"peer_watch":{}},
+            "wallet": {"exe":"w","args":[],"state_dir":"/"}
+        }"#;
+        let c: WatchdogConfig = serde_json::from_str(json).unwrap();
+        assert_eq!(c.node.metrics_port, Some(12801));
+        let w = c.node.peer_watch.expect("the watch is on");
+        assert_eq!(w.metrics_interval_ms, 60_000);
+        assert_eq!(w.metrics_timeout_ms, 5_000);
+        assert_eq!(w.no_peers_ms, 1_200_000);
+        assert_eq!(w.reachability_recheck_ms, 300_000);
+        assert_eq!(w.reachability_timeout_ms, 5_000);
+        assert_eq!(w.max_restarts, 2);
+        assert_eq!(w.restart_window_ms, 21_600_000);
+    }
+
+    #[test]
+    fn node_peer_watch_fields_override_defaults() {
+        let json = r#"{
+            "node": {"exe":"n","args":[],"state_dir":"/","socket_path":"/s",
+                     "peer_watch":{"no_peers_ms":100,"max_restarts":1}},
+            "wallet": {"exe":"w","args":[],"state_dir":"/"}
+        }"#;
+        let c: WatchdogConfig = serde_json::from_str(json).unwrap();
+        let w = c.node.peer_watch.unwrap();
+        assert_eq!(w.no_peers_ms, 100);
+        assert_eq!(w.max_restarts, 1);
+        assert_eq!(w.metrics_interval_ms, 60_000);
     }
 }

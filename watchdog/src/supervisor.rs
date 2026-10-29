@@ -24,6 +24,7 @@ use crate::config::{DEFAULT_RESTART_STOP_TIMEOUT_SECS, WatchdogConfig};
 use crate::crash_window::CrashWindow;
 use crate::health::budget::RestartBudget;
 use crate::health::monitor::{self, Monitor, MonitorSettings};
+use crate::health::peers::{self, LogSignal, MetricsSource, NoPeers, TimerSettings};
 use crate::health::probe::{self, HttpProbe, Outcome};
 use crate::ledger_point::{self, Verdict};
 use crate::mithril;
@@ -42,6 +43,10 @@ enum RunResult {
         force: bool,
         wipe_chain: bool,
     },
+    /// The node was stopped because it had no established peers while a
+    /// bootstrap relay was reachable. It starts again without counting as a
+    /// crash.
+    NodeNoPeers,
     /// The node's database closed under it, and the node has been stopped. The
     /// watchdog reports the damage and waits, as it does when it holds back a
     /// node that would stop on a missing ledger point.
@@ -557,6 +562,10 @@ struct CrashCounters {
     // `wallet_window` because such a wallet has not exited, and the two limits
     // stay readable on their own.
     wallet_health: RestartBudget,
+    // Restarts of a node that had no established peers. Apart from the node
+    // crash counters: such a node has not exited, and a restart for no peers
+    // must not make the node unrecoverable.
+    node_peers: RestartBudget,
 }
 
 impl CrashCounters {
@@ -578,6 +587,13 @@ impl CrashCounters {
                     Duration::from_millis(health.restart_window_ms),
                 )
             },
+            node_peers: {
+                let watch = config.node.peer_watch.clone().unwrap_or_default();
+                RestartBudget::new(
+                    watch.max_restarts,
+                    Duration::from_millis(watch.restart_window_ms),
+                )
+            },
         }
     }
 
@@ -587,6 +603,7 @@ impl CrashCounters {
         self.node_window.clear();
         self.wallet_window.clear();
         self.wallet_health.clear();
+        self.node_peers.clear();
     }
 }
 
@@ -902,7 +919,8 @@ impl SilenceWatch {
 /// one is given. A line the child leaves unterminated for PARTIAL_LINE_WAIT is
 /// also shown to `damage` as it stands; the bytes stay in the buffer, so the
 /// line is still logged once, whole, when its newline or the end of the
-/// output arrives. Every byte is added to `output` when one is given, a
+/// output arrives. A line, whole or partial, that reports the node's bootstrap
+/// timeout raises `peers`. Every byte is added to `output` when one is given, a
 /// partial line's within PARTIAL_LINE_WAIT. Output is decoded lossily, so
 /// bytes that are not valid UTF-8 (a Windows user name in the active code page,
 /// for instance) are logged with replacement characters and reading continues:
@@ -914,6 +932,7 @@ async fn pipe_to_log(
     startup_tx: Option<mpsc::UnboundedSender<&'static str>>,
     damage: Option<SharedDetector>,
     output: Option<OutputCount>,
+    peers: Option<LogSignal>,
 ) {
     let count = |bytes: usize| {
         if let Some(ref output) = output {
@@ -936,6 +955,11 @@ async fn pipe_to_log(
                 Err(_) if raw.len() > partial_seen => {
                     count(raw.len() - partial_seen);
                     partial_seen = raw.len();
+                    if let Some(ref signal) = peers {
+                        if peers::is_critical_timeout_line(&String::from_utf8_lossy(&raw)) {
+                            peers::raise(signal);
+                        }
+                    }
                     if let Some(ref detector) = damage {
                         let line = String::from_utf8_lossy(&raw);
                         let detection = detector
@@ -975,6 +999,11 @@ async fn pipe_to_log(
                         if let Some(ref tx) = startup_tx {
                             let _ = tx.send(phase);
                         }
+                    }
+                }
+                if let Some(ref signal) = peers {
+                    if peers::is_critical_timeout_line(&line) {
+                        peers::raise(signal);
                     }
                 }
                 if let Some(ref detector) = damage {
@@ -1701,6 +1730,23 @@ pub async fn run(
                 next = held.instead();
                 // otherwise the loop restarts node+wallet
             }
+            RunResult::NodeNoPeers => {
+                // Not a crash: the counters are untouched, and the restart is
+                // bounded by the peer budget.
+                info!("cardano-node restarting after it had no established peers");
+                let delay = Duration::from_millis(config.node.crash_restart_delay_ms);
+                let held = hold_requests_for(
+                    delay,
+                    &mut cmd_rx,
+                    &mut Settings {
+                        config: &mut config,
+                        base_node_args: &base_node_args,
+                        wstate: &mut wstate,
+                    },
+                )
+                .await;
+                next = held.instead();
+            }
             RunResult::ChainDamaged(detection) => {
                 // The node is stopped, so the screen the report brings up has
                 // nothing running behind it. Only a rebuild, a retry or a
@@ -1972,6 +2018,9 @@ async fn run_node_wallet(
     let node_damage: SharedDetector =
         Arc::new(Mutex::new(ChainDamageDetector::node_stopping(damage_tx)));
     let node_output: OutputCount = Arc::new(AtomicU64::new(0));
+    // Raised by either stream when the node reports its bootstrap timeout.
+    let (peer_log_tx, peer_log_rx) = watch::channel(false);
+    let peer_log: LogSignal = Arc::new(peer_log_tx);
 
     // Forward node logs
     tokio::spawn(pipe_to_log(
@@ -1981,6 +2030,7 @@ async fn run_node_wallet(
         Some(startup_tx.clone()),
         Some(Arc::clone(&node_damage)),
         Some(Arc::clone(&node_output)),
+        Some(Arc::clone(&peer_log)),
     ));
     tokio::spawn(pipe_to_log(
         node_proc.stderr.take().unwrap(),
@@ -1989,6 +2039,7 @@ async fn run_node_wallet(
         Some(startup_tx),
         Some(node_damage),
         Some(Arc::clone(&node_output)),
+        Some(Arc::clone(&peer_log)),
     ));
 
     // Watch node for exit. The kill channel lets us force-kill via start_kill()
@@ -2264,6 +2315,15 @@ async fn run_node_wallet(
     // Node recovered — cap consecutive failures, not lifetime crashes.
     crashes.node_consecutive = 0;
 
+    // Watches the node's peers for as long as this node process runs. The
+    // thresholds count from here; dropped, and so stopped, with the run.
+    let mut peer_watch = start_peer_watch(
+        config,
+        node_started_at / 1000,
+        &crashes.node_peers,
+        peer_log_rx,
+    );
+
     // Wallet supervisor loop
     let wallet_cfg = config.wallet.clone();
     let logs_dir = config
@@ -2339,6 +2399,24 @@ async fn run_node_wallet(
                     )
                     .await;
                     return Ok(held.after(RunResult::ChainDamaged(detection)));
+                }
+                found = next_peer_verdict(&mut peer_watch) => {
+                    if no_peers_verdict(&found, &mut peer_watch, crashes, config) {
+                        let held = stop_node(
+                            "no established peers",
+                            &mut shutdown_pipe,
+                            &node_rx,
+                            &mut node_kill_tx,
+                            cmd_rx,
+                            &mut Settings {
+                                config: &mut *config,
+                                base_node_args,
+                                wstate: &mut *wstate,
+                            },
+                        )
+                        .await;
+                        return Ok(held.after(RunResult::NodeNoPeers));
+                    }
                 }
                 cmd = cmd_rx.recv() => match cmd {
                     Some(Cmd::RestartWallet) => {
@@ -2475,6 +2553,7 @@ async fn run_node_wallet(
             None,
             Some(Arc::clone(&wallet_damage)),
             None,
+            None,
         ));
         tokio::spawn(pipe_to_log(
             wallet.stderr.take().unwrap(),
@@ -2482,6 +2561,7 @@ async fn run_node_wallet(
             false,
             None,
             Some(wallet_damage),
+            None,
             None,
         ));
 
@@ -2535,6 +2615,26 @@ async fn run_node_wallet(
                     info!("stopping wallet (node exited)");
                     stop_wallet(&mut wallet, &mut wallet_stdin, restart_stop_bound).await;
                     return Ok(node_gone(&mut damage_rx).await);
+                }
+                found = next_peer_verdict(&mut peer_watch) => {
+                    if no_peers_verdict(&found, &mut peer_watch, crashes, config) {
+                        info!("stopping wallet (no established peers)");
+                        stop_wallet(&mut wallet, &mut wallet_stdin, wallet_stop_bound).await;
+                        let held = stop_node(
+                            "no established peers",
+                            &mut shutdown_pipe,
+                            &node_rx,
+                            &mut node_kill_tx,
+                            cmd_rx,
+                            &mut Settings {
+                                config: &mut *config,
+                                base_node_args,
+                                wstate: &mut *wstate,
+                            },
+                        )
+                        .await;
+                        return Ok(held.after(RunResult::NodeNoPeers));
+                    }
                 }
                 Some(cmd) = cmd_rx.recv() => {
                     match cmd {
@@ -2788,6 +2888,27 @@ async fn run_node_wallet(
                     stop_wallet(&mut wallet, &mut wallet_stdin, restart_stop_bound).await;
                     return Ok(node_gone(&mut damage_rx).await);
                 }
+                found = next_peer_verdict(&mut peer_watch) => {
+                    if no_peers_verdict(&found, &mut peer_watch, crashes, config) {
+                        drop(health.take());
+                        info!("stopping wallet (no established peers)");
+                        stop_wallet(&mut wallet, &mut wallet_stdin, wallet_stop_bound).await;
+                        let held = stop_node(
+                            "no established peers",
+                            &mut shutdown_pipe,
+                            &node_rx,
+                            &mut node_kill_tx,
+                            cmd_rx,
+                            &mut Settings {
+                                config: &mut *config,
+                                base_node_args,
+                                wstate: &mut *wstate,
+                            },
+                        )
+                        .await;
+                        return Ok(held.after(RunResult::NodeNoPeers));
+                    }
+                }
                 Some(cmd) = cmd_rx.recv() => {
                     match cmd {
                         Cmd::Stop => {
@@ -2963,6 +3084,126 @@ async fn run_node_wallet(
     .await;
 
     Ok(RunResult::Stopped)
+}
+
+/// The watch on one node process. It ends with a verdict, or when dropped.
+struct PeerWatch {
+    verdict: watch::Receiver<Option<NoPeers>>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for PeerWatch {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+/// Waits for the peer watch's verdict. Never completes when the watch is off
+/// or has ended.
+async fn next_peer_verdict(watch: &mut Option<PeerWatch>) -> NoPeers {
+    if let Some(w) = watch {
+        if w.verdict.changed().await.is_ok() {
+            if let Some(found) = w.verdict.borrow_and_update().clone() {
+                return found;
+            }
+        }
+    }
+    std::future::pending().await
+}
+
+/// Records a verdict of the peer watch against the budget and reports it.
+/// Returns whether the node is to be restarted. The watch has ended with its
+/// verdict and is dropped either way: at the cap the node is left running.
+fn no_peers_verdict(
+    found: &NoPeers,
+    watch: &mut Option<PeerWatch>,
+    crashes: &mut CrashCounters,
+    config: &WatchdogConfig,
+) -> bool {
+    drop(watch.take());
+    let grant = crashes.node_peers.record(std::time::Instant::now());
+    let max = config
+        .node
+        .peer_watch
+        .as_ref()
+        .map_or(0, |w| w.max_restarts);
+    if grant.will_restart {
+        warn!(
+            "node has no established peers (trigger {}, {} s at zero) and a bootstrap relay is reachable: {}; restarting it (restart {} of {max})",
+            found.trigger.as_str(),
+            found.no_peers_ms / 1000,
+            found.reachable_relay,
+            grant.attempt
+        );
+    } else {
+        warn!(
+            "node has no established peers (trigger {}, {} s at zero) and a bootstrap relay is reachable: {}; leaving it running, {max} restarts already made",
+            found.trigger.as_str(),
+            found.no_peers_ms / 1000,
+            found.reachable_relay
+        );
+    }
+    emit(&Event::NodeNoPeers {
+        no_peers_ms: found.no_peers_ms,
+        trigger: found.trigger.as_str().to_string(),
+        reachable_relay: found.reachable_relay.clone(),
+        restart_attempt: grant.attempt,
+        will_restart: grant.will_restart,
+    });
+    grant.will_restart
+}
+
+/// Starts watching the node's peers, when `node.peer_watch` is configured.
+/// `spawned_unix_secs` is when the node was started: its metrics are trusted
+/// only if they carry a start time close to it.
+fn start_peer_watch(
+    config: &WatchdogConfig,
+    spawned_unix_secs: u64,
+    budget: &RestartBudget,
+    log_hit: watch::Receiver<bool>,
+) -> Option<PeerWatch> {
+    let cfg = config.node.peer_watch.as_ref()?;
+    let timeout = Duration::from_millis(cfg.metrics_timeout_ms.max(1));
+    let required = peers::scaled_required(
+        Duration::from_millis(cfg.no_peers_ms),
+        budget.in_window(std::time::Instant::now()),
+    );
+    let source = config
+        .node
+        .metrics_port
+        .map(|port| MetricsSource::new(port, timeout, spawned_unix_secs));
+    if source.is_none() {
+        warn!(
+            "node peer watch: no metrics port is configured; only the node's own bootstrap timeout report is used"
+        );
+    }
+    let settings = TimerSettings {
+        interval: Duration::from_millis(cfg.metrics_interval_ms.max(1)),
+        timeout,
+        required,
+        recheck: Duration::from_millis(cfg.reachability_recheck_ms.max(1)),
+    };
+    info!(
+        "node peer watch on: metrics port {:?}, every {} ms, {} s at zero peers",
+        config.node.metrics_port,
+        settings.interval.as_millis(),
+        required.as_secs()
+    );
+    let args = config.node.args.clone();
+    let state_dir = config.node.state_dir.clone();
+    let resolve_limit = Duration::from_millis(config.node.resolve_timeout_ms.max(1));
+    let connect_limit = Duration::from_millis(cfg.reachability_timeout_ms.max(1));
+    let test = move || {
+        let args = args.clone();
+        let state_dir = state_dir.clone();
+        async move {
+            let relays = topology::bootstrap_relays(&args, &state_dir).await;
+            peers::reachable_relay(&relays, resolve_limit, connect_limit, topology::os_lookup).await
+        }
+    };
+    let (tx, rx) = watch::channel(None);
+    let task = tokio::spawn(peers::run(settings, source, log_hit, test, tx));
+    Some(PeerWatch { verdict: rx, task })
 }
 
 /// The monitor of one wallet process. It ends with the process: dropping it
@@ -3163,6 +3404,7 @@ mod tests {
             None,
             Some(detector),
             None,
+            None,
         ));
 
         // The exit is already seen and classification has begun when the line
@@ -3222,10 +3464,59 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("out.log");
         let log = open_log(path.to_str().unwrap());
-        pipe_to_log(std::io::Cursor::new(input), log, false, None, None, None).await;
+        pipe_to_log(
+            std::io::Cursor::new(input),
+            log,
+            false,
+            None,
+            None,
+            None,
+            None,
+        )
+        .await;
         let out = std::fs::read(&path).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
         out
+    }
+
+    #[tokio::test]
+    async fn pipe_to_log_raises_the_peer_signal_on_the_bootstrap_timeout_line() {
+        let dir = std::env::temp_dir().join(format!("wdg-unit-peers-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("out.log");
+        let (tx, rx) = watch::channel(false);
+        let signal: LogSignal = Arc::new(tx);
+        let input = b"an ordinary line\n[x:cardano.node.Net.PeerSelection.Selection.OutboundGovernorCriticalFailure:Error:60] TraceOutboundGovernorCriticalFailure BootstrapPeersCriticalTimeoutError\n".to_vec();
+        pipe_to_log(
+            std::io::Cursor::new(input),
+            open_log(path.to_str().unwrap()),
+            false,
+            None,
+            None,
+            None,
+            Some(Arc::clone(&signal)),
+        )
+        .await;
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(*rx.borrow());
+
+        let quiet_dir =
+            std::env::temp_dir().join(format!("wdg-unit-peers-quiet-{}", std::process::id()));
+        std::fs::create_dir_all(&quiet_dir).unwrap();
+        let (tx, rx) = watch::channel(false);
+        let signal: LogSignal = Arc::new(tx);
+        pipe_to_log(
+            std::io::Cursor::new(b"only an ordinary line\n".to_vec()),
+            open_log(quiet_dir.join("out.log").to_str().unwrap()),
+            false,
+            None,
+            None,
+            None,
+            Some(signal),
+        )
+        .await;
+        let _ = std::fs::remove_dir_all(&quiet_dir);
+        assert!(!*rx.borrow());
     }
 
     #[tokio::test]
@@ -3260,6 +3551,7 @@ before we could open ledgerdb";
             false,
             None,
             Some(Arc::clone(&detector)),
+            None,
             None,
         ));
 
@@ -3301,6 +3593,7 @@ before we could open ledgerdb";
             None,
             None,
             Some(Arc::clone(&output)),
+            None,
         ));
 
         child_end.write_all(b"abc").await.unwrap();

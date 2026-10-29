@@ -81,6 +81,8 @@ export class DaedalusDiagnosticsDialog extends Component<Props> {
       lastWalletExitCode,
       walletUnresponsiveRestarts,
       lastWalletUnresponsive,
+      nodeNoPeersRestarts,
+      lastNodeNoPeers,
       nodeSocketWaitMs,
       walletReadyWaitMs,
     } = backend;
@@ -125,6 +127,8 @@ export class DaedalusDiagnosticsDialog extends Component<Props> {
       lastWalletExitCode,
       walletUnresponsiveRestarts,
       lastWalletUnresponsive,
+      nodeNoPeersRestarts,
+      lastNodeNoPeers,
       nodeSocketWaitMs,
       walletReadyWaitMs,
     };

@@ -10,6 +10,7 @@ import type {
   WalletDbDamage,
   WalletDbRepairResult,
   WalletUnresponsive,
+  NodeNoPeers,
 } from '../common/types/watchdog.types';
 
 // ---------------------------------------------------------------------------
@@ -102,6 +103,10 @@ export interface WatchdogState {
   // Restarts of cardano-wallet for not answering, and the latest such event
   walletUnresponsiveRestarts: number;
   lastWalletUnresponsive: WalletUnresponsive | null;
+  // Restarts of cardano-node for having no established peers, and the latest
+  // such event
+  nodeNoPeersRestarts: number;
+  lastNodeNoPeers: NodeNoPeers | null;
   // Runtime overrides (from watchdog-state.json)
   nodeExtraArgs: string[];
 
@@ -231,6 +236,8 @@ class WatchdogManager {
       lastWalletExitSignal: null,
       walletUnresponsiveRestarts: 0,
       lastWalletUnresponsive: null,
+      nodeNoPeersRestarts: 0,
+      lastNodeNoPeers: null,
       nodeExtraArgs: [],
       shutdownRequested: false,
       backendStopProgress: null,
@@ -652,6 +659,15 @@ class WatchdogManager {
           willRestart: event.will_restart === true,
         };
         if (event.will_restart === true) s.walletUnresponsiveRestarts += 1;
+        break;
+
+      case 'node_no_peers':
+        s.lastNodeNoPeers = {
+          at: Date.now(),
+          trigger: event.trigger as string,
+          willRestart: event.will_restart === true,
+        };
+        if (event.will_restart === true) s.nodeNoPeersRestarts += 1;
         break;
 
       case 'wallet_unrecoverable':

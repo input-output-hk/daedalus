@@ -110,6 +110,8 @@ export default (window: BrowserWindow) => {
         lastWalletExitSignal: null,
         walletUnresponsiveRestarts: 0,
         lastWalletUnresponsive: null,
+        nodeNoPeersRestarts: 0,
+        lastNodeNoPeers: null,
         defaultChainPath: null,
         customChainPath: null,
         nodeExtraArgs: [],

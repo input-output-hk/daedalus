@@ -671,6 +671,8 @@ export default class ProfileStore extends Store {
         walletRestartCount: cardanoWalletRestartCount,
         walletUnresponsiveRestarts,
         lastWalletUnresponsive,
+        nodeNoPeersRestarts,
+        lastNodeNoPeers,
         walletPort,
         loadingPhase: cardanoNodeState,
       } = backend;
@@ -704,6 +706,8 @@ export default class ProfileStore extends Store {
         cardanoWalletRestartCount,
         walletUnresponsiveRestarts,
         lastWalletUnresponsive,
+        nodeNoPeersRestarts,
+        lastNodeNoPeers,
         cardanoWalletApiPort: walletPort ?? 0,
         cardanoNetwork: network,
         daedalusStateDirectoryPath: stateDirectoryPath,
