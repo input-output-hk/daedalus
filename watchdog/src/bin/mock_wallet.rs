@@ -6,8 +6,10 @@
 // arguments it exits with code 0 once its stdin reaches end-of-file. When
 // MOCK_WALLET_EXIT_FILE is set, it writes "stdin-eof" to that file before
 // exiting that way, so a test can tell a clean stop from a kill.
-// With MOCK_WALLET_CRASH_AFTER_MS=<n> it exits with code 1 n milliseconds
-// after binding its port, like a wallet that crashes once running.
+// With MOCK_WALLET_CRASH_ON_FILE=<path> it waits, after binding its port, for
+// that file to exist, then removes it and exits with code 1. A test creates the
+// file once it has seen the watchdog report the wallet ready, so the crash
+// follows ready however long the watchdog takes to notice the port.
 // With MOCK_WALLET_EXTRA_LINES=<file> it prints that file's contents to stdout
 // after binding its port, so a test can inject log lines.
 //
@@ -61,12 +63,12 @@ fn main() {
         std::io::stdout().flush().unwrap();
     }
 
-    if let Some(ms) = std::env::var("MOCK_WALLET_CRASH_AFTER_MS")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-    {
+    if let Some(path) = std::env::var_os("MOCK_WALLET_CRASH_ON_FILE") {
         std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(ms));
+            while !std::path::Path::new(&path).exists() {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            let _ = std::fs::remove_file(&path);
             std::process::exit(1);
         });
     }
