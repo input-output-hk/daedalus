@@ -7,6 +7,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        Daedalus GitHub issue forms are for engineering reports only. User support is provided through the [Daedalus support portal](https://daedalus.support.se7enlabs.com). Never post logs, wallet details or personal data in a GitHub issue.
+
         Use this form when Daedalus will not connect, will not finish syncing, or the node stops or restarts on its own.
 
         Sync problems are usually explained by the machine and the storage rather than by the steps taken, so the fields below ask about both.
@@ -21,6 +23,7 @@ body:
       label: Diagnostics
       description: |
         In Daedalus, open `Help` > `Daedalus Diagnostics`, copy the diagnostic information using the copy control, and paste it here.
+        Before submitting, delete the line that shows the state directory, because it contains your computer account name.
       render: text
     validations:
       required: true

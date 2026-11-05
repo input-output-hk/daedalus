@@ -1,6 +1,9 @@
 blank_issues_enabled: false
 
 contact_links:
-  - name: Daedalus Customer Support
-    url: https://github.com/input-output-hk/daedalus/blob/master/SUPPORT.md
-    about: Get help using Daedalus or troubleshooting an individual wallet issue.
+  - name: Get help with Daedalus
+    url: https://daedalus.support.se7enlabs.com
+    about: Get help using Daedalus or troubleshooting an individual wallet issue through the support portal.
+  - name: Report a security vulnerability
+    url: https://daedalus.support.se7enlabs.com/security
+    about: Report a vulnerability privately through the support portal security form. Do not open a public issue.

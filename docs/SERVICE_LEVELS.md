@@ -1,16 +1,12 @@
 # Service Level Targets
 
-SE7EN Labs maintains the following service targets for Daedalus customer support and public GitHub issue handling.
+SE7EN Labs maintains the following service targets for public GitHub issue handling.
 
 These targets are intended to provide clear expectations for acknowledgement and triage. They do not guarantee a specific resolution time because resolution may depend on investigation, issue complexity, upstream dependencies and release scheduling.
 
-## Customer Support Platform
+## Customer Support
 
-Ariadne customer support cases will receive a first substantive human response within 5 business days.
-
-The response clock begins when a verified support case is submitted or when an AI assisted interaction is escalated into human support.
-
-Automated acknowledgements, AI responses and other automated messages do not satisfy the human response target.
+Response and resolution targets for customer support cases are published with the support portal service levels, in [English](https://daedalus.support.se7enlabs.com/sla) and in [Japanese](https://daedalus.support.se7enlabs.com/ja/sla).
 
 ## GitHub Issues
 
@@ -24,17 +20,17 @@ GitHub issues will be triaged within 5 business days.
 
 Triage means that the issue has been reviewed sufficiently to determine its current disposition and apply the appropriate classification, labels or routing.
 
-Detailed triage standards including labeling and assignment practices are documented in [Issue Triage](https://github.com/se7en-labs-inc/daedalus/blob/master/docs/ISSUE_TRIAGE.md).
+Detailed triage standards including labeling and assignment practices are documented in [Issue Triage](ISSUE_TRIAGE.md).
 
 ## Resolution
 
-SE7EN Labs does not establish a fixed resolution target for customer support cases or GitHub issues.
+SE7EN Labs does not set a fixed resolution target for GitHub issues. Resolution targets for support cases are published in the portal service levels.
 
 Resolution time depends on the nature of the issue, investigation requirements, technical complexity, upstream dependencies and release scheduling. Some fixes may also require inclusion in a future Daedalus release.
 
 ## Business Days
 
-A business day is a normal SE7EN Labs working day excluding weekends and company observed holidays.
+A business day is any Monday to Friday that is not a US federal holiday (on its observed date), measured in US Pacific Time from 09:00 to 17:00. This is the same calendar the support portal publishes in its [service levels](https://daedalus.support.se7enlabs.com/sla).
 
 ## Service Target Review
 
@@ -42,6 +38,6 @@ These service targets may be reviewed and adjusted as support volume, staffing, 
 
 ## Related Documentation
 
-For information about obtaining Daedalus support, see [SUPPORT.md](https://github.com/se7en-labs-inc/daedalus/blob/master/SUPPORT.md).
+For information about obtaining Daedalus support, see [SUPPORT.md](../SUPPORT.md).
 
-For information about contributing to Daedalus, see [CONTRIBUTING.md](https://github.com/se7en-labs-inc/daedalus/blob/master/CONTRIBUTING.md).
+For information about contributing to Daedalus, see [CONTRIBUTING.md](../CONTRIBUTING.md).

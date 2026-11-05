@@ -7,6 +7,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        Daedalus GitHub issue forms are for engineering reports only. User support is provided through the [Daedalus support portal](https://daedalus.support.se7enlabs.com). Never post logs, wallet details or personal data in a GitHub issue.
+
         Thank you for taking the time to report a Daedalus issue.
 
         GitHub Issues are intended for reproducible software defects and public engineering work.
@@ -90,6 +92,7 @@ body:
       label: Diagnostics
       description: |
         In Daedalus, open `Help` > `Daedalus Diagnostics`, copy the diagnostic information using the copy control, and paste it here.
+        Before submitting, delete the line that shows the state directory, because it contains your computer account name.
       render: text
     validations:
       required: true
@@ -103,7 +106,7 @@ body:
 
         Do not include wallet secrets or personal information.
 
-        Do not attach a log archive here. Logs can contain information that should not be published. If logs are needed, they will be requested through the customer support process.
+        Do not attach a log archive here. Logs can contain information that should not be published. If logs are needed, they will be requested through the support portal.
     validations:
       required: false
 

@@ -7,6 +7,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        Daedalus GitHub issue forms are for engineering reports only. User support is provided through the [Daedalus support portal](https://daedalus.support.se7enlabs.com). Never post logs, wallet details or personal data in a GitHub issue.
+
         Use this form for problems connecting, pairing, or signing with a hardware wallet.
 
         A hardware wallet problem depends on four versions that move independently: Daedalus, the device firmware, the Cardano app on the device, and the operating system. All four are asked for below, because a report missing any of them usually cannot be reproduced.
@@ -21,6 +23,7 @@ body:
       label: Diagnostics
       description: |
         In Daedalus, open `Help` > `Daedalus Diagnostics`, copy the diagnostic information using the copy control, and paste it here.
+        Before submitting, delete the line that shows the state directory, because it contains your computer account name.
       render: text
     validations:
       required: true

@@ -9,11 +9,13 @@ body:
   - type: markdown
     attributes:
       value: |
+        Daedalus GitHub issue forms are for engineering reports only. User support is provided through the [Daedalus support portal](https://daedalus.support.se7enlabs.com). Never post logs, wallet details or personal data in a GitHub issue.
+
         Thank you for suggesting an improvement to Daedalus.
 
         GitHub feature requests are intended for public product and engineering discussion.
 
-        If you need help using Daedalus or troubleshooting an existing problem, please review the [Daedalus support guidance](https://github.com/se7en-labs-inc/daedalus/blob/master/SUPPORT.md).
+        If you need help using Daedalus or troubleshooting an existing problem, please review the [Daedalus support guidance](https://github.com/input-output-hk/daedalus/blob/master/SUPPORT.md).
 
         Please do not include wallet recovery phrases, seed phrases, private keys, spending passwords or other wallet secrets.
 
@@ -58,7 +60,7 @@ body:
       description: |
         Add any other information that may help maintainers understand or evaluate the request.
 
-        Screenshots, mockups and examples may be included when they do not contain personal or sensitive information.
+        Mockups and examples may be included. Do not include wallet screenshots, logs or personal information.
     validations:
       required: false
 
