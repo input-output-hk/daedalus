@@ -30,6 +30,11 @@ mod tests {
 
 #[derive(Subcommand)]
 pub enum Commands {
+    /// macOS release compatibility checks (experimental; does not publish).
+    Macos {
+        #[command(subcommand)]
+        command: crate::macos::MacosCommand,
+    },
     /// Hash installers, collect existing .asc signatures, upload to S3,
     /// and push daedalus-latest-version.json.
     ///

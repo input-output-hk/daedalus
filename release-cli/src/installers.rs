@@ -139,6 +139,10 @@ impl InstallerDir {
     /// Scan `dir` for installer files (.bin / .pkg / .exe) and read metadata.
     /// Tries `meta.json` first; falls back to a plain `version` file.
     pub fn load(dir: &Path) -> Result<Self> {
+        anyhow::ensure!(
+            !dir.join("signing-probe.json").try_exists()?,
+            "macOS compatibility probe output is not a release directory"
+        );
         let meta_path = dir.join("meta.json");
         let meta = if meta_path.exists() {
             let data = std::fs::read_to_string(&meta_path)

@@ -50,6 +50,10 @@ Before implementing a feature:
 
 This folder uses subdirectories per major feature/task. Subdirectories may also include companion design specs and research notes when a task needed deeper implementation detail or source-of-truth investigation.
 
+- [macOS releases from Linux](./plans/macos-local-release/README.md) — Spec Kit
+  specification, plan and tasks for unsigned Hydra app exports and local DRT
+  signing/packaging/notarization. Cross-compilation is a separate follow-up.
+
 ---
 
 ### `/SOPs` — Standard Operating Procedures

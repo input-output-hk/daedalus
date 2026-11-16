@@ -6,6 +6,7 @@ mod installers;
 mod linux_repo_cmd;
 mod linux_repo_publish;
 mod linux_repo_state;
+mod macos;
 mod newsfeed_cmd;
 mod provenance;
 mod repo_signing;
@@ -41,6 +42,11 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
+        Commands::Macos { command } => {
+            // The signing library uses blocking HTTP for timestamps. Keep its
+            // runtime separate from DRT's asynchronous command dispatcher.
+            tokio::task::spawn_blocking(move || macos::run(command)).await?
+        }
         Commands::Sign {
             installers_dir,
             gpg_user,

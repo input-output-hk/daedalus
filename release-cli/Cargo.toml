@@ -21,7 +21,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 
 # Hashing
 blake2 = "0.10"
-sha2 = "0.10"
+sha2 = { version = "0.10", features = ["oid"] }
 digest = "0.10"
 hex = "0.4"
 
@@ -46,10 +46,21 @@ flate2 = "1"
 
 # Hashing (APT Packages needs MD5 + SHA1 in addition to SHA-256)
 md5 = { package = "md-5", version = "0.10" }
-sha1 = "0.10"
+sha1 = { version = "0.10", features = ["oid"] }
 
 # Error handling + logging
 anyhow = "1"
 tempfile = "3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Local macOS compatibility proofs (MPL-2.0 libraries)
+apple-codesign = "=0.29.0"
+apple-xar = "=0.20.0"
+zeroize = "1"
+rsa = "=0.9.10"
+
+[dev-dependencies]
+chrono = "0.4"
+x509-certificate = "=0.24.0"
+ring = "=0.17.14"

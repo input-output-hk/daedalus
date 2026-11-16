@@ -6,6 +6,10 @@ description: Build Daedalus with Nix and Yarn
 
 This workflow guides building all components of the Daedalus wallet.
 
+For experimental Rust macOS signing/package compatibility commands, see the
+[local macOS release runbook](../ops/macos-local-release.md). The production local
+backend and cross-compilation are not enabled by these probes.
+
 ## Prerequisites
 
 ### Nix Installation
