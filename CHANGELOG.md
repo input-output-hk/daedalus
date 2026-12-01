@@ -4,6 +4,7 @@
 
 ### Fixes
 
+- Use the singular on the wallet repair screens when one wallet needs repair: "this wallet file", "this wallet will not appear in Daedalus", "Repairing wallet" and "saving a copy of the wallet file and repairing it" replace the plural wording, and the repair results say "The copy Daedalus saved before the repair is in this folder" ([PR #3486](https://github.com/input-output-hk/daedalus/pull/3486)).
 - Daedalus keeps the app log of the previous session in the `Logs/pub` folder, as `Daedalus.json-<date and time>`, instead of deleting it at start, so the logs downloaded after a restart include it. At most four app log files are kept ([PR #3484](https://github.com/input-output-hk/daedalus/pull/3484)).
 - Windows: Daedalus keeps running when another program holds the log file `Daedalus.json` open while the log rotates, for example a PowerShell session following the log ([PR #3482](https://github.com/input-output-hk/daedalus/pull/3482)).
 
