@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
@@ -22,6 +23,11 @@ const CUTOVER_GATE_MS: u64 = 100;
 // How much of a converter's stdout and stderr is kept for the log. Its error
 // messages are a few lines; anything longer is repeated progress output.
 const SUBPROCESS_OUTPUT_TAIL: usize = 16 * 1024;
+// How much of mithril-client's output, other than progress, goes into the
+// message of a failed download. The message is shown in the error details.
+const DOWNLOAD_ERROR_MESSAGE_TAIL: usize = 4 * 1024;
+// How long a finished download waits for the rest of the client's output.
+const OUTPUT_DRAIN_LIMIT: Duration = Duration::from_secs(2);
 
 pub enum PipelineResult {
     /// A database was installed. `rebuild` is true when the pipeline was a
@@ -80,6 +86,80 @@ struct ProgressLine {
     seconds_elapsed: Option<f64>,
     step_num: Option<u32>,
     total_steps: Option<u32>,
+}
+
+impl ProgressLine {
+    /// Whether the line reports progress. The client also writes JSON objects
+    /// that report no progress, such as its version and its warnings.
+    fn is_progress(&self) -> bool {
+        self.files_downloaded.is_some()
+            || self.files_total.is_some()
+            || self.bytes_downloaded.is_some()
+            || self.bytes_total.is_some()
+            || self.seconds_elapsed.is_some()
+            || self.step_num.is_some()
+            || self.total_steps.is_some()
+    }
+}
+
+/// The last lines of a process's output, kept within SUBPROCESS_OUTPUT_TAIL
+/// bytes. A single line longer than that is kept whole.
+#[derive(Default)]
+struct OutputTail {
+    lines: std::collections::VecDeque<String>,
+    bytes: usize,
+}
+
+impl OutputTail {
+    fn push(&mut self, line: &str) {
+        let line = line.trim();
+        if line.is_empty() {
+            return;
+        }
+        self.bytes += line.len() + 1;
+        self.lines.push_back(line.to_string());
+        while self.bytes > SUBPROCESS_OUTPUT_TAIL && self.lines.len() > 1 {
+            if let Some(old) = self.lines.pop_front() {
+                self.bytes -= old.len() + 1;
+            }
+        }
+    }
+
+    fn text(&self) -> String {
+        self.lines
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// The end of `text` of at most `cap` bytes, starting at a line when it has to
+/// be cut. A last line longer than `cap` is cut inside the line.
+fn last_lines(text: &str, cap: usize) -> &str {
+    if text.len() <= cap {
+        return text;
+    }
+    let mut start = text.len() - cap;
+    while !text.is_char_boundary(start) {
+        start += 1;
+    }
+    let cut = &text[start..];
+    match cut.find('\n') {
+        Some(i) if i + 1 < cut.len() => &cut[i + 1..],
+        _ => cut,
+    }
+}
+
+/// The message of a download that failed with `status`, followed by the end of
+/// the client's output that was not progress.
+fn download_failure_message(status: &str, output: &str) -> String {
+    let output = last_lines(output.trim(), DOWNLOAD_ERROR_MESSAGE_TAIL);
+    if output.is_empty() {
+        format!("mithril-client exited with {status}")
+    } else {
+        format!("mithril-client exited with {status}:\n{output}")
+    }
 }
 
 pub async fn read_marker(state_dir: &str) -> Option<String> {
@@ -675,52 +755,68 @@ async fn run_download(
     let stderr = proc.stderr.take().unwrap();
     let (prog_tx, mut prog_rx) = mpsc::channel::<Event>(16);
 
+    /// Reads `reader` to its end. Progress lines become events; every other
+    /// line goes to `tail`.
     fn spawn_progress_reader(
         reader: impl tokio::io::AsyncRead + Unpin + Send + 'static,
         tx: mpsc::Sender<Event>,
         rebuild: bool,
-    ) {
+        tail: Arc<Mutex<OutputTail>>,
+    ) -> tokio::task::JoinHandle<()> {
         tokio::spawn(async move {
-            let mut lines = tokio::io::BufReader::new(reader).lines();
+            let mut reader = tokio::io::BufReader::new(reader);
+            let mut buf = Vec::new();
             // Start PROGRESS_THROTTLE_MS in the past so the first event always fires.
             let mut last = Instant::now() - Duration::from_millis(PROGRESS_THROTTLE_MS as u64);
-            while let Ok(Some(line)) = lines.next_line().await {
-                if let Ok(p) = serde_json::from_str::<ProgressLine>(&line) {
-                    let is_ledger = p.step_num.unwrap_or(1) > 1;
-                    if last.elapsed().as_millis() >= PROGRESS_THROTTLE_MS {
-                        last = Instant::now();
-                        let _ = tx
-                            .send(Event::MithrilProgress {
-                                files_downloaded: p.files_downloaded.unwrap_or(0),
-                                files_total: p.files_total.unwrap_or(0),
-                                bytes_downloaded: p.bytes_downloaded.unwrap_or(0),
-                                bytes_total: p.bytes_total.unwrap_or(0),
-                                seconds_elapsed: p.seconds_elapsed.unwrap_or(0.0),
-                                step_num: p.step_num.unwrap_or(1),
-                                total_steps: p.total_steps.unwrap_or(4),
-                                phase: if is_ledger {
-                                    "ledger".to_string()
-                                } else {
-                                    "snapshot".to_string()
-                                },
-                            })
-                            .await;
-                        if is_ledger {
+            loop {
+                buf.clear();
+                match reader.read_until(b'\n', &mut buf).await {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {}
+                }
+                let line = String::from_utf8_lossy(&buf);
+                match serde_json::from_str::<ProgressLine>(&line) {
+                    Ok(p) if p.is_progress() => {
+                        let is_ledger = p.step_num.unwrap_or(1) > 1;
+                        if last.elapsed().as_millis() >= PROGRESS_THROTTLE_MS {
+                            last = Instant::now();
                             let _ = tx
-                                .send(Event::MithrilStatus {
-                                    phase: "verifying".to_string(),
-                                    rebuild,
+                                .send(Event::MithrilProgress {
+                                    files_downloaded: p.files_downloaded.unwrap_or(0),
+                                    files_total: p.files_total.unwrap_or(0),
+                                    bytes_downloaded: p.bytes_downloaded.unwrap_or(0),
+                                    bytes_total: p.bytes_total.unwrap_or(0),
+                                    seconds_elapsed: p.seconds_elapsed.unwrap_or(0.0),
+                                    step_num: p.step_num.unwrap_or(1),
+                                    total_steps: p.total_steps.unwrap_or(4),
+                                    phase: if is_ledger {
+                                        "ledger".to_string()
+                                    } else {
+                                        "snapshot".to_string()
+                                    },
                                 })
                                 .await;
+                            if is_ledger {
+                                let _ = tx
+                                    .send(Event::MithrilStatus {
+                                        phase: "verifying".to_string(),
+                                        rebuild,
+                                    })
+                                    .await;
+                            }
                         }
                     }
+                    _ => tail.lock().unwrap_or_else(|e| e.into_inner()).push(&line),
                 }
             }
-        });
+        })
     }
 
-    spawn_progress_reader(stdout, prog_tx.clone(), rebuild);
-    spawn_progress_reader(stderr, prog_tx, rebuild);
+    let output_tail = Arc::new(Mutex::new(OutputTail::default()));
+    let mut readers = vec![
+        spawn_progress_reader(stdout, prog_tx.clone(), rebuild, output_tail.clone()),
+        spawn_progress_reader(stderr, prog_tx, rebuild, output_tail.clone()),
+    ];
 
     let mut downloading_announced = false;
     let mut announce_downloading = |ev: &Event| {
@@ -782,13 +878,28 @@ async fn run_download(
             result = proc.wait() => {
                 // Drain remaining progress events
                 prog_rx.close();
+                // The readers end when the client's pipes close. A process the
+                // client left running can hold them open, so the wait is bounded.
+                let drain_until = tokio::time::Instant::now() + OUTPUT_DRAIN_LIMIT;
+                for reader in readers.drain(..) {
+                    let _ = tokio::time::timeout_at(drain_until, reader).await;
+                }
                 while let Some(ev) = prog_rx.recv().await {
                     announce_downloading(&ev);
                     emit(&ev);
                 }
                 break match result {
                     Ok(s) if s.success() => ProcResult::Success,
-                    Ok(s) => ProcResult::Failed(format!("mithril-client exited with {s}")),
+                    Ok(s) => {
+                        let output = output_tail
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .text();
+                        if !output.is_empty() {
+                            warn!("mithril-client output:\n{output}");
+                        }
+                        ProcResult::Failed(download_failure_message(&s.to_string(), &output))
+                    }
                     Err(e) => ProcResult::Failed(e.to_string()),
                 };
             }
@@ -2048,7 +2159,11 @@ pub async fn run_pipeline(
         ProcResult::Success => {}
         ProcResult::Failed(msg) => {
             let _ = tokio::fs::remove_dir_all(&staging_root).await;
-            warn!("mithril download failed: {msg}");
+            // The client's output after the first line was logged where it was read.
+            warn!(
+                "mithril download failed: {}",
+                msg.lines().next().unwrap_or_default()
+            );
             emit(&Event::MithrilError {
                 code: "PARTIAL_SYNC_DOWNLOAD_COMMAND_FAILED".to_string(),
                 message: msg,
@@ -2900,6 +3015,145 @@ mod tests {
             // The database alone fits, the database and a second copy of the
             // ancillary archive do not.
             assert_eq!(sync(1000, u64::MAX / 2).await, (true, false));
+        }
+    }
+
+    /// The download, run with a stand-in for mithril-client.
+    #[cfg(unix)]
+    mod download_output {
+        use super::super::{
+            DOWNLOAD_ERROR_MESSAGE_TAIL, OutputTail, ProcResult, SUBPROCESS_OUTPUT_TAIL,
+            run_download,
+        };
+        use super::client;
+        use crate::protocol::Command as Cmd;
+        use std::path::Path;
+        use tokio::sync::mpsc;
+
+        async fn failure(label: &str, body: &str) -> String {
+            let (dir, cfg) = client(label, body);
+            let (_tx, mut rx) = mpsc::channel::<Cmd>(1);
+            match run_download(&cfg, &dir.0.join("db"), &mut rx, None, 10, false).await {
+                ProcResult::Failed(msg) => msg,
+                _ => panic!("the download did not fail"),
+            }
+        }
+
+        #[tokio::test]
+        async fn a_failed_download_reports_the_text_the_client_printed() {
+            let msg = failure(
+                "text",
+                "echo 'Error: certificate chain is invalid' >&2; echo 'Caused by: bad hash'; exit 1",
+            )
+            .await;
+            assert!(msg.starts_with("mithril-client exited with "), "{msg}");
+            assert!(msg.contains("Error: certificate chain is invalid"), "{msg}");
+            assert!(msg.contains("Caused by: bad hash"), "{msg}");
+        }
+
+        #[tokio::test]
+        async fn a_failed_download_without_output_reports_only_the_exit_status() {
+            let msg = failure("silent", "exit 1").await;
+            assert!(msg.starts_with("mithril-client exited with "), "{msg}");
+            assert!(!msg.contains('\n'), "{msg}");
+        }
+
+        #[tokio::test]
+        async fn progress_lines_are_not_part_of_a_failure() {
+            let msg = failure(
+                "progress",
+                r#"echo '{"label":"x","files_downloaded":1,"files_total":9,"seconds_elapsed":1.5}' >&2
+echo '{"timestamp":"t","step_num":2,"total_steps":5,"message":"verifying"}'
+echo 'Error: disk full' >&2
+exit 1"#,
+            )
+            .await;
+            assert!(msg.contains("Error: disk full"), "{msg}");
+            assert!(!msg.contains("files_downloaded"), "{msg}");
+            assert!(!msg.contains("step_num"), "{msg}");
+        }
+
+        #[tokio::test]
+        async fn a_json_object_that_reports_no_progress_is_part_of_a_failure() {
+            let msg = failure(
+                "json",
+                r#"echo '{"mithril_client_cli_version":"0.12"}' >&2
+echo '{"caution":"ancillary files are not signed by Mithril"}' >&2
+echo '{"error":"aggregator unreachable"}' >&2
+exit 1"#,
+            )
+            .await;
+            assert!(
+                msg.contains(r#"{"error":"aggregator unreachable"}"#),
+                "{msg}"
+            );
+            assert!(msg.contains("caution"), "{msg}");
+        }
+
+        #[tokio::test]
+        async fn the_failure_keeps_only_the_end_of_a_long_output() {
+            let msg = failure(
+                "long",
+                "i=0; while [ $i -lt 2000 ]; do echo \"line $i of the client output\" >&2; i=$((i+1)); done; exit 1",
+            )
+            .await;
+            assert!(msg.contains("line 1999 of the client output"), "{msg}");
+            assert!(!msg.contains("line 0 of the client output"), "{msg}");
+            assert!(
+                msg.len() < DOWNLOAD_ERROR_MESSAGE_TAIL + 100,
+                "{}",
+                msg.len()
+            );
+            assert!(
+                msg.lines().nth(1).is_some_and(|l| l.starts_with("line ")),
+                "{msg}"
+            );
+        }
+
+        #[tokio::test]
+        async fn output_that_is_not_utf8_does_not_stop_the_reading() {
+            let msg = failure(
+                "bytes",
+                r#"printf 'bad \377 byte\n' >&2; echo 'Error: after the bad byte' >&2; exit 1"#,
+            )
+            .await;
+            assert!(msg.contains("Error: after the bad byte"), "{msg}");
+        }
+
+        #[tokio::test]
+        async fn a_successful_download_is_not_a_failure() {
+            let (dir, cfg) = client("ok", "echo 'Warning: something' >&2; exit 0");
+            let (_tx, mut rx) = mpsc::channel::<Cmd>(1);
+            let result = run_download(
+                &cfg,
+                Path::new(&dir.0).join("db").as_path(),
+                &mut rx,
+                None,
+                10,
+                false,
+            )
+            .await;
+            assert!(matches!(result, ProcResult::Success));
+        }
+
+        #[test]
+        fn the_kept_output_is_bounded_and_ends_with_the_last_line() {
+            let mut tail = OutputTail::default();
+            for i in 0..5000 {
+                tail.push(&format!("line {i:05} {}", "x".repeat(40)));
+            }
+            let text = tail.text();
+            assert!(text.len() <= SUBPROCESS_OUTPUT_TAIL, "{}", text.len());
+            assert!(text.ends_with(&format!("line 04999 {}", "x".repeat(40))));
+            assert!(!text.contains("line 00000"));
+        }
+
+        #[test]
+        fn blank_lines_are_not_kept() {
+            let mut tail = OutputTail::default();
+            tail.push("  ");
+            tail.push("Error: x\r");
+            assert_eq!(tail.text(), "Error: x");
         }
     }
 
