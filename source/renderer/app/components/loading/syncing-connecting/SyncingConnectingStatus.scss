@@ -26,6 +26,14 @@
   max-width: 580px;
 }
 
+.progressIntro {
+  margin-bottom: 28px;
+
+  @media (max-height: 700px) {
+    display: none;
+  }
+}
+
 .connecting {
   color: var(--theme-connecting-text-color);
   .headline {
