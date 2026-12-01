@@ -976,11 +976,29 @@ describe('BackendStore choosing another location after a failed sync', () => {
     expect(store.locationPickerForRebuild).toBe(true);
   });
 
-  it('does not mark the picker as leading to a rebuild after a sync that was not a rebuild', () => {
+  it('does not mark the picker as leading to a rebuild after a refused sync without blockchain data', () => {
+    const store = makeStore();
+    failed(store, 'INSUFFICIENT_SPACE', false);
+    (store as any).hasChain = false;
+    store.chooseAnotherLocation();
+    expect(store.locationPickerForRebuild).toBe(false);
+  });
+
+  it('holds a location picked after a sync refused beside blockchain data for the rebuild confirmation', async () => {
     const store = makeStore();
     failed(store, 'INSUFFICIENT_SPACE', false);
     store.chooseAnotherLocation();
-    expect(store.locationPickerForRebuild).toBe(false);
+    expect(store.locationPickerForRebuild).toBe(true);
+    await store.setChainStorageDirectory('/new');
+    expect(confirmChainStorageChannel.request).not.toHaveBeenCalled();
+    store.confirmStorageLocation();
+    expect(store._rebuildConfirmationRequested).toBe(true);
+    expect(store.pendingChainLocation).toBe('/new');
+    store.rebuildChain();
+    expect(confirmChainStorageChannel.request).toHaveBeenCalledWith({
+      customPath: '/new',
+      rebuild: true,
+    });
   });
 
   it('rebuilds in the default location when the picker resets to it', async () => {

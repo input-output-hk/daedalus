@@ -38,8 +38,9 @@ interface Props {
     arg: string
   ) => Promise<ChainStorageValidation>;
   onConfirmStorageLocation?(): void;
-  // The picker was opened from a failed or refused rebuild: the rebuild that
-  // follows deletes any blockchain data in the location picked
+  // The picker was opened from a failed or refused rebuild, or from a sync
+  // refused beside existing blockchain data: the rebuild that follows deletes
+  // any blockchain data in the location picked
   forRebuild?: boolean;
 }
 

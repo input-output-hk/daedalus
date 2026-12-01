@@ -149,10 +149,10 @@ export default class BackendStore extends Store {
   // Set from the Mithril error view to choose another chain storage location;
   // the picker shows until a location is confirmed
   @observable _chainStoragePickerRequested = false;
-  // A location confirmed on that picker after a failed or refused rebuild. It
-  // is not applied yet: it goes to the watchdog together with the rebuild,
-  // once the rebuild confirmation is confirmed. customPath null is the
-  // default location.
+  // A location confirmed on that picker after a failed or refused rebuild, or
+  // after a sync refused beside existing blockchain data. It is not applied
+  // yet: it goes to the watchdog together with the rebuild, once the rebuild
+  // confirmation is confirmed. customPath null is the default location.
   @observable _pendingChainPath: { customPath: string | null } | null = null;
   // Set by Retry after a partial sync failed to install; the rebuild
   // confirmation shows in place of the error until it is confirmed or left
@@ -838,11 +838,16 @@ export default class BackendStore extends Store {
     });
   };
 
-  // A location picked after a failed or refused rebuild is held for the
-  // rebuild confirmation instead of being applied: applied now, it would make
-  // the watchdog start a node there before the user chose the rebuild.
+  // A location picked after a failed or refused rebuild, or after a sync that
+  // was refused beside existing blockchain data, is held for the rebuild
+  // confirmation instead of being applied: applied now, it would make the
+  // watchdog start a node there before the user chose the rebuild, and the
+  // node would sync from genesis in a location that holds no blockchain data.
   get _holdsPickedLocation(): boolean {
-    return this._chainStoragePickerRequested && this.lastErrorRebuild;
+    return (
+      this._chainStoragePickerRequested &&
+      (this.lastErrorRebuild || this.hasChain === true)
+    );
   }
 
   // The location picker shows on the way to a rebuild, which deletes any
@@ -898,8 +903,9 @@ export default class BackendStore extends Store {
   };
 
   // A location was confirmed on the picker the Mithril error view asked for.
-  // After a failed or refused rebuild the rebuild confirmation follows, for
-  // the picked location if one was picked; otherwise the error view returns.
+  // After a failed or refused rebuild, or a sync refused beside existing
+  // blockchain data, the rebuild confirmation follows, for the picked location
+  // if one was picked. Otherwise the error view returns.
   _confirmPickedLocation() {
     if (this._holdsPickedLocation) {
       this._rebuildConfirmationRequested = true;
