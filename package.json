@@ -197,7 +197,7 @@
     "wait-on": "9.5.1",
     "webpack": "5.112.0",
     "webpack-cli": "5.1.4",
-    "webpack-dev-server": "5.2.6",
+    "webpack-dev-server": "6.1.0",
     "ws": "8.23.1",
     "yarn-lockfile": "1.1.1",
     "postcss-scss": "4.0.9"
