@@ -88,6 +88,7 @@ import { getWalletUtxos } from './wallets/requests/getWalletUtxos';
 import { getByronWalletUtxos } from './wallets/requests/getByronWalletUtxos';
 import { getWallet } from './wallets/requests/getWallet';
 import { getWalletPublicKey } from './wallets/requests/getWalletPublicKey';
+import { getWalletAccountPublicKey } from './wallets/requests/getWalletAccountPublicKey';
 import { getLegacyWallet } from './wallets/requests/getLegacyWallet';
 import { transferFundsCalculateFee } from './wallets/requests/transferFundsCalculateFee';
 import { transferFunds } from './wallets/requests/transferFunds';
@@ -501,6 +502,9 @@ export default class AdaApi {
       throw new ApiError(error);
     }
   };
+  getWalletAccountPublicKey = (walletId: string): Promise<string> =>
+    getWalletAccountPublicKey(this.config, walletId);
+
   getWalletPublicKey = async (
     request: GetWalletPublicKeyRequest
   ): Promise<string> => {

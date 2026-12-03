@@ -8642,6 +8642,41 @@
   {
     "descriptors": [
       {
+        "defaultMessage": "!!!Repair hardware wallet",
+        "description": "Title and submit button for restoring a missing hardware wallet pairing.",
+        "id": "wallet.settings.repairHardwareWallet.title"
+      },
+      {
+        "defaultMessage": "!!!If this wallet was originally paired with a hardware wallet, select the device you used. This restores its connection settings. Reconnect your device afterward to use the wallet.",
+        "description": "Explains when hardware wallet repair is appropriate and the reconnect step.",
+        "id": "wallet.settings.repairHardwareWallet.description"
+      },
+      {
+        "defaultMessage": "!!!Hardware wallet model",
+        "description": "Label for the device model selector in hardware wallet repair.",
+        "id": "wallet.settings.repairHardwareWallet.device"
+      },
+      {
+        "defaultMessage": "!!!Select your device",
+        "description": "Empty initial choice in the hardware wallet model selector.",
+        "id": "wallet.settings.repairHardwareWallet.chooseDevice"
+      },
+      {
+        "defaultMessage": "!!!Unable to repair this wallet. Check that the wallet service is connected and try again. If it is already paired, reopen the wallet.",
+        "description": "Retryable hardware wallet repair failure without exposing backend errors or keys.",
+        "id": "wallet.settings.repairHardwareWallet.error"
+      }
+    ],
+    "path": "source/renderer/app/components/wallet/settings/RepairHardwareWalletDialog.tsx"
+  },
+  {
+    "descriptors": [
+      {
+        "defaultMessage": "!!!Was this a hardware wallet? Repair it",
+        "description": "Opens device selection to restore a missing hardware wallet pairing.",
+        "id": "wallet.settings.setWalletPassword.dialog.repairHardwareWallet"
+      },
+      {
         "defaultMessage": "!!!Set a password",
         "description": "Label for the \"Set a password\" button in the set wallet password dialog.",
         "id": "wallet.settings.setWalletPassword.dialog.setPasswordButton"

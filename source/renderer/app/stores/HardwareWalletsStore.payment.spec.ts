@@ -718,7 +718,6 @@ describe('HardwareWalletsStore payment construction', () => {
 
     expect(proceed).not.toHaveBeenCalled();
     expect(request).toHaveBeenCalledWith('wallet-id', {
-      disconnected: false,
       device: {
         deviceType: 'ledger',
         deviceName: 'Ledger Flex',
@@ -814,7 +813,6 @@ describe('HardwareWalletsStore payment construction', () => {
     expect(setConnection).toHaveBeenCalledWith({
       walletId: 'wallet-id',
       data: {
-        disconnected: false,
         device: {
           deviceType: 'ledger',
           deviceName: 'Ledger Flex',
@@ -909,7 +907,6 @@ describe('HardwareWalletsStore payment construction', () => {
       path: 'ledger-path',
       disconnected: false,
     } as any);
-    stored.wallet.disconnected = false;
     await expect(
       store.refreshDappConnectorCapability('wallet')
     ).rejects.toThrow('Cardano app unavailable');

@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js';
+import { autorun, observable } from 'mobx';
 import type { Api } from '../api/index';
 import type { ActionsMap } from '../actions/index';
 import { WalletSortBy, WalletSortOrder } from '../types/sidebarTypes';
@@ -28,7 +29,7 @@ describe('Sidebar Store', () => {
       wallets: {
         all: wallets,
       },
-      hardwareWallets: jest.fn(),
+      hardwareWallets: { isHardwareWalletConnected: jest.fn(() => false) },
       walletSettings: {
         getWalletsRecoveryPhraseVerificationData: jest.fn().mockReturnValue({
           hasNotification: false,
@@ -49,6 +50,27 @@ describe('Sidebar Store', () => {
       isLegacy,
     }));
   }
+
+  it('updates hardware availability from live status without rewriting wallet metadata', () => {
+    const sidebar = setupStore({
+      wallets: [{ id: 'hardware', name: 'Hardware', amount: new BigNumber(1) }],
+    });
+    const connected = observable.box(false);
+    sidebar.stores.hardwareWallets = {
+      isHardwareWalletConnected: () => connected.get(),
+    } as any;
+    const states: boolean[] = [];
+    const stop = autorun(() =>
+      states.push(sidebar.wallets[0].isHardwareWalletDisconnected)
+    );
+    try {
+      connected.set(true);
+      connected.set(false);
+      expect(states).toEqual([true, false, true]);
+    } finally {
+      stop();
+    }
+  });
 
   test.each([
     ['mainnet', true, false, false],

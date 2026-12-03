@@ -821,6 +821,21 @@ describe('HardwareWalletService', () => {
       /^a10081825820/u
     );
 
+    // Connect forwards a protobuf optional chain_code as null on Model T.
+    signTransaction.mockResolvedValueOnce({
+      success: true,
+      payload: {
+        ...validPayload,
+        witnesses: validPayload.witnesses.map((witness) => ({
+          ...witness,
+          chainCode: null,
+        })),
+      },
+    });
+    await expect(service.signExactTrezorTransaction(exact)).resolves.toMatch(
+      /^a10081825820/u
+    );
+
     for (const payload of [
       { hash: '00'.repeat(32), witnesses: [] },
       { hash: bodyHash, witnesses: [] },
@@ -850,6 +865,7 @@ describe('HardwareWalletService', () => {
             type: 1,
             pubKey: publicKey.toString('hex'),
             signature: '00'.repeat(64),
+            chainCode: null,
           },
         ],
       },

@@ -6,8 +6,15 @@ import SVGInline from 'react-svg-inline';
 import insecureWalletIcon from '../../../assets/images/insecure-wallet.inline.svg';
 import styles from './SetWalletPassword.scss';
 import ChangeSpendingPasswordDialogContainer from '../../../containers/wallet/dialogs/settings/ChangeSpendingPasswordDialogContainer';
+import RepairHardwareWalletDialogContainer from '../../../containers/wallet/dialogs/settings/RepairHardwareWalletDialogContainer';
 
 const messages = defineMessages({
+  repairHardwareWallet: {
+    id: 'wallet.settings.setWalletPassword.dialog.repairHardwareWallet',
+    defaultMessage: '!!!Was this a hardware wallet? Repair it',
+    description:
+      'Opens device selection to restore a missing hardware wallet pairing.',
+  },
   setPasswordButton: {
     id: 'wallet.settings.setWalletPassword.dialog.setPasswordButton',
     defaultMessage: '!!!Set a password',
@@ -29,12 +36,14 @@ const messages = defineMessages({
   },
 });
 type Props = {
+  canRepairHardwareWallet?: boolean;
   isSetWalletPasswordDialogOpen: boolean;
   onSetWalletPassword: (...args: Array<any>) => any;
 };
 
 @observer
 class SetWalletPassword extends Component<Props> {
+  state = { isRepairDialogOpen: false };
   static contextTypes = {
     intl: intlShape.isRequired,
   };
@@ -63,12 +72,25 @@ class SetWalletPassword extends Component<Props> {
               >
                 {intl.formatMessage(messages.setPasswordButton)}
               </button>
+              {this.props.canRepairHardwareWallet && (
+                <button
+                  className={styles.repairLink}
+                  onClick={() => this.setState({ isRepairDialogOpen: true })}
+                >
+                  {intl.formatMessage(messages.repairHardwareWallet)}
+                </button>
+              )}
             </div>
           </div>
         </div>
 
         {isSetWalletPasswordDialogOpen && (
           <ChangeSpendingPasswordDialogContainer />
+        )}
+        {this.state.isRepairDialogOpen && (
+          <RepairHardwareWalletDialogContainer
+            onClose={() => this.setState({ isRepairDialogOpen: false })}
+          />
         )}
       </>
     );

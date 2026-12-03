@@ -1,5 +1,5 @@
 import { action, computed, observable } from 'mobx';
-import { debounce, get } from 'lodash';
+import { debounce } from 'lodash';
 import { sidebarConfig } from '../config/sidebarConfig';
 import type { SidebarCategoryInfo } from '../config/sidebarConfig';
 import { ROUTES } from '../routes-config';
@@ -51,7 +51,6 @@ export default class SidebarStore extends Store {
   get wallets(): Array<SidebarWalletType> {
     const { networkStatus, wallets, walletSettings, hardwareWallets } =
       this.stores;
-    const { hardwareWalletsConnectionData } = hardwareWallets;
     const shelleyWallets = sortWallets({
       wallets: wallets.all.filter((w) => !w.isLegacy),
       sortOrder: this.walletSortConfig.sortOrder,
@@ -64,11 +63,8 @@ export default class SidebarStore extends Store {
     });
     const sortedWallets = [...shelleyWallets, ...byronWallets];
     return sortedWallets.map((wallet) => {
-      const isHardwareWalletDisconnected = get(
-        hardwareWalletsConnectionData,
-        [wallet.id, 'disconnected'],
-        true
-      );
+      const isHardwareWalletDisconnected =
+        !hardwareWallets.isHardwareWalletConnected(wallet.id);
       const { hasNotification } =
         walletSettings.getWalletsRecoveryPhraseVerificationData(wallet.id);
       return {

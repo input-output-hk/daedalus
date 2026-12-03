@@ -576,7 +576,6 @@ export default class WalletsStore extends Store {
         data: {
           device,
           extendedPublicKey,
-          disconnected: false,
         },
       });
       await this.stores.hardwareWallets._setHardwareWalletDevice({
@@ -588,7 +587,6 @@ export default class WalletsStore extends Store {
           path,
           paired: wallet.id,
           // device paired with software wallet
-          disconnected: false, // device physically disconnected
         },
       });
 

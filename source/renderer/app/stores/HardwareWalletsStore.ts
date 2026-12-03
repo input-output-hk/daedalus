@@ -18,6 +18,7 @@ import {
   utils as ledgerUtils,
 } from '@cardano-foundation/ledgerjs-hw-app-cardano';
 import Store from './lib/Store';
+import { repairHardwareWalletPairing } from '../services/HardwareWalletRepairService';
 import Request from './lib/LocalizedRequest';
 import type { WalletSendLease } from './TransactionsStore';
 import Wallet, { HwDeviceStatuses, WalletUnits } from '../domains/Wallet';
@@ -143,6 +144,10 @@ import type {
   HardwareMessageRequest,
 } from '../../../common/types/hardware-wallets.types';
 import { logger } from '../utils/logging';
+import {
+  hardwareTransactionError,
+  traceHardwareTransaction,
+} from '../../../common/utils/hardwareTransactionLogging';
 import { EventCategories } from '../analytics';
 import {
   HardwareWalletDevicesType,
@@ -344,6 +349,42 @@ export default class HardwareWalletsStore extends Store {
   };
 
   @observable
+  isRepairingHardwareWallet = false;
+
+  repairHardwareWallet = async (walletId: string, deviceModel: string) => {
+    if (this.isRepairingHardwareWallet)
+      throw new Error('Hardware wallet repair is already running');
+    const isCurrentWallet = () => {
+      const wallet = this.stores.wallets.active;
+      return (
+        !!wallet &&
+        wallet.id === walletId &&
+        !wallet.isLegacy &&
+        !wallet.hasPassword &&
+        !wallet.isHardwareWallet
+      );
+    };
+    if (!isCurrentWallet()) throw new Error('Wallet is unavailable for repair');
+    runInAction(() => {
+      this.isRepairingHardwareWallet = true;
+    });
+    try {
+      await repairHardwareWalletPairing(
+        this.api,
+        walletId,
+        deviceModel,
+        isCurrentWallet
+      );
+      await this._refreshHardwareWalletsLocalData();
+      await this.stores.wallets.refreshWalletsData();
+    } finally {
+      runInAction(() => {
+        this.isRepairingHardwareWallet = false;
+      });
+    }
+  };
+
+  @observable
   selectCoinsRequest: Request<CoinSelectionsResponse> = new Request(
     this.api.ada.selectCoins
   );
@@ -443,11 +484,47 @@ export default class HardwareWalletsStore extends Store {
   cardanoAdaAppPoller: CardanoAdaAppPoller | null;
   // @ts-ignore ts-migrate(2304) FIXME: Cannot find name 'IntervalID'.
   checkTransactionTimeInterval: IntervalID | null | undefined = null;
+  @observable.shallow
   connectedHardwareWalletsDevices: Map<
     string,
     LedgerDevicePayload | TrezorDevicePayload
   > = new Map();
   private readonly ledgerAppVersions = new Map<string, string>();
+  private readonly trezorConnectionGenerations = new Map<string, number>();
+
+  getConnectedHardwareWalletDevice = (
+    device: Partial<TransportDevice>,
+    alternatePath?: string | null
+  ): LedgerDevicePayload | TrezorDevicePayload | undefined => {
+    const matches = (live: LedgerDevicePayload | TrezorDevicePayload) =>
+      live &&
+      !live.disconnected &&
+      live.deviceType === device.deviceType &&
+      live.deviceModel === device.deviceModel &&
+      (device.deviceType !== DeviceTypes.TREZOR ||
+        !device.deviceId ||
+        !live.deviceId ||
+        live.deviceId === device.deviceId);
+    for (const path of [device.path, alternatePath]) {
+      const live = path && this.connectedHardwareWalletsDevices.get(path);
+      if (live && matches(live)) return live;
+    }
+    if (device.deviceType === DeviceTypes.TREZOR && device.deviceId) {
+      const candidates = [
+        ...this.connectedHardwareWalletsDevices.values(),
+      ].filter((live) => matches(live) && live.deviceId === device.deviceId);
+      if (candidates.length === 1) return candidates[0];
+    }
+    return undefined;
+  };
+
+  isHardwareWalletConnected = (walletId: string): boolean => {
+    const pairing = this.hardwareWalletsConnectionData?.[walletId];
+    return !!(
+      pairing &&
+      this.getConnectedHardwareWalletDevice(pairing.device, pairing.path)
+    );
+  };
 
   setup() {
     // @ts-ignore ts-migrate(2554) FIXME: Expected 2 arguments, but got 1.
@@ -591,17 +668,93 @@ export default class HardwareWalletsStore extends Store {
         path,
         `${version.major}.${version.minor}.${version.patch}`
       );
-      if (connection.disconnected || connection.device.path !== path) {
+      if (connection.device.path !== path) {
         await this._setHardwareWalletLocalData({
           walletId,
           data: {
-            disconnected: false,
             device: { ...connection.device, path },
           },
         });
       }
     }
     return this.getDappConnectorCapability(walletId);
+  };
+
+  private refreshNativeTrezorConnection = async (walletId: string) => {
+    const connection = this.hardwareWalletsConnectionData[walletId];
+    if (connection?.device.deviceType !== DeviceTypes.TREZOR)
+      throw new Error('Hardware wallet is not connected');
+    const matches = (
+      device: LedgerDevicePayload | TrezorDevicePayload | undefined
+    ) =>
+      device &&
+      device.path &&
+      !device.disconnected &&
+      device.deviceType === DeviceTypes.TREZOR &&
+      device.deviceModel === connection.device.deviceModel;
+    const storedDevice = [connection.device.path, connection.path]
+      .map((path) =>
+        path ? this.connectedHardwareWalletsDevices.get(path) : undefined
+      )
+      .find(matches);
+    const candidates = [
+      ...this.connectedHardwareWalletsDevices.values(),
+    ].filter(matches);
+    const connected =
+      storedDevice || (candidates.length === 1 ? candidates[0] : undefined);
+    const path = connected?.path;
+    if (!connected || !path)
+      throw new Error('Hardware wallet is not connected');
+
+    const generation = this.trezorConnectionGenerations.get(path);
+    const deviceId = connected.deviceId;
+    const model = connection.device.deviceModel;
+    const publicKeyHex = connection.extendedPublicKey?.publicKeyHex;
+    const chainCodeHex = connection.extendedPublicKey?.chainCodeHex;
+    const samePairing = () => {
+      const current = this.hardwareWalletsConnectionData[walletId];
+      return (
+        current?.id === connection.id &&
+        current.device.deviceType === DeviceTypes.TREZOR &&
+        current.device.deviceModel === model &&
+        current.extendedPublicKey?.publicKeyHex === publicKeyHex &&
+        current.extendedPublicKey?.chainCodeHex === chainCodeHex
+      );
+    };
+    const sameDevice = () => {
+      const current = this.connectedHardwareWalletsDevices.get(path);
+      return (
+        matches(current) &&
+        current?.deviceId === deviceId &&
+        this.trezorConnectionGenerations.get(path) === generation
+      );
+    };
+
+    const device = await getHardwareWalletTransportChannel.request({
+      devicePath: path,
+      isTrezor: true,
+    });
+    if (
+      !samePairing() ||
+      !sameDevice() ||
+      device.path !== path ||
+      device.deviceType !== DeviceTypes.TREZOR ||
+      device.deviceModel !== model ||
+      (deviceId && device.deviceId !== deviceId)
+    )
+      throw new Error('Hardware wallet connection changed');
+
+    await this._setHardwareWalletLocalData({
+      walletId,
+      data: {
+        device: {
+          ...this.hardwareWalletsConnectionData[walletId].device,
+          ...device,
+        },
+      },
+    });
+    if (!samePairing() || !sameDevice())
+      throw new Error('Hardware wallet connection changed');
   };
 
   getDappConnectorCapability = (
@@ -611,12 +764,13 @@ export default class HardwareWalletsStore extends Store {
       this.hardwareWalletsConnectionData,
       (connectionData) => connectionData.id === walletId
     );
-    const path = connection?.device.path;
-    const connected = path && this.connectedHardwareWalletsDevices.get(path);
+    const connected =
+      connection &&
+      this.getConnectedHardwareWalletDevice(connection.device, connection.path);
+    const path = connected?.path;
     if (
       !connection ||
       !path ||
-      connection.disconnected ||
       !connected ||
       connected.disconnected ||
       connected.deviceType !== connection.device.deviceType
@@ -714,12 +868,13 @@ export default class HardwareWalletsStore extends Store {
       this.hardwareWalletsConnectionData,
       (connectionData) => connectionData.id === walletId
     );
-    const path = connection?.device.path;
-    const connected = path && this.connectedHardwareWalletsDevices.get(path);
+    const connected =
+      connection &&
+      this.getConnectedHardwareWalletDevice(connection.device, connection.path);
+    const path = connected?.path;
     if (
       !connection ||
       !path ||
-      connection.disconnected ||
       !connected ||
       connected.disconnected ||
       connected.deviceType !== activation.vendor
@@ -764,16 +919,23 @@ export default class HardwareWalletsStore extends Store {
     )
       await this.refreshDappConnectorCapability(walletId);
 
+    if (
+      preparation.exact.capability.vendor === DeviceTypes.TREZOR &&
+      preparation.exact.capability.rowId === 'trezor-native'
+    )
+      await this.refreshNativeTrezorConnection(walletId);
+
     const connection = find(
       this.hardwareWalletsConnectionData,
       (connectionData) => connectionData.id === walletId
     );
-    const path = connection?.device.path;
-    const connected = path && this.connectedHardwareWalletsDevices.get(path);
+    const connected =
+      connection &&
+      this.getConnectedHardwareWalletDevice(connection.device, connection.path);
+    const path = connected?.path;
     if (
       !connection ||
       !path ||
-      connection.disconnected ||
       !connected ||
       connected.disconnected ||
       connected.deviceType !== connection.device.deviceType ||
@@ -784,7 +946,11 @@ export default class HardwareWalletsStore extends Store {
     const signer = { owner, vendor: connection.device.deviceType };
     this.exactSigners.add(signer);
     try {
-      return await signExactHardwareTransactionChannel.request({
+      traceHardwareTransaction(logger, 'requesting device signature over IPC', {
+        vendor: signer.vendor,
+        capabilityRow: preparation.exact.capability.rowId,
+      });
+      const result = await signExactHardwareTransactionChannel.request({
         walletId,
         vendor: connection.device.deviceType,
         ...(connection.device.deviceType === DeviceTypes.LEDGER
@@ -792,6 +958,18 @@ export default class HardwareWalletsStore extends Store {
           : {}),
         exact: preparation.exact,
       });
+      traceHardwareTransaction(logger, 'signed transaction received over IPC', {
+        vendor: signer.vendor,
+        witnessSetBytes: result.witnessSetCbor.length / 2,
+        transactionBytes: result.signedTransactionCbor.length / 2,
+      });
+      return result;
+    } catch (error) {
+      traceHardwareTransaction(logger, 'device signature IPC failed', {
+        vendor: signer.vendor,
+        ...hardwareTransactionError(error),
+      });
+      throw error;
     } finally {
       this.exactSigners.delete(signer);
     }
@@ -863,17 +1041,6 @@ export default class HardwareWalletsStore extends Store {
     await this.hardwareWalletDevicesRequest.execute();
     // @ts-ignore ts-migrate(2554) FIXME: Expected 2 arguments, but got 1.
     logger.debug('[HW-DEBUG] HWStore - getAvailableDevices');
-    // Set all logical HW into disconnected state
-    // @ts-ignore ts-migrate(2554) FIXME: Expected 2 arguments, but got 1.
-    logger.debug('[HW-DEBUG] HWStore - Set Hardware Wallets local data');
-    map(this.hardwareWalletsConnectionData, async (connectedWallet) => {
-      await this._setHardwareWalletLocalData({
-        walletId: connectedWallet.id,
-        data: {
-          disconnected: true,
-        },
-      });
-    });
     // Initiate Device Check for each stored device
     map(this.hardwareWalletDevices, async (device) => {
       // Prevent device check if device is TREZOR and bridge not installed
@@ -1164,16 +1331,46 @@ export default class HardwareWalletsStore extends Store {
             status: 'rejected' as const,
             errorCode: 'cancelled',
           });
+        traceHardwareTransaction(
+          logger,
+          'authorizing native transaction submission',
+          {}
+        );
         await markSubmitting();
         const network = this.dappNetwork();
-        const submission = await this.api.ada.submitDappTransaction({
-          walletId,
-          request: {
-            revision: 1,
-            network,
-            transaction: signed.signedTransactionCbor,
-          },
-        });
+        traceHardwareTransaction(
+          logger,
+          'submitting signed native transaction',
+          {
+            transactionBytes: signed.signedTransactionCbor.length / 2,
+          }
+        );
+        const submission = await this.api.ada
+          .submitDappTransaction({
+            walletId,
+            request: {
+              revision: 1,
+              network,
+              transaction: signed.signedTransactionCbor,
+            },
+          })
+          .catch((error) => {
+            traceHardwareTransaction(
+              logger,
+              'native transaction submission failed',
+              {
+                ...hardwareTransactionError(error),
+              }
+            );
+            throw error;
+          });
+        traceHardwareTransaction(
+          logger,
+          'native transaction submission response',
+          {
+            status: submission.status,
+          }
+        );
         if (submission.status === 'rejected' || submission.status === 'expired')
           return Object.freeze({
             status: 'rejected' as const,
@@ -1679,8 +1876,17 @@ export default class HardwareWalletsStore extends Store {
         // Return device that belongs to active hardware wallet if is already plugged-in
         if (
           recognizedPairedHardwareWallet &&
-          !recognizedPairedHardwareWallet.disconnected
+          this.getConnectedHardwareWalletDevice(
+            recognizedPairedHardwareWallet as unknown as TransportDevice
+          )
         ) {
+          const liveDevice = this.getConnectedHardwareWalletDevice(
+            recognizedPairedHardwareWallet as unknown as TransportDevice
+          );
+          recognizedPairedHardwareWallet = {
+            ...recognizedPairedHardwareWallet,
+            path: liveDevice.path,
+          };
           // @ts-ignore ts-migrate(2554) FIXME: Expected 2 arguments, but got 1.
           logger.debug(
             '[HW-DEBUG] HWStore - Establish connection:: New Transaction / Address verification initiated - Recognized device found'
@@ -2197,9 +2403,14 @@ export default class HardwareWalletsStore extends Store {
     // Guard against potential null value
     if (!hardwareWalletConnectionData)
       throw new Error('Wallet not paired or Device not connected');
-    const { disconnected, device } = hardwareWalletConnectionData;
+    const { device } = hardwareWalletConnectionData;
+    const disconnected = !this.isHardwareWalletConnected(walletId);
     const { deviceType } = device;
     let devicePath =
+      this.getConnectedHardwareWalletDevice(
+        device,
+        hardwareWalletConnectionData.path
+      )?.path ||
       path ||
       // @ts-ignore ts-migrate(2339) FIXME: Property 'path' does not exist on type 'HardwareWa... Remove this comment to see the full error message
       hardwareWalletConnectionData.path ||
@@ -2828,7 +3039,6 @@ export default class HardwareWalletsStore extends Store {
       await this._setHardwareWalletLocalData({
         walletId: associatedWallet.id,
         data: {
-          disconnected: false,
           device: {
             ...get(this.hardwareWalletsConnectionData, [
               associatedWallet.id,
@@ -2860,8 +3070,6 @@ export default class HardwareWalletsStore extends Store {
             path: devicePath,
             paired: associatedWallet.id,
             // device paired with software wallet
-            disconnected: false,
-            // device physically disconnected
             isPending: false,
           },
         });
@@ -3099,7 +3307,7 @@ export default class HardwareWalletsStore extends Store {
       }
       await this._setHardwareWalletLocalData({
         walletId,
-        data: { disconnected: false, device: { ...connection.device, path } },
+        data: { device: { ...connection.device, path } },
       });
       if (!address && generation !== this.transactionGeneration) return;
       if (address) {
@@ -3848,9 +4056,14 @@ export default class HardwareWalletsStore extends Store {
     // Guard against potential null value
     if (!hardwareWalletConnectionData)
       throw new Error('Wallet not paired or Device not connected');
-    const { disconnected, device, id } = hardwareWalletConnectionData;
+    const { device, id } = hardwareWalletConnectionData;
+    const disconnected = !this.isHardwareWalletConnected(walletId);
     const { deviceType } = device;
-    let devicePath = hardwareWalletConnectionData.device.path;
+    let devicePath =
+      this.getConnectedHardwareWalletDevice(
+        device,
+        hardwareWalletConnectionData.path
+      )?.path || device.path;
 
     if (disconnected || deviceType === DeviceTypes.LEDGER) {
       logger.debug('[HW-DEBUG] HWStore - initiateTransaction - OPEN TRANSPORT');
@@ -4014,6 +4227,23 @@ export default class HardwareWalletsStore extends Store {
     if (deviceType === DeviceTypes.LEDGER && path)
       this.ledgerAppVersions.delete(path);
 
+    if (deviceType === DeviceTypes.TREZOR && path) {
+      const previous = this.connectedHardwareWalletsDevices.get(path);
+      // Routine getFeatures events replace the payload without changing the
+      // physical connection. Invalidate only a disconnect or device change.
+      if (
+        disconnected ||
+        !previous ||
+        previous.deviceType !== deviceType ||
+        previous.deviceId !== deviceId ||
+        previous.deviceModel !== deviceModel
+      )
+        this.trezorConnectionGenerations.set(
+          path,
+          (this.trezorConnectionGenerations.get(path) || 0) + 1
+        );
+    }
+
     if (disconnected) {
       logger.debug(
         '[HW-DEBUG] HWStore - CHANGE status::in-memory-path::removing path from memory ',
@@ -4102,59 +4332,6 @@ export default class HardwareWalletsStore extends Store {
           deviceId: recognizedLedgerDevice.id,
         });
       }
-
-      // @ts-ignore ts-migrate(2554) FIXME: Expected 2 arguments, but got 1.
-      logger.debug('[HW-DEBUG] HWStore - GET Paired and set to disconnected');
-      const recognizedLedgerWallet = find(
-        hardwareWalletsConnectionData,
-        (
-          connection // We can not be sure that Ledger is right Wallet device because we don't have device ID at this point
-        ) =>
-          deviceType === DeviceTypes.LEDGER &&
-          path &&
-          connection.device.path === path
-      );
-
-      if (recognizedLedgerWallet) {
-        // @ts-ignore ts-migrate(2554) FIXME: Expected 2 arguments, but got 1.
-        logger.debug('[HW-DEBUG] HWStore - I have stored Ledger wallet');
-        await this._setHardwareWalletLocalData({
-          walletId: recognizedLedgerWallet.id,
-          data: {
-            // @ts-ignore ts-migrate(2322) FIXME: Type '{ deviceType: DeviceType; deviceModel: strin... Remove this comment to see the full error message
-            deviceType,
-            deviceModel,
-            deviceName,
-            disconnected: true,
-            path,
-          },
-        });
-      }
-    }
-
-    // Check if plugged-in device match one with already established wallet connection
-    if (
-      recognizedPairedHardwareWallet &&
-      recognizedPairedHardwareWallet.device.deviceType === DeviceTypes.TREZOR
-    ) {
-      // Change software wallet status - paired with device
-      logger.debug(
-        '[HW-DEBUG] HWStore - set Hardware Wallet local data: ',
-        // @ts-ignore ts-migrate(2345) FIXME: Argument of type 'string' is not assignable to par... Remove this comment to see the full error message
-        recognizedPairedHardwareWallet.id
-      );
-      await this._setHardwareWalletLocalData({
-        walletId: recognizedPairedHardwareWallet.id,
-        data: {
-          // @ts-ignore ts-migrate(2322) FIXME: Type '{ deviceType: DeviceType; deviceModel: strin... Remove this comment to see the full error message
-          deviceType,
-          deviceModel,
-          deviceName,
-          disconnected: true,
-          // Always reset connecting state to force re-connect
-          path,
-        },
-      });
     }
 
     // Set Pending Ledger or Trezor device with ID
@@ -4189,8 +4366,6 @@ export default class HardwareWalletsStore extends Store {
             //   : null, // Always reset pairing indication on Trezor to force re-connect and set if exist for Ledger
             paired: null,
             // Always reset pairing indication to force re-connect
-            disconnected,
-            // device physically disconnected
             // @ts-ignore ts-migrate(2322) FIXME: Type '{ deviceType: DeviceType; deviceModel: strin... Remove this comment to see the full error message
             isPending: !deviceId && !recognizedPairedHardwareWallet,
           },
@@ -4284,13 +4459,22 @@ export default class HardwareWalletsStore extends Store {
     last(
       sortBy(
         filter(
-          Object.entries(this.hardwareWalletDevices).map(([key, value]) => ({
-            ...value,
-            id: key,
-          })),
+          Object.entries(this.hardwareWalletDevices).map(([key, value]) => {
+            const live = this.getConnectedHardwareWalletDevice(
+              value as unknown as TransportDevice
+            );
+            return {
+              ...value,
+              id: key,
+              path: live?.path || value.path,
+            };
+          }),
           (hardwareWalletDevice) =>
             // @ts-ignore ts-migrate(2339) FIXME: Property 'paired' does not exist on type 'Hardware... Remove this comment to see the full error message
-            !hardwareWalletDevice.paired && !hardwareWalletDevice.disconnected
+            !hardwareWalletDevice.paired &&
+            !!this.getConnectedHardwareWalletDevice(
+              hardwareWalletDevice as unknown as TransportDevice
+            )
         ),
         ['id']
       )
