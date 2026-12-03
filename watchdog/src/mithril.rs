@@ -54,6 +54,16 @@ struct SnapshotMeta {
     /// Size of the snapshot's database once unpacked, in bytes.
     #[serde(default)]
     total_db_size_uncompressed: Option<u64>,
+    #[serde(default)]
+    ancillary: Option<AncillaryMeta>,
+}
+
+#[derive(Deserialize)]
+struct AncillaryMeta {
+    /// Size of the ancillary archive once unpacked, in bytes: the ledger state
+    /// and the last immutable file's chunk, primary and secondary files.
+    #[serde(default)]
+    size_uncompressed: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -347,7 +357,7 @@ fn download_range(local_highest: Option<u64>, certified: u64) -> Option<(u64, u6
 }
 
 pub(crate) async fn probe(cfg: &MithrilConfig) -> Result<(Option<u64>, u64)> {
-    let (local_highest, certified, _) = probe_snapshot(cfg).await?;
+    let (local_highest, certified, _, _) = probe_snapshot(cfg).await?;
     Ok((local_highest, certified))
 }
 
@@ -370,9 +380,12 @@ fn snapshot_show_command(cfg: &MithrilConfig) -> Command {
     cmd
 }
 
-/// The highest local chunk, the certified chunk and, when the aggregator
-/// states it, the size of the snapshot's database once unpacked.
-async fn probe_snapshot(cfg: &MithrilConfig) -> Result<(Option<u64>, u64, Option<u64>)> {
+/// The highest local chunk, the certified chunk, the size of the snapshot's
+/// database once unpacked and the size of its ancillary archive once
+/// unpacked, each size only when the aggregator states it.
+async fn probe_snapshot(
+    cfg: &MithrilConfig,
+) -> Result<(Option<u64>, u64, Option<u64>, Option<u64>)> {
     let output = snapshot_show_command(cfg).output().await?;
     if !output.status.success() {
         anyhow::bail!(
@@ -386,6 +399,7 @@ async fn probe_snapshot(cfg: &MithrilConfig) -> Result<(Option<u64>, u64, Option
         local_highest,
         meta.beacon.immutable_file_number,
         meta.total_db_size_uncompressed,
+        meta.ancillary.and_then(|a| a.size_uncompressed),
     ))
 }
 
@@ -979,9 +993,9 @@ const STAGING_NETWORK_MARKER_TEMP: &str = "network-magic.tmp";
 /// directory, which can be on another volume than the chain.
 const LEGACY_STAGING_DIR: &str = "mithril-partial-sync";
 
-/// Free space a full install needs beyond the snapshot's database size, in
-/// percent: the safety margin mithril-client adds to a partial download,
-/// here also covering the ledger conversion.
+/// Free space a download needs beyond its size, in percent: the safety margin
+/// mithril-client adds to a partial download. For a full install it also
+/// covers the ledger conversion; a partial sync counts that separately.
 const FREE_SPACE_MARGIN_PERCENT: u64 = 10;
 
 /// The directory a full install replaces: `chain_path` itself, or the target
@@ -1186,7 +1200,7 @@ fn size_on_disk(path: &Path) -> u64 {
     }
 }
 
-/// The space a full install into `dir` frees before it downloads: a staging
+/// The space a download into `dir` frees before it starts: a staging
 /// leftover, which is deleted before every download, and for a rebuild the
 /// database entries the wipe deletes. A staging entry of another network is
 /// never deleted, but network_allowed refuses the install before this
@@ -1202,8 +1216,8 @@ async fn space_freed_before_download(dir: &Path, wipe_chain: bool) -> u64 {
         .unwrap_or(0)
 }
 
-/// Bytes a full install of a snapshot whose database is `db_size` bytes needs
-/// free on the chain's volume.
+/// Bytes a download of `db_size` bytes, the whole database of a full install
+/// or what a partial sync downloads, needs free on the chain's volume.
 fn required_space(db_size: u64) -> u64 {
     db_size.saturating_add(db_size / 100 * FREE_SPACE_MARGIN_PERCENT)
 }
@@ -1213,11 +1227,91 @@ fn gigabytes(bytes: u64) -> String {
     format!("{:.1} GB", bytes as f64 / 1e9)
 }
 
-/// Whether the chain's volume has room for a full install into `dir` of a
-/// snapshot whose database is `db_size` bytes, counting what is deleted before
-/// the download. Emits an `INSUFFICIENT_SPACE` error when it has not. When the
-/// size or the free space cannot be read, the install goes ahead, as before.
-async fn space_allowed(dir: &Path, db_size: Option<u64>, wipe_chain: bool) -> bool {
+/// The bytes a partial sync downloads: the snapshot's database size less the
+/// local immutable files it keeps, those numbered below the first chunk of
+/// the download range. The chunk the range starts at is downloaded again.
+/// The download is staged beside the chain and the old ledger state is
+/// replaced only after it, so nothing local but those chunks lowers the need.
+/// The converter writes a converted copy of the ledger state beside the
+/// downloaded one, so the size of the ancillary archive, which holds the
+/// ledger state, is added once more when the snapshot states it. None when
+/// the snapshot does not state its size.
+async fn partial_download_size(
+    chain_path: &Path,
+    snapshot_size: Option<u64>,
+    ancillary_size: Option<u64>,
+    local_highest: Option<u64>,
+    certified: u64,
+) -> Option<u64> {
+    let total = snapshot_size?;
+    let (start, _) = download_range(local_highest, certified)?;
+    let immutable = chain_path.join("immutable");
+    let kept: u64 = tokio::task::spawn_blocking(move || {
+        std::fs::read_dir(immutable)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .filter(|e| {
+                        immutable_file_number(&e.file_name().to_string_lossy())
+                            .is_some_and(|n| n < start)
+                    })
+                    .map(|e| size_on_disk(&e.path()))
+                    .sum()
+            })
+            .unwrap_or(0)
+    })
+    .await
+    .unwrap_or(0);
+    Some(
+        total
+            .saturating_sub(kept)
+            .saturating_add(ancillary_size.unwrap_or(0)),
+    )
+}
+
+/// The `INSUFFICIENT_SPACE` error for an install or download that needs
+/// `required` bytes where `available` are free, or None when it fits.
+/// `partial` is true for a sync that keeps the local chain, which downloads
+/// part of the database; `wipe_chain` for a rebuild.
+fn space_refusal(
+    dir: &Path,
+    required: u64,
+    available: u64,
+    wipe_chain: bool,
+    partial: bool,
+) -> Option<Event> {
+    if available >= required {
+        return None;
+    }
+    let message = format!(
+        "{} needs {} of free space on the drive that holds {}, and {} is available{}. Daedalus did not delete or download anything. Free up space on that drive, or choose another location, and try again.",
+        if partial {
+            "The download"
+        } else {
+            "The blockchain data"
+        },
+        gigabytes(required),
+        dir.display(),
+        gigabytes(available),
+        if wipe_chain {
+            ", counting the blockchain data the rebuild would delete"
+        } else {
+            ""
+        }
+    );
+    Some(Event::MithrilError {
+        code: "INSUFFICIENT_SPACE".to_string(),
+        message,
+        rebuild: wipe_chain,
+    })
+}
+
+/// Whether the chain's volume has room for the install into `dir` of
+/// `db_size` bytes, the whole database for a full install or what a partial
+/// sync downloads, counting what is deleted before the download. Emits an
+/// `INSUFFICIENT_SPACE` error when it has not. When the size or the free
+/// space cannot be read, the sync goes ahead, as before.
+async fn space_allowed(dir: &Path, db_size: Option<u64>, wipe_chain: bool, partial: bool) -> bool {
     let Some(db_size) = db_size else {
         info!("mithril: the snapshot does not state its size; free space is not checked");
         return true;
@@ -1242,33 +1336,21 @@ async fn space_allowed(dir: &Path, db_size: Option<u64>, wipe_chain: bool) -> bo
     let required = required_space(db_size);
     let available = free.saturating_add(freed);
     info!(
-        "mithril: {} free on the volume of {}, {} more once old data is deleted; the install needs {}",
+        "mithril: {} free on the volume of {}, {} more once old data is deleted; the {} needs {}",
         gigabytes(free),
         dir.display(),
         gigabytes(freed),
+        if partial { "download" } else { "install" },
         gigabytes(required)
     );
-    if available >= required {
-        return true;
-    }
-    let message = format!(
-        "The blockchain data needs {} of free space on the drive that holds {}, and {} is available{}. Daedalus did not delete or download anything. Free up space on that drive, or choose another location, and try again.",
-        gigabytes(required),
-        dir.display(),
-        gigabytes(available),
-        if wipe_chain {
-            ", counting the blockchain data the rebuild would delete"
-        } else {
-            ""
+    match space_refusal(dir, required, available, wipe_chain, partial) {
+        None => true,
+        Some(event) => {
+            warn!("mithril: refusing to download: not enough free space");
+            emit(&event);
+            false
         }
-    );
-    warn!("mithril: refusing to install: {message}");
-    emit(&Event::MithrilError {
-        code: "INSUFFICIENT_SPACE".to_string(),
-        message,
-        rebuild: wipe_chain,
-    });
-    false
+    }
 }
 
 /// The network the staging entry `staging` holds a download for: the network
@@ -1793,7 +1875,7 @@ pub async fn run_pipeline(
 
     // 1. Behind-ness probe. It runs before a rebuild deletes anything, so an
     //    aggregator that does not answer leaves the chain as it is.
-    let (probed_local, certified, snapshot_size) = match probe_snapshot(cfg).await {
+    let (probed_local, certified, snapshot_size, ancillary_size) = match probe_snapshot(cfg).await {
         Ok(r) => r,
         Err(e) => {
             warn!("mithril probe failed: {e}");
@@ -1861,9 +1943,22 @@ pub async fn run_pipeline(
         }
     };
 
-    // A full install needs room for the whole database. Refuse before a
-    // rebuild deletes anything when the volume cannot hold it.
-    if !is_partial && !space_allowed(&target, snapshot_size, wipe_chain).await {
+    // A full install needs room for the whole database, a partial sync for
+    // the part it downloads. Refuse before a rebuild deletes anything, and
+    // before anything is downloaded, when the volume cannot hold it.
+    let download_size = if is_partial {
+        partial_download_size(
+            &chain_path,
+            snapshot_size,
+            ancillary_size,
+            local_highest,
+            certified,
+        )
+        .await
+    } else {
+        snapshot_size
+    };
+    if !space_allowed(&target, download_size, wipe_chain, is_partial).await {
         return PipelineResult::Cancelled;
     }
 
@@ -2665,16 +2760,17 @@ mod tests {
         }
     }
 
-    /// The check of the aggregator, run with a stand-in for mithril-client.
     #[cfg(unix)]
-    mod network_check {
-        use super::super::aggregator_reachable;
+    use fake_client::client;
+
+    /// A stand-in for mithril-client in a directory removed on drop.
+    #[cfg(unix)]
+    mod fake_client {
         use crate::config::MithrilConfig;
         use std::os::unix::fs::PermissionsExt;
         use std::path::PathBuf;
-        use std::time::{Duration, Instant};
 
-        struct TempDir(PathBuf);
+        pub(super) struct TempDir(pub(super) PathBuf);
 
         impl Drop for TempDir {
             fn drop(&mut self) {
@@ -2684,9 +2780,9 @@ mod tests {
 
         /// A configuration whose mithril-client is a script running `body`,
         /// in a directory removed when the returned guard is dropped.
-        fn client(label: &str, body: &str) -> (TempDir, MithrilConfig) {
+        pub(super) fn client(label: &str, body: &str) -> (TempDir, MithrilConfig) {
             let dir = std::env::temp_dir().join(format!(
-                "wdg-network-check-{label}-{}-{}",
+                "wdg-fake-client-{label}-{}-{}",
                 std::process::id(),
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -2702,6 +2798,7 @@ mod tests {
                 "snapshot_converter_bin": "c",
                 "converter_config": "cfg",
                 "aggregator_url": "https://aggregator.example",
+                "ancillary_vkey": "k",
                 "genesis_vkey": "g",
                 "state_dir": dir.to_str().unwrap(),
                 "chain_path": dir.join("chain").to_str().unwrap(),
@@ -2709,6 +2806,14 @@ mod tests {
             .unwrap();
             (TempDir(dir), cfg)
         }
+    }
+
+    /// The check of the aggregator, run with a stand-in for mithril-client.
+    #[cfg(unix)]
+    mod network_check {
+        use super::super::aggregator_reachable;
+        use super::client;
+        use std::time::{Duration, Instant};
 
         #[tokio::test]
         async fn the_aggregator_is_reached_when_the_snapshot_query_succeeds() {
@@ -2750,6 +2855,51 @@ mod tests {
             let (dir, mut cfg) = client("missing", "exit 0");
             cfg.mithril_bin = dir.0.join("absent").to_str().unwrap().to_string();
             assert!(!aggregator_reachable(&cfg, Duration::from_secs(10)).await);
+        }
+    }
+
+    /// The pipeline of a sync that starts from existing chunks, run with a
+    /// stand-in for mithril-client.
+    #[cfg(unix)]
+    mod partial_space {
+        use super::super::{PipelineResult, run_pipeline};
+        use super::client;
+        use tokio::sync::mpsc;
+
+        /// A sync of a chain with one chunk, against a snapshot of `size`
+        /// bytes whose ancillary archive is `ancillary` bytes. Returns
+        /// whether the pipeline refused it and whether the client was asked
+        /// to download.
+        async fn sync(size: u64, ancillary: u64) -> (bool, bool) {
+            let body = format!(
+                "for a in \"$@\"; do [ \"$a\" = download ] && touch \"$(dirname \"$0\")/downloaded\" && exit 1; done\necho '{{\"beacon\":{{\"immutable_file_number\":9000}},\"total_db_size_uncompressed\":{size},\"ancillary\":{{\"size_uncompressed\":{ancillary}}}}}'"
+            );
+            let (dir, cfg) = client("partial-space", &body);
+            let immutable = std::path::Path::new(&cfg.chain_path).join("immutable");
+            std::fs::create_dir_all(&immutable).unwrap();
+            std::fs::write(immutable.join("00000.chunk"), b"c").unwrap();
+            let (_tx, mut rx) = mpsc::channel(1);
+            let result = run_pipeline(&cfg, &mut rx, true, false).await;
+            let downloaded = dir.0.join("downloaded").exists();
+            (matches!(result, PipelineResult::Cancelled), downloaded)
+        }
+
+        #[tokio::test]
+        async fn a_sync_short_of_space_downloads_nothing() {
+            assert_eq!(sync(u64::MAX / 2, 0).await, (true, false));
+        }
+
+        #[tokio::test]
+        async fn a_sync_with_room_starts_the_download() {
+            let (_, downloaded) = sync(1000, 100).await;
+            assert!(downloaded);
+        }
+
+        #[tokio::test]
+        async fn the_ancillary_archive_is_counted_again_for_the_conversion() {
+            // The database alone fits, the database and a second copy of the
+            // ancillary archive do not.
+            assert_eq!(sync(1000, u64::MAX / 2).await, (true, false));
         }
     }
 
@@ -2912,9 +3062,10 @@ mod tests {
 
     mod rebuild {
         use super::super::{
-            STAGING_ENTRY, check_rebuild_path, required_space, space_allowed,
-            space_freed_before_download, wipe_database,
+            STAGING_ENTRY, check_rebuild_path, partial_download_size, required_space,
+            space_allowed, space_freed_before_download, space_refusal, wipe_database,
         };
+        use crate::protocol::Event;
         use std::fs;
         use std::path::{Path, PathBuf};
 
@@ -3020,10 +3171,10 @@ mod tests {
         async fn a_folder_not_created_yet_is_checked_on_the_volume_it_will_be_on() {
             let t = TempDir::new("not-yet");
             let chain = t.0.join("picked").join("chain");
-            assert!(space_allowed(&chain, Some(1000), false).await);
+            assert!(space_allowed(&chain, Some(1000), false, false).await);
             // Refused rather than waved through, so the free space was read
             // from the nearest folder that exists.
-            assert!(!space_allowed(&chain, Some(u64::MAX / 2), false).await);
+            assert!(!space_allowed(&chain, Some(u64::MAX / 2), false, false).await);
             assert!(!chain.exists());
         }
 
@@ -3047,8 +3198,112 @@ mod tests {
             // old chain is deleted.
             let db_size = free + old_chain / 4;
 
-            assert!(space_allowed(&chain, Some(db_size), true).await);
-            assert!(!space_allowed(&chain, Some(db_size), false).await);
+            assert!(space_allowed(&chain, Some(db_size), true, false).await);
+            assert!(!space_allowed(&chain, Some(db_size), false, false).await);
+        }
+
+        fn chain_with_chunks(t: &TempDir, sizes: &[usize]) -> PathBuf {
+            let chain = t.0.join("chain");
+            fs::create_dir_all(chain.join("immutable")).unwrap();
+            for (n, size) in sizes.iter().enumerate() {
+                fs::write(
+                    chain.join("immutable").join(format!("{n:05}.chunk")),
+                    vec![0u8; *size],
+                )
+                .unwrap();
+                fs::write(
+                    chain.join("immutable").join(format!("{n:05}.primary")),
+                    b"p",
+                )
+                .unwrap();
+            }
+            chain
+        }
+
+        #[tokio::test]
+        async fn a_partial_sync_downloads_the_snapshot_less_the_chunks_it_keeps() {
+            let t = TempDir::new("partial-size");
+            let chain = chain_with_chunks(&t, &[1000, 2000, 3000, 4000]);
+            // Chunks 0 and 1 are kept: 1000 + 1 + 2000 + 1 bytes. Chunk 2, the
+            // highest, is downloaded again with everything above it.
+            assert_eq!(
+                partial_download_size(&chain, Some(100_000), None, Some(2), 50).await,
+                Some(100_000 - 3002)
+            );
+            assert_eq!(
+                partial_download_size(&chain, None, Some(7), Some(2), 50).await,
+                None
+            );
+            // A local chain ahead of the certified tip keeps what is below it.
+            assert_eq!(
+                partial_download_size(&chain, Some(100_000), None, Some(3), 1).await,
+                Some(100_000 - 1001)
+            );
+            assert_eq!(
+                partial_download_size(&chain, Some(10), None, Some(2), 50).await,
+                Some(0)
+            );
+            // The converted copy of the ledger state is added to the download.
+            assert_eq!(
+                partial_download_size(&chain, Some(100_000), Some(500), Some(2), 50).await,
+                Some(100_000 - 3002 + 500)
+            );
+        }
+
+        #[test]
+        fn a_partial_sync_needs_a_tenth_more_than_its_download() {
+            let dir = Path::new("/chain");
+            let short = space_refusal(dir, required_space(200_000), 219_999, false, true);
+            let Some(Event::MithrilError {
+                code,
+                message,
+                rebuild,
+            }) = short
+            else {
+                panic!("not refused");
+            };
+            assert_eq!(code, "INSUFFICIENT_SPACE");
+            assert!(!rebuild);
+            assert!(message.starts_with("The download needs "), "{message}");
+            assert!(message.contains("did not delete or download anything"));
+            assert!(space_refusal(dir, required_space(200_000), 220_000, false, true).is_none());
+            let full = space_refusal(dir, 10, 1, false, false);
+            assert!(matches!(
+                full,
+                Some(Event::MithrilError { message, .. }) if message.starts_with("The blockchain data needs ")
+            ));
+        }
+
+        #[tokio::test]
+        async fn a_partial_sync_with_an_unknown_size_goes_ahead() {
+            let t = TempDir::new("partial-unknown");
+            let chain = chain_with_chunks(&t, &[10]);
+            assert!(space_allowed(&chain, None, false, true).await);
+        }
+
+        // The leftover is a sparse file: it counts as its full length, and
+        // takes no space.
+        #[cfg(unix)]
+        #[tokio::test]
+        async fn a_partial_sync_counts_the_staging_leftover_it_deletes() {
+            let t = TempDir::new("partial-staging");
+            let free = crate::chain_validation::read_free_space(t.0.clone())
+                .await
+                .expect("free space of the test volume");
+            let chain = chain_with_chunks(&t, &[10]);
+            fs::create_dir_all(chain.join(STAGING_ENTRY)).unwrap();
+            let leftover = free / 2 + 1_000_000_000;
+            fs::File::create(chain.join(STAGING_ENTRY).join("left"))
+                .unwrap()
+                .set_len(leftover)
+                .unwrap();
+            // More than the volume has free, less than it will have once the
+            // leftover is deleted.
+            let db_size = free + leftover / 4;
+
+            assert!(space_allowed(&chain, Some(db_size), false, true).await);
+            fs::remove_dir_all(chain.join(STAGING_ENTRY)).unwrap();
+            assert!(!space_allowed(&chain, Some(db_size), false, true).await);
         }
 
         #[test]
