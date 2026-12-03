@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { nativeApprovalBindingDigest } from '../../../common/transactions/nativePlan';
+import { logger } from '../utils/logging';
 import NativeTransactionApprovalService from './NativeTransactionApprovalService';
 import type { WalletTransactionApprovalMainResponse } from '../../../common/ipc/api';
 import {
@@ -7,6 +8,8 @@ import {
   requestNativeTransactionApproval,
   cancelNativeTransactionApproval,
 } from '../ipc/nativeTransactionApproval';
+
+jest.mock('../utils/logging', () => ({ logger: { info: jest.fn() } }));
 
 jest.mock('../ipc/nativeTransactionApproval', () => ({
   bindNativeTransactionExecutor: jest.fn(() => jest.fn()),
@@ -106,6 +109,10 @@ test('preserves explicit signing failures without mistaking a lost submission re
       status: 'rejected',
       errorCode: 'TxSignError.UserDeclined',
     });
+    expect(logger.info).toHaveBeenCalledWith(
+      '[HW-TX] native approval execution failed',
+      expect.objectContaining({ submitting: false })
+    );
     await expect(
       run(async () => {
         throw new Error('TxSignError.ProofGeneration');

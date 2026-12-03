@@ -22,6 +22,5 @@ export const traceHardwareTransaction = (
   details: Record<string, unknown>
 ): void => {
   const message = `[HW-TX] ${stage}`;
-  console.info(message, details);
   logger.info(message, details);
 };

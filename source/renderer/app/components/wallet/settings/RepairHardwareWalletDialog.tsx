@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import { defineMessages, intlShape } from 'react-intl';
+import { Select } from 'react-polymorph/lib/components/Select';
 import Dialog from '../../widgets/Dialog';
 import DialogCloseButton from '../../widgets/DialogCloseButton';
 import globalMessages from '../../../i18n/global-messages';
@@ -92,24 +93,24 @@ export default class RepairHardwareWalletDialog extends Component<Props> {
       >
         <div className={styles.component} aria-busy={isSubmitting}>
           <p>{intl.formatMessage(messages.description)}</p>
-          <label htmlFor="hardware-wallet-repair-model">
+          {/* Select renders the associated input inside this label. */}
+          {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
+          <label>
             {intl.formatMessage(messages.device)}
+            <Select
+              id="hardware-wallet-repair-model"
+              placeholder={intl.formatMessage(messages.chooseDevice)}
+              allowBlank
+              hasSearch={false}
+              value={deviceModel}
+              disabled={isSubmitting}
+              options={repairDeviceOptions.map(({ value, label }) => ({
+                value,
+                label,
+              }))}
+              onChange={onDeviceChange}
+            />
           </label>
-          <select
-            id="hardware-wallet-repair-model"
-            value={deviceModel}
-            disabled={isSubmitting}
-            onChange={(event) => onDeviceChange(event.target.value)}
-          >
-            <option value="">
-              {intl.formatMessage(messages.chooseDevice)}
-            </option>
-            {repairDeviceOptions.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
           {hasError && (
             <p className={styles.error} role="alert">
               {intl.formatMessage(messages.error)}

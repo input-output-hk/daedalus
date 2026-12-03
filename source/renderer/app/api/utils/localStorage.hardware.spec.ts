@@ -2,7 +2,7 @@ import { get, set, unset } from 'lodash';
 import LocalStorageApi from './localStorage';
 import { STORAGE_KEYS as keys } from '../../../../common/config/electron-store.config';
 
-describe('hardware metadata persistence', () => {
+describe('LocalStorageApi hardware metadata', () => {
   let saved: Record<string, any>;
   beforeEach(() => {
     saved = {
@@ -56,6 +56,23 @@ describe('hardware metadata persistence', () => {
     });
   });
   afterEach(() => jest.restoreAllMocks());
+
+  it('preserves malformed records without preventing valid pairings from loading', async () => {
+    Object.assign(saved[keys.HARDWARE_WALLETS], {
+      missing: null,
+      primitive: false,
+      empty: {},
+      incomplete: { id: 'incomplete' },
+    });
+    const records = await new LocalStorageApi().getHardwareWalletsLocalData();
+    expect(records).toMatchObject({
+      missing: null,
+      primitive: false,
+      empty: {},
+      incomplete: { id: 'incomplete' },
+    });
+    expect(records.wallet.device).not.toHaveProperty('disconnected');
+  });
 
   it('migrates existing true/false flags with field deletes while preserving pairing and concurrent metadata', async () => {
     const storage = new LocalStorageApi();

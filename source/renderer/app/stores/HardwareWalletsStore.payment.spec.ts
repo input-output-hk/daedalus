@@ -103,11 +103,14 @@ const coinSelection = {
   metadata: null,
 };
 
-describe('Ledger discovery with observed connection state', () => {
+describe('HardwareWalletsStore.waitForLedgerTransportDevice', () => {
   it.each(['observed', 'always'] as const)(
     'registers and updates a Nano X after awaiting transport under %s action enforcement',
     async (enforceActions) => {
       const previousEnforcement = _getGlobalState().enforceActions;
+      let restoreEnforcement: 'always' | 'observed' | 'never' = 'never';
+      if (previousEnforcement === 'strict') restoreEnforcement = 'always';
+      else if (previousEnforcement === true) restoreEnforcement = 'observed';
       const store = new HardwareWalletsStore(
         { ada: {}, localStorage: {} } as unknown as Api,
         {} as ActionsMap,
@@ -125,7 +128,7 @@ describe('Ledger discovery with observed connection state', () => {
       store.hardwareWalletsLocalDataRequest.result = {
         wallet: { id: 'wallet', device },
       } as any;
-      const states: boolean[] = [];
+      const states: Array<boolean> = [];
       const stop = autorun(() =>
         states.push(store.isHardwareWalletConnected('wallet'))
       );
@@ -158,7 +161,7 @@ describe('Ledger discovery with observed connection state', () => {
         );
       } finally {
         stop();
-        configure({ enforceActions: previousEnforcement });
+        configure({ enforceActions: restoreEnforcement });
         request.mockRestore();
       }
     }

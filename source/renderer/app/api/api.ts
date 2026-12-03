@@ -503,8 +503,19 @@ export default class AdaApi {
       throw new ApiError(error);
     }
   };
-  getWalletAccountPublicKey = (walletId: string): Promise<string> =>
-    getWalletAccountPublicKey(this.config, walletId);
+  getWalletAccountPublicKey = async (walletId: string): Promise<string> => {
+    logger.debug('AdaApi::getWalletAccountPublicKey called', {
+      parameters: filterLogData({ walletId }),
+    });
+    try {
+      const key = await getWalletAccountPublicKey(this.config, walletId);
+      logger.debug('AdaApi::getWalletAccountPublicKey success');
+      return key;
+    } catch (error) {
+      logger.error('AdaApi::getWalletAccountPublicKey error', { error });
+      throw new ApiError(error);
+    }
+  };
 
   getWalletPublicKey = async (
     request: GetWalletPublicKeyRequest

@@ -94,7 +94,30 @@ const setup = (savedPath: string | null = null) => {
   };
 };
 
-describe('native Trezor reconnection', () => {
+describe('HardwareWalletsStore native Trezor signing', () => {
+  it.each([null, {}, { id: 'wallet' }, { device: {} }])(
+    'treats incomplete pairing %j as disconnected',
+    (pairing) => {
+      const { store } = setup();
+      store.hardwareWalletsLocalDataRequest.result = { wallet: pairing } as any;
+      expect(store.isHardwareWalletConnected('wallet')).toBe(false);
+      expect(
+        store.getConnectedHardwareWalletDevice(undefined as any)
+      ).toBeUndefined();
+    }
+  );
+
+  it('corrects a mistaken stored model from the live Trezor before signing', async () => {
+    const { store, key, sign, send } = setup('live-path');
+    store.hardwareWalletsConnectionData.wallet.device.deviceModel = '1';
+    expect(store.isHardwareWalletConnected('wallet')).toBe(true);
+    await send();
+    expect(store.hardwareWalletsConnectionData.wallet).toMatchObject({
+      extendedPublicKey: key,
+      device: { deviceModel: 'T' },
+    });
+    expect(sign).toHaveBeenCalledTimes(1);
+  });
   const originalCip30Enabled = global.cip30Enabled;
   beforeEach(() => {
     global.cip30Enabled = true;
@@ -129,7 +152,7 @@ describe('native Trezor reconnection', () => {
     }
   );
 
-  it.each(['missing', 'ambiguous', 'wrong-model'])(
+  it.each(['missing', 'ambiguous'])(
     'refuses a %s live connection',
     async (scenario) => {
       const { store, probe, sign, persist, send } = setup();
@@ -139,7 +162,7 @@ describe('native Trezor reconnection', () => {
           scenario === 'ambiguous' ? 'other-path' : 'live-path',
           {
             deviceType: 'trezor',
-            deviceModel: scenario === 'wrong-model' ? '1' : 'T',
+            deviceModel: 'T',
             path: scenario === 'ambiguous' ? 'other-path' : 'live-path',
             disconnected: false,
           } as any
@@ -179,7 +202,7 @@ describe('native Trezor reconnection', () => {
 
   it('reacts to live device changes despite a stale saved disconnected flag', () => {
     const { store } = setup('live-path');
-    const states: boolean[] = [];
+    const states: Array<boolean> = [];
     const live = store.connectedHardwareWalletsDevices.get('live-path')!;
     const stop = autorun(() =>
       states.push(store.isHardwareWalletConnected('wallet'))
