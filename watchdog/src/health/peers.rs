@@ -449,7 +449,7 @@ pub fn raise(signal: &LogSignal) {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
-    use tokio::io::AsyncWriteExt;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
     /// A captured body: comments, other metrics, and the two read.
@@ -690,11 +690,22 @@ cardano_node_metrics_node_start_time_int 1793000000\n\
         assert!(found.is_ok());
     }
 
-    /// A metrics server whose count and start time come from atomics.
+    /// A metrics server whose count and start time come from atomics. It reads
+    /// each request before replying: a socket closed with unread data sends a
+    /// reset, and Windows discards a reply the client has not yet read when the
+    /// reset arrives.
     async fn serve_metrics(peers: Arc<AtomicU64>, start: u64) -> u16 {
         let (l, port) = listener().await;
         tokio::spawn(async move {
             while let Ok((mut s, _)) = l.accept().await {
+                let mut request = Vec::new();
+                let mut chunk = [0u8; 1024];
+                while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut chunk).await {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => request.extend_from_slice(&chunk[..n]),
+                    }
+                }
                 let body = format!(
                     "{ESTABLISHED_PEERS} {}\n{START_TIME} {start}\n",
                     peers.load(Ordering::Relaxed)
@@ -782,9 +793,14 @@ cardano_node_metrics_node_start_time_int 1793000000\n\
             },
             tx,
         ));
-        tokio::time::sleep(Duration::from_millis(600)).await;
+        timeout(Duration::from_secs(5), async {
+            while tests.load(Ordering::Relaxed) < 2 {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
         assert!(rx.borrow().is_none());
-        assert!(tests.load(Ordering::Relaxed) >= 2);
         online.store(true, Ordering::Relaxed);
         timeout(Duration::from_secs(5), rx.changed())
             .await
