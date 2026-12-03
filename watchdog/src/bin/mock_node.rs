@@ -25,6 +25,10 @@
 // the value of MOCK_NODE_METRICS_START_TIME (Unix seconds) when set, so a
 // test can make it look like another process.
 //
+// With MOCK_NODE_NOFILE_REPORT=<file> it writes its soft and hard open-file
+// limits to that file as "<soft> <hard>" before creating the socket, so a test
+// can assert on the limit the node inherited.
+//
 // Given --topology <file>, it prints the path and, on one line, the contents of
 // that file, so a test can assert on the topology the node was started with.
 use std::io::Write as _;
@@ -61,6 +65,8 @@ fn main() {
         );
     }
     std::io::stdout().flush().unwrap();
+    #[cfg(unix)]
+    report_open_file_limit();
     std::fs::File::create(&socket_path).expect("create socket file");
     if let Some(file) = std::env::var_os("MOCK_NODE_LATE_LINES") {
         print_when_triggered(&socket_path, &file);
@@ -88,6 +94,26 @@ fn main() {
             std::thread::sleep(std::time::Duration::from_secs(3600));
         }
     }
+}
+
+/// Write "<soft> <hard>" to the file MOCK_NODE_NOFILE_REPORT names, if set.
+#[cfg(unix)]
+fn report_open_file_limit() {
+    let Some(file) = std::env::var_os("MOCK_NODE_NOFILE_REPORT") else {
+        return;
+    };
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // Safety: getrlimit only writes the struct passed to it.
+    assert_eq!(
+        unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) },
+        0,
+        "getrlimit"
+    );
+    std::fs::write(file, format!("{} {}", limit.rlim_cur, limit.rlim_max))
+        .expect("write MOCK_NODE_NOFILE_REPORT");
 }
 
 /// Print `file` to stdout once `<socket_path>.late` exists.
