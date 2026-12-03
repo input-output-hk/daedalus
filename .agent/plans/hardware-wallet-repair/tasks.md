@@ -19,6 +19,10 @@
   and verify observed connection state under production action enforcement.
 - [x] T013 Resolve live Ledger models independently of remembered model labels;
   refresh metadata/capability from the live device and retain account proof checks.
+- [x] T014 Move master's fetch/update hardware-classification fix into this
+  branch, preserving existing account-key API tests. Single-wallet responses
+  read pairing metadata just as wallet lists do. All 19 focused API/settings
+  tests pass; TypeScript, formatting and lint checks cover the moved changes.
 
 T013 validation: 69 tests pass in native payments, Trezor reconnect, sidebar
 and main hardware service suites. Flex-to-Nano-X reuse covers matching/stale
