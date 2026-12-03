@@ -4,6 +4,7 @@ import { request as requestV0 } from './utils/requestV0';
 import { updateWallet } from './wallets/requests/updateWallet';
 import type { AdaWallet } from './wallets/types';
 import { WalletUnits } from '../domains/Wallet';
+import ApiError from '../domains/ApiError';
 
 jest.mock('./utils/request', () => ({ request: jest.fn() }));
 jest.mock('./utils/requestV0', () => ({ request: jest.fn() }));
@@ -107,11 +108,24 @@ describe('upstream wallet response and request contracts', () => {
     await expect(
       new AdaApi(false, config).getWalletAccountPublicKey('wallet/id')
     ).resolves.toBe('acct_xvk1existing');
-    expect(request).toHaveBeenCalledWith({
-      ...config,
-      method: 'GET',
-      path: '/v2/wallets/wallet%2Fid/keys?format=extended',
+    expect(request).toHaveBeenCalledWith(
+      {
+        ...config,
+        method: 'GET',
+        path: '/v2/wallets/wallet%2Fid/keys',
+      },
+      { format: 'extended' }
+    );
+  });
+
+  it('wraps account-key failures in the API error contract', async () => {
+    (request as jest.Mock).mockRejectedValue({
+      code: 'no_such_wallet',
+      message: 'Wallet is unavailable',
     });
+    await expect(
+      new AdaApi(false, config).getWalletAccountPublicKey('missing')
+    ).rejects.toBeInstanceOf(ApiError);
   });
 
   it('loads upstream and ignores saved fork state rather than interpreting it', () => {

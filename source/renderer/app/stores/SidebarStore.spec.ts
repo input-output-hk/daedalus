@@ -59,7 +59,7 @@ describe('Sidebar Store', () => {
     sidebar.stores.hardwareWallets = {
       isHardwareWalletConnected: () => connected.get(),
     } as any;
-    const states: boolean[] = [];
+    const states: Array<boolean> = [];
     const stop = autorun(() =>
       states.push(sidebar.wallets[0].isHardwareWalletDisconnected)
     );

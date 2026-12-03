@@ -375,8 +375,16 @@ export default class HardwareWalletsStore extends Store {
         deviceModel,
         isCurrentWallet
       );
-      await this._refreshHardwareWalletsLocalData();
-      await this.stores.wallets.refreshWalletsData();
+      try {
+        await this._refreshHardwareWalletsLocalData();
+      } catch (error) {
+        logger.warn(
+          'Hardware wallet pairing saved; metadata refresh deferred',
+          {
+            ...hardwareTransactionError(error),
+          }
+        );
+      }
     } finally {
       runInAction(() => {
         this.isRepairingHardwareWallet = false;
@@ -493,15 +501,14 @@ export default class HardwareWalletsStore extends Store {
   private readonly trezorConnectionGenerations = new Map<string, number>();
 
   getConnectedHardwareWalletDevice = (
-    device: Partial<TransportDevice>,
+    device: Partial<TransportDevice> | null | undefined,
     alternatePath?: string | null
   ): LedgerDevicePayload | TrezorDevicePayload | undefined => {
+    if (!device) return undefined;
     const matches = (live: LedgerDevicePayload | TrezorDevicePayload) =>
       live &&
       !live.disconnected &&
       live.deviceType === device.deviceType &&
-      (device.deviceType === DeviceTypes.LEDGER ||
-        live.deviceModel === device.deviceModel) &&
       (device.deviceType !== DeviceTypes.TREZOR ||
         !device.deviceId ||
         !live.deviceId ||
@@ -522,7 +529,7 @@ export default class HardwareWalletsStore extends Store {
   isHardwareWalletConnected = (walletId: string): boolean => {
     const pairing = this.hardwareWalletsConnectionData?.[walletId];
     return !!(
-      pairing &&
+      pairing?.device &&
       this.getConnectedHardwareWalletDevice(pairing.device, pairing.path)
     );
   };
@@ -698,7 +705,7 @@ export default class HardwareWalletsStore extends Store {
 
   private refreshNativeTrezorConnection = async (walletId: string) => {
     const connection = this.hardwareWalletsConnectionData[walletId];
-    if (connection?.device.deviceType !== DeviceTypes.TREZOR)
+    if (connection?.device?.deviceType !== DeviceTypes.TREZOR)
       throw new Error('Hardware wallet is not connected');
     const matches = (
       device: LedgerDevicePayload | TrezorDevicePayload | undefined
@@ -707,7 +714,9 @@ export default class HardwareWalletsStore extends Store {
       device.path &&
       !device.disconnected &&
       device.deviceType === DeviceTypes.TREZOR &&
-      device.deviceModel === connection.device.deviceModel;
+      (!connection.device.deviceId ||
+        !device.deviceId ||
+        device.deviceId === connection.device.deviceId);
     const storedDevice = [connection.device.path, connection.path]
       .map((path) =>
         path ? this.connectedHardwareWalletsDevices.get(path) : undefined
@@ -724,15 +733,14 @@ export default class HardwareWalletsStore extends Store {
 
     const generation = this.trezorConnectionGenerations.get(path);
     const deviceId = connected.deviceId;
-    const model = connection.device.deviceModel;
+    const model = connected.deviceModel;
     const publicKeyHex = connection.extendedPublicKey?.publicKeyHex;
     const chainCodeHex = connection.extendedPublicKey?.chainCodeHex;
     const samePairing = () => {
       const current = this.hardwareWalletsConnectionData[walletId];
       return (
         current?.id === connection.id &&
-        current.device.deviceType === DeviceTypes.TREZOR &&
-        current.device.deviceModel === model &&
+        current.device?.deviceType === DeviceTypes.TREZOR &&
         current.extendedPublicKey?.publicKeyHex === publicKeyHex &&
         current.extendedPublicKey?.chainCodeHex === chainCodeHex
       );
@@ -741,6 +749,7 @@ export default class HardwareWalletsStore extends Store {
       const current = this.connectedHardwareWalletsDevices.get(path);
       return (
         matches(current) &&
+        current?.deviceModel === model &&
         current?.deviceId === deviceId &&
         this.trezorConnectionGenerations.get(path) === generation
       );
@@ -4737,13 +4746,8 @@ export default class HardwareWalletsStore extends Store {
   }: {
     deviceId?: string | null | undefined;
   }) => {
-    if (deviceId) {
-      // @ts-ignore ts-migrate(1320) FIXME: Type of 'await' operand must either be a valid pro... Remove this comment to see the full error message
-      await this.unsetHardwareWalletDeviceRequest.execute(deviceId);
-    } else {
-      // @ts-ignore ts-migrate(1320) FIXME: Type of 'await' operand must either be a valid pro... Remove this comment to see the full error message
-      await this.unsetHardwareWalletLocalDataAllRequest.execute();
-    }
+    if (!deviceId) return;
+    await this.unsetHardwareWalletDeviceRequest.execute(deviceId).promise;
 
     this._refreshHardwareWalletDevices();
   };

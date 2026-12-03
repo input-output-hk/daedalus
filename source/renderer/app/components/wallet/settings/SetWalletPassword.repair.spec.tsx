@@ -99,14 +99,14 @@ const openRepair = () =>
       name: 'Was this a hardware wallet? Repair it',
     })
   );
-const chooseFlex = () =>
-  fireEvent.change(screen.getByLabelText('Hardware wallet model'), {
-    target: { value: 'ledger-flex' },
-  });
+const chooseFlex = () => {
+  fireEvent.click(screen.getByLabelText(/Hardware wallet model/));
+  fireEvent.click(screen.getByText('Ledger Flex'));
+};
 
 afterEach(cleanup);
 
-describe('repair from the spending-password warning', () => {
+describe('SetWalletPassword hardware repair', () => {
   it('requires a choice and runs the real repair operation for the selected wallet', async () => {
     const { api, wallets } = fixture();
     openRepair();
@@ -114,12 +114,12 @@ describe('repair from the spending-password warning', () => {
       name: 'Repair hardware wallet',
     });
     expect(repair).toBeDisabled();
-    expect(screen.getByLabelText('Hardware wallet model')).toHaveValue('');
+    expect(screen.getByLabelText(/Hardware wallet model/)).toHaveValue('');
     chooseFlex();
     fireEvent.click(repair);
     await waitFor(() =>
       expect(
-        screen.queryByLabelText('Hardware wallet model')
+        screen.queryByLabelText(/Hardware wallet model/)
       ).not.toBeInTheDocument()
     );
     expect(api.localStorage.setHardwareWalletLocalData).toHaveBeenCalledWith(
@@ -131,7 +131,55 @@ describe('repair from the spending-password warning', () => {
         }),
       })
     );
-    expect(wallets.refreshWalletsData).toHaveBeenCalledTimes(1);
+    expect(wallets.refreshWalletsData).not.toHaveBeenCalled();
+  });
+
+  it('reports a saved pairing as successful when the metadata refresh fails', async () => {
+    const { api, hardwareWallets } = fixture();
+    jest
+      .spyOn(hardwareWallets, '_refreshHardwareWalletsLocalData')
+      .mockRejectedValue(new Error('refresh unavailable'));
+    await expect(
+      hardwareWallets.repairHardwareWallet('selected', 'ledger-flex')
+    ).resolves.toBeUndefined();
+    expect(api.localStorage.setHardwareWalletLocalData).toHaveBeenCalledTimes(
+      1
+    );
+    expect(hardwareWallets.isRepairingHardwareWallet).toBe(false);
+  });
+
+  it.each([undefined, null, ''])(
+    'does not erase pairings when a device ID is missing: %j',
+    async (deviceId) => {
+      const { api, hardwareWallets } = fixture();
+      await hardwareWallets._unsetHardwareWalletDevice({ deviceId });
+      expect(
+        api.localStorage.unsetHardwareWalletLocalDataAll
+      ).not.toHaveBeenCalled();
+      expect(api.localStorage.unsetHardwareWalletDevice).not.toHaveBeenCalled();
+    }
+  );
+
+  it('removes only the named device and refreshes device metadata', async () => {
+    const { api, hardwareWallets } = fixture();
+    api.localStorage.unsetHardwareWalletDevice.mockResolvedValue(undefined);
+    const remove = jest.spyOn(
+      hardwareWallets.unsetHardwareWalletDeviceRequest,
+      'execute'
+    );
+    const removeAll = jest.spyOn(
+      hardwareWallets.unsetHardwareWalletLocalDataAllRequest,
+      'execute'
+    );
+    const refresh = jest
+      .spyOn(hardwareWallets, '_refreshHardwareWalletDevices')
+      .mockResolvedValue(undefined);
+    await hardwareWallets._unsetHardwareWalletDevice({
+      deviceId: 'one-device',
+    });
+    expect(remove).toHaveBeenCalledWith('one-device');
+    expect(removeAll).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('cancels without reading keys or writing metadata', () => {
@@ -139,7 +187,7 @@ describe('repair from the spending-password warning', () => {
     openRepair();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(
-      screen.queryByLabelText('Hardware wallet model')
+      screen.queryByLabelText(/Hardware wallet model/)
     ).not.toBeInTheDocument();
     expect(api.ada.getWalletAccountPublicKey).not.toHaveBeenCalled();
     expect(api.localStorage.setHardwareWalletLocalData).not.toHaveBeenCalled();
@@ -199,7 +247,7 @@ describe('repair from the spending-password warning', () => {
       expect(api.ada.getWalletAccountPublicKey).toHaveBeenCalledTimes(1)
     );
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(screen.getByLabelText('Hardware wallet model')).toBeDisabled();
+    expect(screen.getByLabelText(/Hardware wallet model/)).toBeDisabled();
     fireEvent.click(
       screen.getByRole('button', { name: 'Repair hardware wallet' })
     );
@@ -240,7 +288,7 @@ describe('repair from the spending-password warning', () => {
       })
     );
     expect(
-      screen.queryByLabelText('Hardware wallet model')
+      screen.queryByLabelText(/Hardware wallet model/)
     ).not.toBeInTheDocument();
     await act(async () => {
       resolveKey(encodedKey);

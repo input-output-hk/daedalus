@@ -9,7 +9,7 @@
 - [x] T007 Run focused validation; document physical smoke checks and limits.
 - [x] T008 Reconnect repaired native Trezor pairings before signing, with
   ambiguity and stale-connection regression coverage.
-- [x] T009 Add console and application-log checkpoints for device request,
+- [x] T009 Add application-log checkpoints for device request,
   response, proof verification, transaction assembly and submission failures.
 - [x] T010 Remove persisted connection flags, migrate readers/writers and
   validate live state, sidebar reactivity, reconnection and cancellation.
@@ -108,3 +108,22 @@ witness formats without raw keys, chain codes, signatures or transaction CBOR.
   physical device ID. Also covers changed account keys and mismatched IDs.
 - 103 tests passed across nine focused suites. TypeScript, formatting and
   whitespace checks passed; lint has no errors. Physical verification pending.
+
+## Review tasks
+
+- [x] R001 Guard malformed metadata and connectivity; allow repair of records without a usable device.
+- [x] R002 Refresh Trezor model from the live device while preserving identity/account checks and ambiguity rejection.
+- [x] R003 Treat a persisted repair as success independently of later refreshes.
+- [x] R004 Use logger-only diagnostics and guard missing device IDs without deleting pairings.
+- [x] R005 Align request/query/error conventions, use the shared Select and clean up test names/types/MobX restoration.
+- [x] R006 Remove local worktree narration and reword the two reviewed commit bodies.
+- [x] R007 Run focused regressions, TypeScript, lint, i18n and formatting; update the review checklist.
+
+### Review validation
+
+- Focused hardware service, storage, API, dialog, reconnect, payment and sidebar
+  Jest suites pass, including malformed records, live-model refresh, successful
+  persistence despite a refresh failure and missing-ID cleanup.
+- TypeScript, changed-file ESLint, stylelint, stable translation regeneration
+  and treefmt pass. ESLint reports existing warnings.
+- Physical-device verification remains in the quickstart checklist.

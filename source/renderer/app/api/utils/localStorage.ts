@@ -484,6 +484,7 @@ export default class LocalStorageApi {
   private readHardwareMetadata = async (key: StorageKey, id?: string) => {
     const data = await LocalStorageApi.get(key, id ? { id } : {}, id);
     const cleanRecord = async (record, recordId: string) => {
+      if (!record || typeof record !== 'object') return record;
       if (Object.prototype.hasOwnProperty.call(record, 'disconnected'))
         await LocalStorageApi.unset(key, `${recordId}.disconnected`);
       if (

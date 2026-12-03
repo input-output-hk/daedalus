@@ -51,7 +51,7 @@ restart/reconnection remains a manual smoke test.
 
 Single-wallet fetch/update responses also restore hardware classification from
 the saved pairing, independent of device availability, matching wallet-list
-behavior. A separate cleanup concern found during diagnosis is not changed here.
+behavior. Missing device IDs never trigger bulk pairing removal.
 
 ## Live connection state
 
@@ -60,7 +60,7 @@ from pairing/device records on read and strip them from every metadata write.
 Use observable in-memory transport events for sidebar availability, candidate
 selection, address verification and signing. A saved false flag cannot make a
 missing device available; a saved true flag cannot block a live matching device.
-Keep live vendor/model/identity checks, probe/reconnect behavior, ambiguity
+Keep live vendor/identity checks, derive models from live devices, and preserve probe/reconnect behavior, ambiguity
 rejection, signature verification and operation cancellation on disconnect.
 For Ledger, a remembered model does not restrict which Ledger can sign for
 the same account. Use the live model for capabilities and refresh its metadata;
@@ -75,3 +75,12 @@ persisting it; refuse ambiguous devices, a changed pairing, or a disconnected
 or replaced device during that probe. Preserve the paired account public key
 and existing transaction/signature checks. Device model selection alone does
 not establish account ownership.
+
+## Review requirements
+
+- Malformed pairings must not crash connectivity or wallet-list loading. A record without a usable device can be repaired.
+- A remembered Trezor model is metadata, not account authority. Reconnect selects an unambiguous live device by path/identity, probes it and refreshes its model while retaining ownership checks.
+- Persisted repair remains successful when a subsequent refresh fails.
+- Missing device IDs never erase pairings.
+- Hardware diagnostics use the application logger with existing redaction boundaries.
+- The repair selector uses the shared themed Select, and account-key requests follow neighboring error/logging conventions.

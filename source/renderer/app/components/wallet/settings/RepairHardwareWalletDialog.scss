@@ -13,18 +13,6 @@
     margin-bottom: 10px;
   }
 
-  select {
-    background-color: var(--theme-dialog-set-wallet-password-background-color);
-    border: 1px solid
-      var(--theme-dialog-set-wallet-password-button-border-color);
-    border-radius: 5px;
-    color: var(--theme-dialog-set-wallet-password-message-color);
-    font-family: var(--font-regular);
-    font-size: 16px;
-    padding: 12px;
-    width: 100%;
-  }
-
   .error {
     @include error-message;
     margin-top: 20px;

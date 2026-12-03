@@ -17,15 +17,16 @@ it cannot serve this purpose.
 2. Put supported repair model descriptors and strict key decoding in a focused
    utility. Reuse DeviceModels and DeviceTypes; require a known selection.
 3. Add a guarded asynchronous HardwareWalletsStore repair operation. Serialize
-   repairs, bind to the selected wallet, check absent local pairing before and
-   after backend read, and write only that wallet's metadata. Refresh the local
-   hardware cache and wallet list after persistence. Failures propagate to UI.
+   repairs, bind to the selected wallet, check for a usable pairing before and
+   after the backend read, and write only that wallet's metadata. Refresh the
+   local hardware cache after persistence and let the wallet poll update the
+   wallet list. Refresh failures do not undo a successful repair.
 4. Add a dialog container and presentation component. The warning opens the
    dialog; it pins the original wallet identity, offers an empty initial selection,
    disables submission until chosen and during repair, and shows a localized
    retryable error. Close on wallet change. Cancellation is disabled during the
    short commit operation so no hidden repair continues after a cancel action.
-5. Add English/Japanese messages and regenerate extracted catalogs. Existing
+5. Add English messages and Japanese translation placeholders, and regenerate catalogs. Existing
    Set a password behavior stays available.
 
 ## Validation
@@ -60,15 +61,15 @@ marks pairings disconnected and transport updates no longer write that state.
 Test migration/preservation, stale true/false records, sidebar reactivity,
 address/signing reconnects, routine device events and real disconnects.
 
-Add temporary diagnostic checkpoints with a consistent HW-TX prefix to the
-console and application logger: renderer signing IPC, Trezor request/response
+Add diagnostic checkpoints with a consistent HW-TX prefix to the
+application logger: renderer signing IPC, Trezor request/response
 shape, envelope/witness checks, cryptographic verification, signed transaction
 assembly, native approval error mapping and backend submission. Log counts,
 types, lengths, body-hash equality and errors rather than full transaction,
 public-key, chain-code or signature payloads. Preserve all signing checks.
 
-For native Trezor signing, resolve the stored path or a unique live matching
-model, query features at that path, and recheck the live connection and pairing
+For native Trezor signing, resolve the stored path or a unique live device of
+the same vendor and identity, query its features and refresh its model. Recheck the live connection and pairing
 before updating transport metadata. Test missing/stale paths, ambiguity, probe
 failure, and disconnection/replacement races without exporting account keys.
 Trezor getFeatures emits routine device-changed events that replace both map
@@ -80,7 +81,7 @@ Use the project's Nix development environment, sharing existing dependency
 outputs without executing parallel shell hooks that rebuild native modules.
 Focused Jest: serializers/key validation, store persistence/races/failures,
 warning/dialog integration. Run TypeScript compile, changed-file ESLint,
-Prettier/stylelint and i18n extraction/validation. No commits or pushes implied.
+Prettier/stylelint and i18n extraction/validation.
 
 Manual: with a disposable known hardware wallet whose local record is missing,
 repair each supported vendor; verify warning dismissal, restart persistence,
@@ -93,3 +94,7 @@ storage and UI patterns; no private key or recovery phrase access; explicit
 supported device choice.
 Artifacts use this existing family's unnumbered branch style; generic helpers
 requiring numbered branches are not used to switch or rename the worktree.
+
+## Review changes
+
+Use the wallet classifier's nonempty-device predicate for repair eligibility. Guard null and incomplete records at the storage and connectivity boundaries. Treat persistence as the repair's success boundary; report refresh failures through logging and let normal polling recover. Resolve Trezor models from live probes with identity, account and disconnect-generation rechecks. Replace the native model selector with the shared themed Select and align account-key transport, error wrapping and logging with neighboring APIs. Remove console duplication, guard missing device IDs, tidy test declarations and names, and remove worktree/commit-history narration.

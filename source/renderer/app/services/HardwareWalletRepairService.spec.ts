@@ -18,7 +18,22 @@ const fixture = () => ({
   },
 });
 
-describe('hardware wallet pairing recovery', () => {
+describe('repairHardwareWalletPairing', () => {
+  it.each([null, {}, { id: 'selected' }, { device: {} }])(
+    'repairs an incomplete record: %j',
+    async (record) => {
+      const api = fixture();
+      api.localStorage.getHardwareWalletsLocalData.mockResolvedValue({
+        selected: record,
+      });
+      await expect(
+        repairHardwareWalletPairing(api, 'selected', 'ledger-flex', () => true)
+      ).resolves.toBeUndefined();
+      expect(api.localStorage.setHardwareWalletLocalData).toHaveBeenCalledTimes(
+        1
+      );
+    }
+  );
   it.each([
     ['ledger-flex', 'ledger', 'europa'],
     ['ledger-nano-s', 'ledger', 'nanoS'],

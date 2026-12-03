@@ -1,7 +1,6 @@
 # Hardware wallet repair smoke test
 
-Branch/worktree: `hardware-wallet-repair` at
-`/home/sam/work/iohk/daedalus/hardware-wallet-repair`.
+Branch: `sl/hardware-wallet-repair`.
 
 Use a disposable known hardware wallet with a missing Daedalus pairing record.
 Do not delete a real user's config to set up a test. The UI deliberately relies
@@ -40,10 +39,9 @@ behavior and persistence across a real restart remain unverified here.
 
 ## Development validation
 
-For signing diagnostics, restart this worktree and filter console/log output
-by `[HW-TX]`. The main-process console and application log contain device request,
-response and witness validation stages. Renderer DevTools contains signing IPC,
-native execution errors and backend submission checkpoints. Capture these after
+For signing diagnostics, filter application logs by `[HW-TX]`. The main-process
+and renderer logs contain device requests, responses, witness validation,
+signing IPC, native execution errors and backend submission checkpoints. Capture these after
 one failed attempt; no raw signed transaction or witness payload is printed.
 
 The worktree currently links to master's installed node_modules. Nix dev-shell

@@ -7,8 +7,11 @@ export const getWalletAccountPublicKey = (
   config: RequestConfig,
   walletId: string
 ): Promise<string> =>
-  request({
-    ...config,
-    method: 'GET',
-    path: `/v2/wallets/${encodeURIComponent(walletId)}/keys?format=extended`,
-  });
+  request(
+    {
+      ...config,
+      method: 'GET',
+      path: `/v2/wallets/${encodeURIComponent(walletId)}/keys`,
+    },
+    { format: 'extended' }
+  );

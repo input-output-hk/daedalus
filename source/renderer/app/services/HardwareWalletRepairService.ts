@@ -1,4 +1,5 @@
 import { bech32 } from 'bech32';
+import { size } from 'lodash';
 import {
   DeviceModels,
   DeviceTypes,
@@ -66,7 +67,7 @@ export const repairHardwareWalletPairing = async (
     throw new Error('Hardware wallet repair is unavailable');
 
   const saved = await api.localStorage.getHardwareWalletsLocalData();
-  if (saved[walletId])
+  if (size(saved[walletId]?.device) > 0)
     throw new Error('Hardware wallet pairing already exists');
 
   const encodedKey = await api.ada.getWalletAccountPublicKey(walletId);
@@ -78,7 +79,7 @@ export const repairHardwareWalletPairing = async (
     throw new Error('Invalid extended account public key');
 
   const current = await api.localStorage.getHardwareWalletsLocalData();
-  if (!isCurrentWallet() || current[walletId])
+  if (!isCurrentWallet() || size(current[walletId]?.device) > 0)
     throw new Error('Wallet state changed during hardware wallet repair');
 
   const device: TransportDevice = {
