@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import { hardwareTransactionError } from '../../../common/utils/hardwareTransactionLogging';
 
 import type {
   NativeApprovalResult,
@@ -69,6 +70,10 @@ const executeNativeTransaction = async (
       request.requestId
     );
   } catch (error) {
+    console.info('[HW-TX] native approval execution failed', {
+      submitting,
+      ...hardwareTransactionError(error),
+    });
     if (submitting) {
       const transactionIds: string[] = [];
       for (const item of attempt.prepared.items)

@@ -1,0 +1,303 @@
+import { autorun } from 'mobx';
+import HardwareWalletsStore from './HardwareWalletsStore';
+import {
+  getHardwareWalletTransportChannel,
+  signExactHardwareTransactionChannel,
+} from '../ipc/getHardwareWalletChannel';
+import type { Api } from '../api';
+import type { ActionsMap } from '../actions';
+import type { AnalyticsTracker } from '../analytics';
+
+jest.mock('@trezor/connect', () => ({}));
+jest.mock('../utils/logging', () => ({
+  logger: {
+    debug: jest.fn(),
+    error: jest.fn(),
+    info: jest.fn(),
+    warn: jest.fn(),
+  },
+}));
+
+const setup = (savedPath: string | null = null) => {
+  const key = { publicKeyHex: '11'.repeat(32), chainCodeHex: '22'.repeat(32) };
+  const stored = {
+    wallet: {
+      id: 'wallet',
+      disconnected: true,
+      extendedPublicKey: key,
+      device: { deviceType: 'trezor', deviceModel: 'T', path: savedPath },
+    },
+  };
+  const persist = jest.fn(async (walletId, data) => {
+    Object.assign(stored[walletId], data);
+    return stored;
+  });
+  const store = new HardwareWalletsStore(
+    {
+      ada: {},
+      localStorage: {
+        getHardwareWalletsLocalData: jest.fn(async () =>
+          JSON.parse(JSON.stringify(stored))
+        ),
+        setHardwareWalletLocalData: persist,
+        getHardwareWalletDevices: jest.fn(async () => ({})),
+        setHardwareWalletDevice: jest.fn(async () => ({})),
+      },
+    } as unknown as Api,
+    {} as ActionsMap,
+    {} as AnalyticsTracker
+  );
+  store.hardwareWalletsLocalDataRequest.result = stored as any;
+  store.stores = { wallets: { refreshWalletsData: jest.fn() } } as any;
+  store.connectedHardwareWalletsDevices.set('live-path', {
+    deviceType: 'trezor',
+    deviceId: 'trezor-id',
+    deviceModel: 'T',
+    path: 'live-path',
+    disconnected: false,
+  } as any);
+  const features = {
+    deviceType: 'trezor' as const,
+    deviceModel: 'T',
+    deviceId: 'trezor-id',
+    deviceName: 'Model T',
+    path: 'live-path',
+    firmwareVersion: '2.9.4',
+  };
+  const probe = jest
+    .spyOn(getHardwareWalletTransportChannel, 'request')
+    .mockResolvedValue(features);
+  const sign = jest
+    .spyOn(signExactHardwareTransactionChannel, 'request')
+    .mockResolvedValue({
+      witnessSetCbor: 'a0',
+      signedTransactionCbor: '84a0a0f5f6',
+    });
+  const exportKey = jest.spyOn(store, '_requestExtendedPublicKey');
+  const preparation = {
+    status: 'ready',
+    exact: {
+      capability: (store as any).getNativeTransactionCapability('wallet'),
+    },
+  };
+  const send = () => (store as any).signExactTransaction('wallet', preparation);
+  return {
+    store,
+    stored,
+    key,
+    features,
+    probe,
+    sign,
+    persist,
+    exportKey,
+    send,
+  };
+};
+
+describe('native Trezor reconnection', () => {
+  const originalCip30Enabled = global.cip30Enabled;
+  beforeEach(() => {
+    global.cip30Enabled = true;
+  });
+  afterEach(() => {
+    global.cip30Enabled = originalCip30Enabled;
+    jest.restoreAllMocks();
+  });
+
+  it.each([null, 'old-path', 'live-path'])(
+    'refreshes saved path %s before signing without exporting the account key',
+    async (savedPath) => {
+      const { store, key, probe, sign, exportKey, send } = setup(savedPath);
+      await send();
+      expect(probe).toHaveBeenCalledWith({
+        devicePath: 'live-path',
+        isTrezor: true,
+      });
+      expect(store.hardwareWalletsConnectionData.wallet).toMatchObject({
+        extendedPublicKey: key,
+        device: {
+          path: 'live-path',
+          deviceId: 'trezor-id',
+          firmwareVersion: '2.9.4',
+        },
+      });
+      expect(sign).toHaveBeenCalledTimes(1);
+      expect(sign).toHaveBeenCalledWith(
+        expect.objectContaining({ vendor: 'trezor', walletId: 'wallet' })
+      );
+      expect(exportKey).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['missing', 'ambiguous', 'wrong-model'])(
+    'refuses a %s live connection',
+    async (scenario) => {
+      const { store, probe, sign, persist, send } = setup();
+      if (scenario === 'missing') store.connectedHardwareWalletsDevices.clear();
+      else
+        store.connectedHardwareWalletsDevices.set(
+          scenario === 'ambiguous' ? 'other-path' : 'live-path',
+          {
+            deviceType: 'trezor',
+            deviceModel: scenario === 'wrong-model' ? '1' : 'T',
+            path: scenario === 'ambiguous' ? 'other-path' : 'live-path',
+            disconnected: false,
+          } as any
+        );
+      await expect(send()).rejects.toThrow('Hardware wallet is not connected');
+      expect(probe).not.toHaveBeenCalled();
+      expect(sign).not.toHaveBeenCalled();
+      expect(persist).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([true, false])(
+    'accepts routine getFeatures events and reloaded pairing objects (event has device ID: %s)',
+    async (hasDeviceId) => {
+      const { store, features, probe, sign, persist, send } = setup();
+      if (!hasDeviceId)
+        store.connectedHardwareWalletsDevices.get('live-path')!.deviceId =
+          undefined;
+      probe.mockImplementation(async () => {
+        await store._changeHardwareWalletConnectionStatus({
+          ...features,
+          deviceId: hasDeviceId ? features.deviceId : undefined,
+          disconnected: false,
+          eventType: 'device-changed',
+        } as any);
+        return features;
+      });
+      await send();
+      await send();
+      expect(sign).toHaveBeenCalledTimes(2);
+      expect(persist).toHaveBeenCalledTimes(2);
+      expect(
+        persist.mock.calls.every(([, data]) => !('disconnected' in data))
+      ).toBe(true);
+    }
+  );
+
+  it('reacts to live device changes despite a stale saved disconnected flag', () => {
+    const { store } = setup('live-path');
+    const states: boolean[] = [];
+    const live = store.connectedHardwareWalletsDevices.get('live-path')!;
+    const stop = autorun(() =>
+      states.push(store.isHardwareWalletConnected('wallet'))
+    );
+    try {
+      store.connectedHardwareWalletsDevices.delete('live-path');
+      store.connectedHardwareWalletsDevices.set('live-path', live);
+      expect(states).toEqual([true, false, true]);
+    } finally {
+      stop();
+    }
+  });
+
+  it('refuses an absent device even if legacy metadata says connected', async () => {
+    const { store, sign, send } = setup('live-path');
+    (store.hardwareWalletsConnectionData.wallet as any).disconnected = false;
+    store.connectedHardwareWalletsDevices.clear();
+    expect(store.isHardwareWalletConnected('wallet')).toBe(false);
+    await expect(send()).rejects.toThrow('Hardware wallet is not connected');
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it('selects remembered unpaired devices only from live transport state and returns the live path', () => {
+    const { store } = setup();
+    store.hardwareWalletDevicesRequest.result = {
+      remembered: {
+        deviceType: 'trezor',
+        deviceModel: 'T',
+        deviceId: 'trezor-id',
+        path: 'old-path',
+        paired: null,
+        disconnected: true,
+      },
+      absent: {
+        deviceType: 'ledger',
+        deviceModel: 'europa',
+        path: 'absent',
+        paired: null,
+        disconnected: false,
+      },
+    } as any;
+    expect(store.getLastUnpairedDevice()).toMatchObject({
+      id: 'remembered',
+      path: 'live-path',
+    });
+    store.connectedHardwareWalletsDevices.clear();
+    expect(store.getLastUnpairedDevice()).toBeUndefined();
+  });
+
+  it.each([
+    'disconnected',
+    'replaced',
+    'unpaired',
+    'changed-account',
+    'wrong-features',
+    'wrong-device-id',
+  ])('refuses %s state after the features probe', async (scenario) => {
+    const { store, features, probe, sign, persist, send } = setup();
+    probe.mockImplementationOnce(async () => {
+      if (scenario === 'disconnected')
+        store.connectedHardwareWalletsDevices.get('live-path')!.disconnected =
+          true;
+      if (scenario === 'replaced')
+        store.connectedHardwareWalletsDevices.set('live-path', {
+          ...store.connectedHardwareWalletsDevices.get('live-path'),
+          deviceId: 'different-trezor',
+        } as any);
+      if (scenario === 'unpaired')
+        store.hardwareWalletsLocalDataRequest.result = {};
+      if (scenario === 'changed-account')
+        store.hardwareWalletsLocalDataRequest.result.wallet.extendedPublicKey.publicKeyHex =
+          '33'.repeat(32);
+      if (scenario === 'wrong-device-id')
+        return { ...features, deviceId: 'different-trezor' };
+      return scenario === 'wrong-features'
+        ? { ...features, deviceModel: '1' }
+        : features;
+    });
+    await expect(send()).rejects.toThrow('Hardware wallet connection changed');
+    expect(sign).not.toHaveBeenCalled();
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('refuses disconnect and reconnect of the same device during the probe', async () => {
+    const { store, features, probe, sign, send } = setup();
+    probe.mockImplementationOnce(async () => {
+      await store._changeHardwareWalletConnectionStatus({
+        ...features,
+        disconnected: true,
+        eventType: 'device-disconnect',
+      } as any);
+      await store._changeHardwareWalletConnectionStatus({
+        ...features,
+        disconnected: false,
+        eventType: 'device-connect',
+      } as any);
+      return features;
+    });
+    await expect(send()).rejects.toThrow('Hardware wallet connection changed');
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it('propagates a failed features probe without signing or updating the pairing', async () => {
+    const { probe, sign, persist, send } = setup();
+    probe.mockRejectedValueOnce(new Error('Device is locked'));
+    await expect(send()).rejects.toThrow('Device is locked');
+    expect(sign).not.toHaveBeenCalled();
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('refuses a device disconnected while refreshed metadata is being saved', async () => {
+    const { store, stored, persist, sign, send } = setup();
+    persist.mockImplementationOnce(async (walletId, data) => {
+      Object.assign(stored[walletId], data);
+      store.connectedHardwareWalletsDevices.clear();
+      return stored;
+    });
+    await expect(send()).rejects.toThrow('Hardware wallet connection changed');
+    expect(sign).not.toHaveBeenCalled();
+  });
+});

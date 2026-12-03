@@ -52,6 +52,10 @@ import {
 } from '../ipc/hardwareWallets/ledger/deviceDetection';
 import { logger } from '../utils/logging';
 import {
+  hardwareTransactionError,
+  traceHardwareTransaction,
+} from '../../common/utils/hardwareTransactionLogging';
+import {
   HardwareExactTransaction,
   HardwareMessageAddress,
   HardwareMessageRequest,
@@ -499,6 +503,11 @@ export class HardwareWalletService {
     try {
       return await execute();
     } catch (error) {
+      if (operation === 'signTx')
+        traceHardwareTransaction(logger, 'device signing failed', {
+          vendor,
+          ...hardwareTransactionError(error),
+        });
       throw this.normalizeOperationError(operation, vendor, error);
     }
   };
@@ -659,13 +668,30 @@ export class HardwareWalletService {
   ): Promise<string> =>
     this.withNormalizedOperation('signTx', 'trezor', async () => {
       let request: ReturnType<typeof toExactTrezorSignTransactionRequest>;
+      let stage = 'request mapping';
       try {
         request = toExactTrezorSignTransactionRequest(exact);
-      } catch {
+      } catch (error) {
+        traceHardwareTransaction(logger, 'Trezor request mapping failed', {
+          ...hardwareTransactionError(error),
+        });
         throw this.operationError('signTx', 'proof-generation');
       }
       return this.withTrezorOperation(async () => {
+        stage = 'device request';
+        traceHardwareTransaction(logger, 'sending transaction to Trezor', {
+          signerCount: exact.signers.length,
+          expectedWitnessCount: exact.witnesses.requestedDeviceKeyHashes.length,
+          inputCount: request.inputs?.length,
+          outputCount: request.outputs?.length,
+        });
         const result = await TrezorConnect.cardanoSignTransaction(request);
+        traceHardwareTransaction(logger, 'Trezor signing response received', {
+          success: result.success,
+          ...(!result.success
+            ? { vendorCode: vendorErrorCode(result.payload) }
+            : {}),
+        });
         if (!result.success) {
           const code = vendorErrorCode(result.payload);
           if (typeof code !== 'string')
@@ -676,31 +702,85 @@ export class HardwareWalletService {
           );
         }
         const payload = result.payload as CardanoSignedTxData;
+        stage = 'response envelope';
+        traceHardwareTransaction(logger, 'Trezor response shape', {
+          hashMatches: payload?.hash === exact.bodyHash,
+          hashLength:
+            typeof payload?.hash === 'string' ? payload.hash.length : null,
+          auxiliaryDataKind:
+            payload?.auxiliaryDataSupplement === null
+              ? 'null'
+              : typeof payload?.auxiliaryDataSupplement,
+          witnessCount: Array.isArray(payload?.witnesses)
+            ? payload.witnesses.length
+            : null,
+        });
         if (
           !payload ||
           payload.auxiliaryDataSupplement !== undefined ||
           payload.hash !== exact.bodyHash ||
           !/^[0-9a-f]{64}$/u.test(payload.hash) ||
           !Array.isArray(payload.witnesses)
-        )
-          throw this.operationError('signTx', 'proof-generation');
-        const witnesses: HardwareTransactionWitnessResponse['witnesses'][number][] =
-          payload.witnesses.map(({ type, pubKey, signature, chainCode }) => {
-            if (
-              chainCode !== undefined ||
-              type !== 1 ||
-              !/^[0-9a-f]{64}$/u.test(pubKey) ||
-              !/^[0-9a-f]{128}$/u.test(signature)
-            )
-              throw this.operationError('signTx', 'proof-generation');
-            return { publicKey: pubKey, signature };
+        ) {
+          traceHardwareTransaction(logger, 'Trezor validation rejected', {
+            stage,
           });
+          throw this.operationError('signTx', 'proof-generation');
+        }
+        const witnesses: HardwareTransactionWitnessResponse['witnesses'][number][] =
+          payload.witnesses.map(
+            ({ type, pubKey, signature, chainCode }, index) => {
+              stage = 'witness format';
+              traceHardwareTransaction(logger, 'Trezor witness received', {
+                index,
+                witnessType: type,
+                witnessTypeKind: typeof type,
+                publicKeyLength:
+                  typeof pubKey === 'string' ? pubKey.length : null,
+                signatureLength:
+                  typeof signature === 'string' ? signature.length : null,
+                chainCodeKind: chainCode === null ? 'null' : typeof chainCode,
+                chainCodeLength:
+                  typeof chainCode === 'string' ? chainCode.length : null,
+                expectedKey: /^[0-9a-f]{64}$/u.test(pubKey || '')
+                  ? exact.witnesses.requestedDeviceKeyHashes.includes(
+                      Buffer.from(
+                        blake2b(Buffer.from(pubKey, 'hex'), undefined, 28)
+                      ).toString('hex')
+                    )
+                  : false,
+              });
+              if (
+                (chainCode !== undefined && chainCode !== null) ||
+                type !== 1 ||
+                !/^[0-9a-f]{64}$/u.test(pubKey) ||
+                !/^[0-9a-f]{128}$/u.test(signature)
+              ) {
+                traceHardwareTransaction(logger, 'Trezor validation rejected', {
+                  stage,
+                  index,
+                });
+                throw this.operationError('signTx', 'proof-generation');
+              }
+              return { publicKey: pubKey, signature };
+            }
+          );
         try {
-          return verifyHardwareTransactionWitnesses(exact, {
+          stage = 'witness signature and ownership';
+          const witnessSet = verifyHardwareTransactionWitnesses(exact, {
             bodyHash: payload.hash,
             witnesses,
           });
-        } catch {
+          traceHardwareTransaction(logger, 'Trezor witnesses verified', {
+            witnessCount: witnesses.length,
+            witnessSetBytes: witnessSet.length / 2,
+          });
+          return witnessSet;
+        } catch (error) {
+          traceHardwareTransaction(logger, 'Trezor validation rejected', {
+            stage,
+            ...hardwareTransactionError(error),
+          });
           throw this.operationError('signTx', 'proof-generation');
         }
       });
@@ -1707,11 +1787,31 @@ export class HardwareWalletService {
             throw new Error('Trezor must not receive a Ledger path');
           witnessSetCbor = await this.signExactTrezorTransaction(restored);
         }
-        const signedTransactionCbor = mergeVKeyWitnesses(
-          restored.transaction.envelope,
-          extractVKeyWitnesses(Buffer.from(witnessSetCbor, 'hex'))
-        ).toString('hex');
-        return { witnessSetCbor, signedTransactionCbor };
+        traceHardwareTransaction(logger, 'assembling signed transaction', {
+          vendor,
+          witnessSetBytes: witnessSetCbor.length / 2,
+        });
+        try {
+          const signedTransactionCbor = mergeVKeyWitnesses(
+            restored.transaction.envelope,
+            extractVKeyWitnesses(Buffer.from(witnessSetCbor, 'hex'))
+          ).toString('hex');
+          traceHardwareTransaction(logger, 'signed transaction assembled', {
+            vendor,
+            transactionBytes: signedTransactionCbor.length / 2,
+          });
+          return { witnessSetCbor, signedTransactionCbor };
+        } catch (error) {
+          traceHardwareTransaction(
+            logger,
+            'signed transaction assembly failed',
+            {
+              vendor,
+              ...hardwareTransactionError(error),
+            }
+          );
+          throw error;
+        }
       }
     );
 

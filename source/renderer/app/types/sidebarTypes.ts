@@ -5,6 +5,7 @@ export type SidebarWalletType = {
   title: string;
   amount: BigNumber;
   isConnected: boolean;
+  isHardwareWalletDisconnected?: boolean;
   isRestoreActive?: boolean;
   restoreProgress?: number;
   isLegacy: boolean;

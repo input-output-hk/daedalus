@@ -1,4 +1,3 @@
-import { Device as TrezorDevice } from '@trezor/connect';
 import {
   TxOutputDestinationType,
   AddressType,
@@ -251,7 +250,7 @@ export type TrezorDevicePayload = {
   disconnected: boolean;
   deviceId: string;
   deviceType: 'trezor';
-  deviceModel: TrezorDevice;
+  deviceModel: string;
   // e.g. "1" or "T"
   deviceName: string;
   path: string;

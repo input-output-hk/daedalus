@@ -48,6 +48,18 @@ describe('upstream wallet response and request contracts', () => {
     (requestV0 as jest.Mock).mockResolvedValue(upstreamWallet());
   });
 
+  it('reads an existing extended account key without a password or derivation request', async () => {
+    (request as jest.Mock).mockResolvedValue('acct_xvk1existing');
+    await expect(
+      new AdaApi(false, config).getWalletAccountPublicKey('wallet/id')
+    ).resolves.toBe('acct_xvk1existing');
+    expect(request).toHaveBeenCalledWith({
+      ...config,
+      method: 'GET',
+      path: '/v2/wallets/wallet%2Fid/keys?format=extended',
+    });
+  });
+
   it('loads upstream and ignores saved fork state rather than interpreting it', () => {
     expect(
       _createWalletFromServerData(upstreamWallet()).singleAddressMode

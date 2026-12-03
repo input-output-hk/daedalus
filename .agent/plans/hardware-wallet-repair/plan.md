@@ -1,0 +1,81 @@
+# Hardware wallet repair implementation plan
+
+## Technical context
+
+The warning is `SetWalletPassword`, rendered only when both hasPassword and
+isHardwareWallet are false. Pairings are persisted immediately by LocalStorageApi
+through the authenticated electron-store IPC under network-HARDWARE-WALLETS.
+HardwareWalletsStore reads that record at startup. The backend endpoint
+GET /v2/wallets/{walletId}/keys?format=extended exists in the pinned upstream
+revision e0c5ba1763d34d3ca021c242925aec3394f17317 and returns acct_xvk bech32.
+The existing POST account-key method derives keys and requires a passphrase;
+it cannot serve this purpose.
+
+## Design and contracts
+
+1. Add a typed GET request and AdaApi method, without logging returned keys.
+2. Put supported repair model descriptors and strict key decoding in a focused
+   utility. Reuse DeviceModels and DeviceTypes; require a known selection.
+3. Add a guarded asynchronous HardwareWalletsStore repair operation. Serialize
+   repairs, bind to the selected wallet, check absent local pairing before and
+   after backend read, and write only that wallet's metadata. Refresh the local
+   hardware cache and wallet list after persistence. Failures propagate to UI.
+4. Add a dialog container and presentation component. The warning opens the
+   dialog; it pins the original wallet identity, offers an empty initial selection,
+   disables submission until chosen and during repair, and shows a localized
+   retryable error. Close on wallet change. Cancellation is disabled during the
+   short commit operation so no hidden repair continues after a cancel action.
+5. Add English/Japanese messages and regenerate extracted catalogs. Existing
+   Set a password behavior stays available.
+
+## Validation
+
+Device evidence (2026-12-03 14:32 UTC) shows Model T returns a successful,
+matching transaction hash and expected Shelley witness with chainCode null.
+Treat null and undefined as absent chain code; continue rejecting any actual
+chain code and verifying the signature, key ownership and full witness set.
+Cover the observed null response with real signature verification and reject
+a tampered signature with the same null optional field.
+
+Remove persisted status fields at the local-storage boundary using field-level
+deletes so migration does not overwrite concurrent metadata changes. Strip old
+flags on writes, including nested transport payloads. Make the live device map
+observable and centralize matching by path, vendor/model and available Trezor
+identity. Switch all metadata-status readers to that lookup. Startup no longer
+marks pairings disconnected and transport updates no longer write that state.
+Test migration/preservation, stale true/false records, sidebar reactivity,
+address/signing reconnects, routine device events and real disconnects.
+
+Add temporary diagnostic checkpoints with a consistent HW-TX prefix to the
+console and application logger: renderer signing IPC, Trezor request/response
+shape, envelope/witness checks, cryptographic verification, signed transaction
+assembly, native approval error mapping and backend submission. Log counts,
+types, lengths, body-hash equality and errors rather than full transaction,
+public-key, chain-code or signature payloads. Preserve all signing checks.
+
+For native Trezor signing, resolve the stored path or a unique live matching
+model, query features at that path, and recheck the live connection and pairing
+before updating transport metadata. Test missing/stale paths, ambiguity, probe
+failure, and disconnection/replacement races without exporting account keys.
+Trezor getFeatures emits routine device-changed events that replace both map
+payloads and reloaded pairing objects. Compare stable device/account fields;
+track connection generations for real disconnects or identity changes instead
+of comparing JavaScript object references.
+
+Use the project's Nix development environment, sharing existing dependency
+outputs without executing parallel shell hooks that rebuild native modules.
+Focused Jest: serializers/key validation, store persistence/races/failures,
+warning/dialog integration. Run TypeScript compile, changed-file ESLint,
+Prettier/stylelint and i18n extraction/validation. No commits or pushes implied.
+
+Manual: with a disposable known hardware wallet whose local record is missing,
+repair each supported vendor; verify warning dismissal, restart persistence,
+reconnect and verify an address on device. No automated test certifies hardware.
+
+## Constitution check
+
+Preserves backend identity and signing boundaries; uses established local
+storage and UI patterns; no private key or recovery phrase access; explicit
+supported device choice.
+Artifacts use this existing family's unnumbered branch style; generic helpers
+requiring numbered branches are not used to switch or rename the worktree.
