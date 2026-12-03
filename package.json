@@ -318,7 +318,7 @@
     "**/**/node-abi": "^4.2.0",
     "**/**/ws": "8.22.1",
     "**/protobufjs": "7.6.6",
-    "**/tar": "7.5.22",
+    "**/tar": "^8.1.0",
     "**/external-editor/tmp": "0.2.7",
     "**/@tootallnate/once": "2.0.1",
     "**/@storybook/builder-webpack5/webpack-dev-middleware": "7.4.6",
