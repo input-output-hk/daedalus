@@ -500,7 +500,8 @@ export default class HardwareWalletsStore extends Store {
       live &&
       !live.disconnected &&
       live.deviceType === device.deviceType &&
-      live.deviceModel === device.deviceModel &&
+      (device.deviceType === DeviceTypes.LEDGER ||
+        live.deviceModel === device.deviceModel) &&
       (device.deviceType !== DeviceTypes.TREZOR ||
         !device.deviceId ||
         !live.deviceId ||
@@ -595,7 +596,10 @@ export default class HardwareWalletsStore extends Store {
 
   waitForLedgerDevicesToConnect = async () => {
     const device = await waitForLedgerDevicesToConnectChannel.request();
-    this.connectedHardwareWalletsDevices.set(device.path, device);
+    runInAction('HardwareWalletsStore:: register connected Ledger', () => {
+      this.ledgerAppVersions.delete(device.path);
+      this.connectedHardwareWalletsDevices.set(device.path, device);
+    });
     return device;
   };
 
@@ -633,20 +637,25 @@ export default class HardwareWalletsStore extends Store {
     walletId: string
   ): Promise<HardwareConnectorCapabilityEvidence | undefined> => {
     const current = this.getDappConnectorCapability(walletId);
-    if (current) return current;
     const connection = this.hardwareWalletsConnectionData[walletId];
+    if (current && current.model === connection.device.deviceModel)
+      return current;
     const storedPaths = [connection?.device.path, connection?.path];
     const connectedAtStoredPath = storedPaths
       .map((path) => path && this.connectedHardwareWalletsDevices.get(path))
-      .find((device) => device && !device.disconnected);
+      .find(
+        (device) =>
+          device &&
+          !device.disconnected &&
+          device.deviceType === DeviceTypes.LEDGER
+      );
     const matchingLedgers = [
       ...this.connectedHardwareWalletsDevices.values(),
     ].filter(
       (device) =>
         !device.disconnected &&
         device.deviceType === DeviceTypes.LEDGER &&
-        connection?.device.deviceType === DeviceTypes.LEDGER &&
-        device.deviceModel === connection.device.deviceModel
+        connection?.device.deviceType === DeviceTypes.LEDGER
     );
     const connected =
       connectedAtStoredPath ||
@@ -657,7 +666,6 @@ export default class HardwareWalletsStore extends Store {
       connected &&
       !connected.disconnected &&
       connected.deviceType === DeviceTypes.LEDGER &&
-      connected.deviceModel === connection.device.deviceModel &&
       connection.device.deviceType === DeviceTypes.LEDGER
     ) {
       this.ledgerAppVersions.delete(path);
@@ -668,11 +676,19 @@ export default class HardwareWalletsStore extends Store {
         path,
         `${version.major}.${version.minor}.${version.patch}`
       );
-      if (connection.device.path !== path) {
+      if (
+        connection.device.path !== path ||
+        connection.device.deviceModel !== connected.deviceModel
+      ) {
         await this._setHardwareWalletLocalData({
           walletId,
           data: {
-            device: { ...connection.device, path },
+            device: {
+              ...connection.device,
+              path,
+              deviceModel: connected.deviceModel,
+              deviceName: connected.deviceName || connection.device.deviceName,
+            },
           },
         });
       }
@@ -776,7 +792,7 @@ export default class HardwareWalletsStore extends Store {
       connected.deviceType !== connection.device.deviceType
     )
       return undefined;
-    const model = connection.device.deviceModel;
+    const model = connected.deviceModel;
     const version =
       connection.device.deviceType === DeviceTypes.LEDGER
         ? this.ledgerAppVersions.get(path)
