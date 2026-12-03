@@ -564,6 +564,14 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         drop(listener);
-        assert_eq!(plain(addr).fetch(10).await, Err(Outcome::Refused));
+        // As in `run_reports_a_refused_connection`, the timeout must exceed
+        // Windows' SYN retransmissions to a closed port.
+        let probe = HttpProbe::new(
+            addr,
+            "/v2/network/information",
+            Duration::from_secs(10),
+            None,
+        );
+        assert_eq!(probe.fetch(10).await, Err(Outcome::Refused));
     }
 }
