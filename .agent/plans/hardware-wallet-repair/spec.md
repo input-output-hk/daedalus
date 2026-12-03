@@ -49,8 +49,9 @@ existing metadata and cancellation before submission. The UI test exercises
 opening, choosing, submission and errors from the warning screen. Physical
 restart/reconnection remains a manual smoke test.
 
-The earlier fetch/rename fix remains uncommitted in master and is outside this
-worktree. A separate cleanup concern found during diagnosis is not changed here.
+Single-wallet fetch/update responses also restore hardware classification from
+the saved pairing, independent of device availability, matching wallet-list
+behavior. A separate cleanup concern found during diagnosis is not changed here.
 
 ## Live connection state
 

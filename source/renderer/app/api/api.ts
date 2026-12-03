@@ -491,6 +491,7 @@ export default class AdaApi {
         wallet = await getWallet(this.config, {
           walletId,
         });
+        wallet = await this._withHardwareWalletData(wallet);
       }
 
       logger.debug('AdaApi::getWallet success', filterLogData({ wallet }));
@@ -2263,6 +2264,17 @@ export default class AdaApi {
         .result('walletFileImportError');
     }
   };
+  _withHardwareWalletData = async (wallet: AdaWallet): Promise<AdaWallet> => {
+    // Single-wallet responses omit the hardware flag, just like wallet lists.
+    // Keep the saved pairing even when the device is disconnected.
+    const hwLocalData =
+      await global.daedalus.api.localStorage.getHardwareWalletsLocalData();
+    const device = hwLocalData[wallet.id]?.device;
+    return {
+      ...wallet,
+      isHardwareWallet: !!device && size(device) > 0,
+    };
+  };
   updateWallet = async (request: UpdateWalletRequest): Promise<Wallet> => {
     logger.debug('AdaApi::updateWallet called', {
       parameters: filterLogData(request),
@@ -2295,6 +2307,7 @@ export default class AdaApi {
           name: request.name,
           singleAddressMode: request.singleAddressMode,
         });
+        wallet = await this._withHardwareWalletData(wallet);
       }
 
       logger.debug('AdaApi::updateWallet success', filterLogData({ wallet }));
