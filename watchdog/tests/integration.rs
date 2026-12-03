@@ -490,21 +490,32 @@ fn spawn_watchdog_with_env(
     config: &Value,
     envs: &[(&str, &str)],
 ) -> (Child, ChildStdin, mpsc::Receiver<Value>) {
+    let mut command = watchdog_command(config);
+    command.envs(envs.iter().copied());
+    spawn_command(command)
+}
+
+/// The watchdog command for `config`, with the config file written and stdio
+/// piped as `spawn_command` expects.
+fn watchdog_command(config: &Value) -> Command {
     let state_dir = config["node"]["state_dir"]
         .as_str()
         .expect("node.state_dir");
     let config_path = std::path::Path::new(state_dir).join("daedalus-config.json");
     std::fs::write(&config_path, serde_json::to_string_pretty(config).unwrap()).unwrap();
 
-    let mut child = Command::new(WATCHDOG)
+    let mut command = Command::new(WATCHDOG);
+    command
         .arg("--config")
         .arg(&config_path)
-        .envs(envs.iter().copied())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("spawn watchdog");
+        .stderr(Stdio::null());
+    command
+}
+
+fn spawn_command(mut command: Command) -> (Child, ChildStdin, mpsc::Receiver<Value>) {
+    let mut child = command.spawn().expect("spawn watchdog");
 
     let stdin = child.stdin.take().unwrap();
     let stdout = child.stdout.take().unwrap();
@@ -559,6 +570,62 @@ fn existing_chain_starts_immediately() {
     expect(&rx, "node_socket_ready");
     expect(&rx, "wallet_started");
     expect(&rx, "wallet_ready");
+
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+}
+
+/// Started with macOS's default soft limit of 256 open files, the watchdog
+/// raises the limit before it starts the node, and the node inherits it.
+#[test]
+fn node_inherits_a_raised_open_file_limit() {
+    use std::os::unix::process::CommandExt as _;
+
+    let dir = TempDir::new("open-file-limit");
+    dir.populate_chain();
+    let report = dir.path().join("node-nofile");
+    let (cfg, _port) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET).build();
+    let mut command = watchdog_command(&cfg);
+    command.env("MOCK_NODE_NOFILE_REPORT", &report);
+    // Safety: the closure calls only getrlimit and setrlimit, plain system
+    // call wrappers that neither allocate nor take locks.
+    unsafe {
+        command.pre_exec(|| {
+            let mut limit = libc::rlimit {
+                rlim_cur: 0,
+                rlim_max: 0,
+            };
+            if libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            limit.rlim_cur = limit.rlim_max.min(256);
+            if libc::setrlimit(libc::RLIMIT_NOFILE, &limit) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let (mut child, mut stdin, rx) = spawn_command(command);
+
+    expect(&rx, "node_socket_ready");
+    let text = std::fs::read_to_string(&report).expect("read the node's open-file limit");
+    let (soft, hard) = text.split_once(' ').expect("\"<soft> <hard>\"");
+    let soft: u64 = soft.parse().unwrap();
+    let hard: u64 = hard.parse().unwrap();
+
+    // The soft limit goes to the hard limit, held to 65,536, and on macOS
+    // also to kern.maxfilesperproc.
+    assert!(
+        soft <= hard.min(65_536),
+        "node soft limit {soft}, hard {hard}"
+    );
+    if hard > 256 {
+        assert!(soft > 256, "node soft limit {soft}, hard {hard}");
+    }
+    #[cfg(target_os = "linux")]
+    assert_eq!(soft, hard.min(65_536), "node soft limit, hard {hard}");
 
     stop(&mut stdin);
     expect(&rx, "stopped");
