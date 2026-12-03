@@ -2,7 +2,7 @@
 
 **Feature Branch**: `mithril-converter-ledger-replay`
 **Created**: 2026-10-28
-**Status**: Approved for implementation by the feature request
+**Status**: Implementation under review
 
 ## User Scenarios & Testing
 
@@ -11,7 +11,7 @@ When snapshot conversion fails, the user can keep the downloaded immutable block
 
 Acceptance scenarios:
 1. Given a verified Mithril download whose conversion or LSM import failed, when the user chooses replay, then the downloaded blocks are installed and the node starts without downloaded or partially converted ledger/LSM state.
-2. Given a partial sync, when replay is selected, then existing earlier immutable blocks and downloaded newer blocks are retained together; stale blocks after the downloaded tip are removed.
+2. Given a partial sync, when replay is selected, then existing earlier immutable blocks and local ledger/LSM/volatile state are retained with downloaded newer blocks; stale blocks after the downloaded tip are removed.
 3. Given a rebuild or first bootstrap, when replay is selected, then the verified blocks are installed without another download.
 
 ### User Story 2 — Other recovery choices remain usable (P2)
@@ -22,10 +22,13 @@ Acceptance scenarios:
 ## Requirements
 - FR-001: Retain verified staging until a recovery choice or shutdown in the current watchdog session.
 - FR-002: Offer replay only for conversion failures, including LSM import failures.
-- FR-003: Remove staged ledger, LSM, volatile state and clean sentinel before replay installation; remove stale local equivalents on partial installation.
+- FR-003: Remove staged ledger, LSM, volatile state and clean sentinel before replay installation. Partial replay preserves local ledger, LSM and volatile state and withholds clean so the node validates the installed blocks.
 - FR-004: Preserve existing network, path, cutover and interrupted-install protections.
-- FR-005: Explain that ledger replay takes time and reuses downloaded blocks, in English and Japanese.
+- FR-005: Explain that ledger replay reuses downloaded blocks and can take several hours on mainnet. Japanese entries remain marked for translation.
 - FR-006: An install or cleanup failure must not start the node on a mixed database.
+- FR-007: Settings and directory validation remain usable during recovery; Retry preserves forced-bootstrap policy.
+- FR-008: Replay must clear its install record before node startup.
+- FR-009: Choosing replay immediately shows preparing progress; preparation failures have specific error copy.
 
 ## Edge Cases and Assumptions
 - Replay availability lasts for the current watchdog session. Shutdown removes staging; after an abrupt crash the existing staging and rebuild safeguards apply.

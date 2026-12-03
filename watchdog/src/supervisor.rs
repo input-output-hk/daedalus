@@ -653,14 +653,112 @@ async fn wait_for_retry(
     }
 }
 
+/// Runs Mithril and keeps conversion recovery in the supervisor, where user
+/// settings, validation requests and retry policy remain available.
+async fn run_mithril_pipeline(
+    cfg: &crate::config::MithrilConfig,
+    cmd_rx: &mut mpsc::Receiver<Cmd>,
+    force: bool,
+    wipe_chain: bool,
+    settings: &mut Settings<'_>,
+    el_restart_tx: &Option<mpsc::UnboundedSender<ElectronRestartPayload>>,
+) -> mithril::PipelineResult {
+    use mithril::PipelineResult;
+    let current = settings
+        .config
+        .mithril
+        .clone()
+        .unwrap_or_else(|| cfg.clone());
+    let mut result = mithril::run_pipeline(&current, cmd_rx, force, wipe_chain).await;
+    loop {
+        let recovery = match result {
+            PipelineResult::ConversionFailed(recovery) => *recovery,
+            other => return other,
+        };
+        loop {
+            match cmd_rx.recv().await {
+                Some(Cmd::ReplayMithrilLedger) => {
+                    let same_path = settings.config.mithril.as_ref().is_some_and(|current| {
+                        mithril::same_chain_path(&current.chain_path, &recovery.cfg.chain_path)
+                    });
+                    if same_path {
+                        result = recovery.replay(cmd_rx).await;
+                    } else {
+                        recovery.discard().await;
+                        emit(&Event::MithrilError { code: "LEDGER_REPLAY_PREPARATION_FAILED".to_string(), message: "The chain location changed. Retry Mithril Sync in the selected location.".to_string(), rebuild: recovery.wipe_chain });
+                        result = recovery.cancelled(false);
+                    }
+                    break;
+                }
+                Some(Cmd::StartMithril { force, wipe_chain }) => {
+                    recovery.discard().await;
+                    let current = settings
+                        .config
+                        .mithril
+                        .clone()
+                        .unwrap_or_else(|| recovery.cfg.clone());
+                    result = mithril::run_pipeline(
+                        &current,
+                        cmd_rx,
+                        force || recovery.force,
+                        wipe_chain,
+                    )
+                    .await;
+                    break;
+                }
+                Some(Cmd::StartNode) => {
+                    recovery.discard().await;
+                    if settings.config.mithril.as_ref().is_some_and(|current| {
+                        mithril::same_chain_path(&current.chain_path, &recovery.cfg.chain_path)
+                    }) {
+                        mithril::clear_rebuild_marker(&recovery.cfg).await;
+                    }
+                    return PipelineResult::StartNodeChosen;
+                }
+                Some(Cmd::CancelMithril) => {
+                    recovery.discard().await;
+                    emit(&Event::MithrilStatus {
+                        phase: "cancelled".to_string(),
+                        rebuild: recovery.wipe_chain,
+                    });
+                    return recovery.cancelled(true);
+                }
+                Some(Cmd::Stop) | None => {
+                    recovery.discard().await;
+                    return PipelineResult::Stopped;
+                }
+                Some(Cmd::SetElectronFlags { flags }) => {
+                    HeldRequests::default()
+                        .take(
+                            Cmd::SetElectronFlags {
+                                flags: flags.clone(),
+                            },
+                            settings,
+                        )
+                        .await;
+                    if let Some(tx) = el_restart_tx {
+                        let _ = tx.send(ElectronRestartPayload {
+                            flags,
+                            wallet_port: None,
+                            node_extra_args: settings.wstate.node_extra_args.clone(),
+                            startup_phase: None,
+                        });
+                    }
+                    emit(&Event::ElectronRestarting);
+                }
+                Some(cmd) => HeldRequests::default().take(cmd, settings).await,
+            }
+        }
+    }
+}
+
 /// How the wait that follows a failed install ended.
 enum InstallRetry {
+    /// The user chose node continuation during conversion recovery.
     StartNodeChosen,
     /// A Mithril sync installed a database; `rebuild` is true when it was a
     /// rebuild.
-    Installed {
-        rebuild: bool,
-    },
+    Installed { rebuild: bool },
     /// A rebuild began deleting the chain and installed nothing.
     Wiped,
     /// The watchdog is to stop.
@@ -669,13 +767,15 @@ enum InstallRetry {
 
 /// Waits after a Mithril install failed part-way. The chain may be partly
 /// replaced, so no node starts on it and `start_node` is ignored: the wait
-/// ends only when a Mithril sync installs a database, or when a rebuild
-/// deletes the chain and installs nothing, which leaves no chain at all.
+/// ends when a Mithril sync installs a database, a rebuild leaves no chain, or
+/// the user explicitly chooses node continuation during a later conversion
+/// recovery. A part-failed install itself still never accepts start_node.
 /// Settings changes are saved and applied, so a chain location chosen
 /// meanwhile is the one the next sync installs into.
 async fn await_install_retry(
     cmd_rx: &mut mpsc::Receiver<Cmd>,
     settings: &mut Settings<'_>,
+    el_restart_tx: &Option<mpsc::UnboundedSender<ElectronRestartPayload>>,
 ) -> InstallRetry {
     use mithril::PipelineResult;
     loop {
@@ -684,7 +784,12 @@ async fn await_install_retry(
                 let Some(mc) = settings.config.mithril.clone() else {
                     continue;
                 };
-                match mithril::run_pipeline(&mc, cmd_rx, force, wipe_chain).await {
+                match run_mithril_pipeline(&mc, cmd_rx, force, wipe_chain, settings, el_restart_tx)
+                    .await
+                {
+                    PipelineResult::ConversionFailed(_) => {
+                        unreachable!("conversion recovery is handled by the supervisor")
+                    }
                     PipelineResult::StartNodeChosen => return InstallRetry::StartNodeChosen,
                     PipelineResult::Installed { rebuild } => {
                         return InstallRetry::Installed { rebuild };
@@ -1341,7 +1446,23 @@ async fn await_chain_choice(
                 };
                 use mithril::PipelineResult;
                 let wipe_chain = wipe_chain || rebuild;
-                let wiped = match mithril::run_pipeline(&mc, cmd_rx, true, wipe_chain).await {
+                let wiped = match run_mithril_pipeline(
+                    &mc,
+                    cmd_rx,
+                    true,
+                    wipe_chain,
+                    &mut Settings {
+                        config: &mut *config,
+                        base_node_args,
+                        wstate: &mut *wstate,
+                    },
+                    el_restart_tx,
+                )
+                .await
+                {
+                    PipelineResult::ConversionFailed(_) => {
+                        unreachable!("conversion recovery is handled by the supervisor")
+                    }
                     PipelineResult::StartNodeChosen => return Some(AfterMithril::Nothing),
                     PipelineResult::Installed { rebuild } => {
                         return Some(AfterMithril::Installed { rebuild });
@@ -1360,7 +1481,7 @@ async fn await_chain_choice(
                             base_node_args,
                             wstate: &mut *wstate,
                         };
-                        match await_install_retry(cmd_rx, &mut settings).await {
+                        match await_install_retry(cmd_rx, &mut settings, el_restart_tx).await {
                             InstallRetry::StartNodeChosen => return Some(AfterMithril::Nothing),
                             InstallRetry::Installed { rebuild } => {
                                 return Some(AfterMithril::Installed { rebuild });
@@ -1797,7 +1918,23 @@ pub async fn run(
                 // Set when the sync changed nothing and the chain directory
                 // holds no chain to start the node on.
                 let mut no_chain = false;
-                match mithril::run_pipeline(&mc, &mut cmd_rx, force, wipe_chain).await {
+                match run_mithril_pipeline(
+                    &mc,
+                    &mut cmd_rx,
+                    force,
+                    wipe_chain,
+                    &mut Settings {
+                        config: &mut config,
+                        base_node_args: &base_node_args,
+                        wstate: &mut wstate,
+                    },
+                    &el_restart_tx,
+                )
+                .await
+                {
+                    PipelineResult::ConversionFailed(_) => {
+                        unreachable!("conversion recovery is handled by the supervisor")
+                    }
                     PipelineResult::StartNodeChosen => {}
                     PipelineResult::Installed { rebuild } => {
                         after_mithril = AfterMithril::Installed { rebuild };
@@ -1828,7 +1965,23 @@ pub async fn run(
                                 Some(Cmd::StartMithril {
                                     force: f,
                                     wipe_chain: wc,
-                                }) => match mithril::run_pipeline(&mc, &mut cmd_rx, f, wc).await {
+                                }) => match run_mithril_pipeline(
+                                    &mc,
+                                    &mut cmd_rx,
+                                    f,
+                                    wc,
+                                    &mut Settings {
+                                        config: &mut config,
+                                        base_node_args: &base_node_args,
+                                        wstate: &mut wstate,
+                                    },
+                                    &el_restart_tx,
+                                )
+                                .await
+                                {
+                                    PipelineResult::ConversionFailed(_) => unreachable!(
+                                        "conversion recovery is handled by the supervisor"
+                                    ),
                                     PipelineResult::StartNodeChosen => break 'recovery,
                                     PipelineResult::Installed { rebuild } => {
                                         after_mithril = AfterMithril::Installed { rebuild };
@@ -1884,7 +2037,7 @@ pub async fn run(
                         base_node_args: &base_node_args,
                         wstate: &mut wstate,
                     };
-                    match await_install_retry(&mut cmd_rx, &mut settings).await {
+                    match await_install_retry(&mut cmd_rx, &mut settings, &el_restart_tx).await {
                         InstallRetry::StartNodeChosen => {}
                         InstallRetry::Installed { rebuild } => {
                             after_mithril = AfterMithril::Installed { rebuild };

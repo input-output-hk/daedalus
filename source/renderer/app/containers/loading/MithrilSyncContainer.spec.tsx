@@ -39,7 +39,7 @@ const makeBackend = (overrides = {}) => ({
   chooseAnotherLocation: jest.fn(),
   pendingChainLocation: null,
   cancelMithril: jest.fn(),
-  rebuildStarting: false,
+  mithrilStarting: false,
   ...overrides,
 });
 
@@ -80,6 +80,43 @@ const renderContainer = (
 
 describe('MithrilSyncContainer ledger replay recovery', () => {
   afterEach(cleanup);
+
+  it('replaces recovery buttons with progress while replay is preparing', () => {
+    renderContainer(
+      makeBackend({
+        lastErrorCode: 'PARTIAL_SYNC_CONVERSION_FAILED',
+        mithrilStarting: true,
+      }),
+      {
+        [messages.title.id]: 'Fast sync with Mithril',
+        [messages.errorReplayLedger.id]: 'Keep blocks and replay ledger',
+      }
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Fast sync with Mithril' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Keep blocks and replay ledger' })
+    ).toBeNull();
+  });
+
+  it('explains a preparation failure without offering replay again', () => {
+    renderContainer(
+      makeBackend({ lastErrorCode: 'LEDGER_REPLAY_PREPARATION_FAILED' }),
+      {
+        [messages.errorReplayPreparationTitle.id]:
+          'Could not prepare ledger replay',
+        [messages.errorReplayPreparationHint.id]:
+          'Retry Mithril Sync, or continue with blockchain sync.',
+      }
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Could not prepare ledger replay' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Retry Mithril Sync, or continue with blockchain sync.')
+    ).toBeInTheDocument();
+  });
 
   it.each([false, true])(
     'offers replay after conversion fails (rebuild: %s)',
@@ -653,7 +690,7 @@ describe('MithrilSyncContainer while a confirmed rebuild starts', () => {
       makeBackend({
         lastErrorCode: 'INSTALL_FAILED',
         installRetryRequired: true,
-        rebuildStarting: true,
+        mithrilStarting: true,
       }),
       {
         [messages.title.id]: 'Fast sync with Mithril',

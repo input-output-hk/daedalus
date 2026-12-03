@@ -3941,11 +3941,22 @@ fn replay_after_conversion_failure(existing_chain: bool, rebuild: bool) {
     );
     assert!(!args_file.exists(), "replay downloaded the snapshot again");
     assert!(!chain.join("ledger/12345").exists());
-    assert!(!chain.join("ledger/999").exists());
-    assert_eq!(std::fs::read_dir(chain.join("ledger")).unwrap().count(), 0);
-    assert!(!chain.join("lsm").exists());
+    if existing_chain && !rebuild {
+        assert_eq!(
+            std::fs::read(chain.join("ledger/999/state")).unwrap(),
+            b"ledger"
+        );
+        assert_eq!(std::fs::read(chain.join("lsm/table")).unwrap(), b"lsm");
+        assert_eq!(
+            std::fs::read(chain.join("volatile/blocks-0.dat")).unwrap(),
+            b"blocks"
+        );
+    } else {
+        assert_eq!(std::fs::read_dir(chain.join("ledger")).unwrap().count(), 0);
+        assert!(!chain.join("lsm").exists());
+        assert!(!chain.join("volatile").exists());
+    }
     assert!(!chain.join("lsm-export").exists());
-    assert!(!chain.join("volatile").exists());
     assert!(!chain.join("clean").exists());
     assert!(!chain.join("mithril-staging").exists());
     assert!(!dir.path().join("chain-rebuild.json").exists());
@@ -4015,13 +4026,37 @@ fn mithril_conversion_failure_retry_then_cancel() {
     let (cfg, _) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
         .converter_bin(MOCK_CONVERTER_FAIL)
         .build();
-    let (mut child, mut stdin, rx) = spawn_watchdog(&cfg);
+    let (mut child, mut stdin, rx) =
+        spawn_watchdog_with_env(&cfg, &[("MOCK_CERTIFIED_IMMUTABLE", "3")]);
     expect_with(&rx, "chain_status", |v| v["has_chain"] == false);
     for _ in 0..2 {
         send(&mut stdin, json!({"cmd": "start_mithril"}));
         expect_with(&rx, "mithril_status", |v| v["phase"] == "preparing");
         let err = expect(&rx, "mithril_error");
         assert_eq!(err["code"], "PARTIAL_SYNC_CONVERSION_FAILED");
+        send(
+            &mut stdin,
+            json!({"cmd":"set_node_extra_args", "args":["+RTS", "-N2", "-RTS"]}),
+        );
+        send(
+            &mut stdin,
+            json!({"cmd":"set_electron_flags", "flags":["--disable-gpu"]}),
+        );
+        send(
+            &mut stdin,
+            json!({"cmd":"set_chain_path", "path":dir.path().to_str().unwrap()}),
+        );
+        send(
+            &mut stdin,
+            json!({"cmd":"validate_chain_dir", "path":dir.path().to_str().unwrap(), "default_chain_path":dir.path().to_str().unwrap(), "required_space_bytes":0}),
+        );
+        expect(&rx, "chain_dir_validation");
+        let saved: Value = serde_json::from_str(
+            &std::fs::read_to_string(dir.path().join("watchdog-state.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(saved["node_extra_args"], json!(["+RTS", "-N2", "-RTS"]));
+        assert_eq!(saved["electron_flags"], json!(["--disable-gpu"]));
     }
     send(&mut stdin, json!({"cmd": "cancel_mithril"}));
     expect_with(&rx, "mithril_status", |v| v["phase"] == "cancelled");
@@ -4031,6 +4066,126 @@ fn mithril_conversion_failure_retry_then_cancel() {
     expect(&rx, "stopped");
     drop(stdin);
     let _ = child.wait();
+}
+
+#[test]
+fn mithril_conversion_failure_continue_on_existing_chain_preserves_database() {
+    let dir = TempDir::new("conversion-continue");
+    let chain = dir.populate_database();
+    let original = tree(&chain);
+    let (cfg, _) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .converter_bin(MOCK_CONVERTER_FAIL)
+        .build();
+    let (mut child, mut stdin, rx) = spawn_watchdog(&cfg);
+    expect(&rx, "wallet_ready");
+    send(&mut stdin, json!({"cmd":"start_mithril", "force":true}));
+    assert_eq!(
+        expect(&rx, "mithril_error")["code"],
+        "PARTIAL_SYNC_CONVERSION_FAILED"
+    );
+    send(&mut stdin, json!({"cmd":"start_node"}));
+    expect(&rx, "node_started");
+    assert_eq!(tree(&chain), original);
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    child.wait().unwrap();
+}
+
+#[test]
+fn mithril_conversion_failure_retry_uses_the_selected_chain_location() {
+    let dir = TempDir::new("conversion-new-location");
+    let (cfg, _) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .converter_bin(MOCK_CONVERTER_FAIL)
+        .build();
+    let (mut child, mut stdin, rx) = spawn_watchdog(&cfg);
+    expect(&rx, "chain_status");
+    send(&mut stdin, json!({"cmd":"start_mithril"}));
+    assert_eq!(
+        expect(&rx, "mithril_error")["code"],
+        "PARTIAL_SYNC_CONVERSION_FAILED"
+    );
+    let selected = dir.path().join("selected");
+    send(
+        &mut stdin,
+        json!({"cmd":"set_chain_path", "path":selected.to_str().unwrap()}),
+    );
+    send(&mut stdin, json!({"cmd":"start_mithril"}));
+    assert_eq!(
+        expect(&rx, "mithril_error")["code"],
+        "PARTIAL_SYNC_CONVERSION_FAILED"
+    );
+    assert!(!dir.path().join("chain/mithril-staging").exists());
+    assert!(
+        selected
+            .join("chain/mithril-staging/download/db/immutable")
+            .is_dir()
+    );
+    send(&mut stdin, json!({"cmd":"start_node"}));
+    expect(&rx, "node_started");
+    assert!(!selected.join("chain/mithril-staging").exists());
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    child.wait().unwrap();
+}
+
+#[test]
+fn mithril_conversion_failure_replay_preparation_failure_keeps_node_stopped() {
+    let dir = TempDir::new("conversion-preparation-failure");
+    let (cfg, _) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .converter_bin(MOCK_CONVERTER_FAIL)
+        .build();
+    let (mut child, mut stdin, rx) = spawn_watchdog(&cfg);
+    expect(&rx, "chain_status");
+    send(&mut stdin, json!({"cmd":"start_mithril"}));
+    assert_eq!(
+        expect(&rx, "mithril_error")["code"],
+        "PARTIAL_SYNC_CONVERSION_FAILED"
+    );
+    let staged = dir.path().join("chain/mithril-staging/download/db");
+    std::fs::remove_dir_all(&staged).unwrap();
+    std::fs::write(&staged, b"not a directory").unwrap();
+    send(&mut stdin, json!({"cmd":"replay_mithril_ledger"}));
+    assert_eq!(
+        expect(&rx, "mithril_error")["code"],
+        "LEDGER_REPLAY_PREPARATION_FAILED"
+    );
+    expect(&rx, "chain_status");
+    assert!(!dir.path().join("chain/mithril-staging").exists());
+    expect_none_of(&rx, &["node_started"], 150);
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    child.wait().unwrap();
+}
+
+#[test]
+fn mithril_conversion_failure_replay_install_failure_keeps_node_stopped() {
+    let dir = TempDir::new("conversion-install-failure");
+    let chain = dir.populate_database();
+    let (cfg, _) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
+        .converter_bin(MOCK_CONVERTER_FAIL)
+        .build();
+    let (mut child, mut stdin, rx) =
+        spawn_watchdog_with_env(&cfg, &[("MOCK_CERTIFIED_IMMUTABLE", "30")]);
+    expect(&rx, "wallet_ready");
+    send(&mut stdin, json!({"cmd":"start_mithril", "force":true}));
+    assert_eq!(
+        expect(&rx, "mithril_error")["code"],
+        "PARTIAL_SYNC_CONVERSION_FAILED"
+    );
+    std::fs::create_dir_all(chain.join("immutable/00030.chunk/blocking")).unwrap();
+    send(&mut stdin, json!({"cmd":"replay_mithril_ledger"}));
+    assert_eq!(expect(&rx, "mithril_error")["code"], "INSTALL_FAILED");
+    expect_none_of(&rx, &["node_started"], 150);
+    assert!(dir.path().join("chain-rebuild.json").exists());
+    send(&mut stdin, json!({"cmd":"start_node"}));
+    expect_none_of(&rx, &["node_started"], 150);
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    child.wait().unwrap();
 }
 
 /// Converter writes 1 MiB to stdout and stderr per step → both steps finish and
