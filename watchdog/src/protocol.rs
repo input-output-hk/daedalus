@@ -831,6 +831,12 @@ mod tests {
     }
 
     #[test]
+    fn replay_mithril_ledger_command() {
+        let cmd: Command = serde_json::from_str(r#"{"cmd":"replay_mithril_ledger"}"#).unwrap();
+        assert!(matches!(cmd, Command::ReplayMithrilLedger));
+    }
+
+    #[test]
     fn probe_mithril_command() {
         let cmd: Command = serde_json::from_str(r#"{"cmd":"probe_mithril"}"#).unwrap();
         assert!(matches!(cmd, Command::ProbeMithril));
