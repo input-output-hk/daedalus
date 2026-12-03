@@ -1,4 +1,7 @@
-import type { WalletUnresponsive } from '../../../common/types/watchdog.types';
+import type {
+  NodeNoPeers,
+  WalletUnresponsive,
+} from '../../../common/types/watchdog.types';
 
 export type CoreSystemInfo = {
   daedalusVersion: string;
@@ -30,4 +33,8 @@ export type CoreSystemInfo = {
   walletUnresponsiveRestarts?: number;
   /** The latest time the wallet API stopped answering */
   lastWalletUnresponsive?: WalletUnresponsive | null;
+  /** Times the watchdog restarted cardano-node because it had no established peers */
+  nodeNoPeersRestarts?: number;
+  /** The latest time the node had no established peers */
+  lastNodeNoPeers?: NodeNoPeers | null;
 };

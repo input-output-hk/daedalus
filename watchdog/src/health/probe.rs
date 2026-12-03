@@ -57,6 +57,13 @@ impl Outcome {
     }
 }
 
+/// A complete reply to `HttpProbe::fetch`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reply {
+    pub status: u16,
+    pub body: Vec<u8>,
+}
+
 /// Builds the TLS client configuration for `material`: the generated CA is the
 /// only root, and the generated client certificate is presented. The `ring`
 /// provider is named explicitly, so no process-wide default is installed.
@@ -112,6 +119,82 @@ impl HttpProbe {
         match tokio::time::timeout(self.timeout, self.exchange()).await {
             Ok(outcome) => outcome,
             Err(_) => Outcome::Timeout,
+        }
+    }
+
+    /// Sends one request on a new plain connection and returns the status and
+    /// the body, at most `max_body` bytes of it. `timeout` bounds the whole
+    /// exchange, as for `run`. The body ends where `Content-Length` says, or
+    /// where the server closes the connection.
+    pub async fn fetch(&self, max_body: usize) -> Result<Reply, Outcome> {
+        match tokio::time::timeout(self.timeout, self.fetch_exchange(max_body)).await {
+            Ok(result) => result,
+            Err(_) => Err(Outcome::Timeout),
+        }
+    }
+
+    async fn fetch_exchange(&self, max_body: usize) -> Result<Reply, Outcome> {
+        let mut stream = TcpStream::connect(self.addr)
+            .await
+            .map_err(|e| classify_io(&e, "connect"))?;
+        let request = format!(
+            "GET {} HTTP/1.1\r\nHost: {}\r\nAccept: text/plain\r\nConnection: close\r\n\r\n",
+            self.path, self.addr
+        );
+        stream
+            .write_all(request.as_bytes())
+            .await
+            .map_err(|e| classify_io(&e, "write"))?;
+        let mut buf: Vec<u8> = Vec::with_capacity(4096);
+        let mut chunk = [0u8; 4096];
+        let mut head_end: Option<usize> = None;
+        let mut length: Option<usize> = None;
+        loop {
+            if head_end.is_none() {
+                if let Some(at) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                    head_end = Some(at + 4);
+                    let head = String::from_utf8_lossy(&buf[..at]).to_string();
+                    length = head.lines().skip(1).find_map(|l| {
+                        let (name, value) = l.split_once(':')?;
+                        name.eq_ignore_ascii_case("content-length")
+                            .then(|| value.trim().parse().ok())
+                            .flatten()
+                    });
+                } else if buf.len() > MAX_STATUS_LINE_BYTES * 4 {
+                    return Err(Outcome::IoError(
+                        "reply is not HTTP: header too long".into(),
+                    ));
+                }
+            }
+            if let Some(start) = head_end {
+                let have = buf.len() - start;
+                if have > max_body || length.is_some_and(|n| n > max_body) {
+                    return Err(Outcome::IoError(format!(
+                        "reply body larger than {max_body} bytes"
+                    )));
+                }
+                if length.is_some_and(|n| have >= n) {
+                    break;
+                }
+            }
+            match stream.read(&mut chunk).await {
+                Ok(0) => break,
+                Ok(n) => buf.extend_from_slice(&chunk[..n]),
+                Err(e) => return Err(classify_io(&e, "read")),
+            }
+        }
+        let Some(start) = head_end else {
+            return Err(Outcome::IoError(
+                "closed before the end of the headers".into(),
+            ));
+        };
+        let line_end = buf.windows(2).position(|w| w == b"\r\n").unwrap_or(start);
+        match parse_status_line(&buf[..line_end]) {
+            Outcome::Answered { status } => Ok(Reply {
+                status,
+                body: buf[start..].to_vec(),
+            }),
+            other => Err(other),
         }
     }
 
@@ -450,5 +533,45 @@ mod tests {
         let addr = serve_plain("").await;
         let outcome = tls_probe(addr, &certs.paths.client).run().await;
         assert!(!matches!(outcome, Outcome::TlsRejected(_)), "{outcome:?}");
+    }
+
+    #[tokio::test]
+    async fn fetch_returns_a_body_of_the_stated_length() {
+        let addr = serve_plain("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello-and-more").await;
+        let reply = plain(addr).fetch(1024).await.unwrap();
+        assert_eq!(reply.status, 200);
+        assert_eq!(&reply.body[..5], b"hello");
+    }
+
+    #[tokio::test]
+    async fn fetch_reads_a_body_to_the_end_of_the_connection() {
+        let addr = serve_plain("HTTP/1.1 200 OK\r\n\r\nabc").await;
+        let reply = plain(addr).fetch(1024).await.unwrap();
+        assert_eq!(reply.body, b"abc");
+    }
+
+    #[tokio::test]
+    async fn fetch_refuses_a_body_over_the_limit() {
+        let addr = serve_plain("HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\nx").await;
+        assert!(matches!(
+            plain(addr).fetch(10).await,
+            Err(Outcome::IoError(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn fetch_reports_a_refused_connection() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        // As in `run_reports_a_refused_connection`, the timeout must exceed
+        // Windows' SYN retransmissions to a closed port.
+        let probe = HttpProbe::new(
+            addr,
+            "/v2/network/information",
+            Duration::from_secs(10),
+            None,
+        );
+        assert_eq!(probe.fetch(10).await, Err(Outcome::Refused));
     }
 }

@@ -170,6 +170,21 @@ pub enum Event {
         restart_attempt: u32,
         will_restart: bool,
     },
+    /// The node has had no established peers while a bootstrap relay is
+    /// reachable. The watchdog stops the wallet and the node and starts the
+    /// node again when `will_restart`; otherwise it leaves the node running.
+    NodeNoPeers {
+        /// How long the count had been zero, in milliseconds; 0 when the node
+        /// reported its own bootstrap timeout.
+        no_peers_ms: u64,
+        /// `metrics` or `log`.
+        trigger: String,
+        /// The relay the reachability test connected to.
+        reachable_relay: String,
+        /// Restarts for no peers in the window, this one included.
+        restart_attempt: u32,
+        will_restart: bool,
+    },
     NodeExited {
         code: Option<i32>,
         signal: Option<String>,
@@ -564,6 +579,23 @@ mod tests {
         let j = to_json(&Event::WalletUnrecoverable { attempt: 10 });
         assert_eq!(j["event"], "wallet_unrecoverable");
         assert_eq!(j["attempt"], 10);
+    }
+
+    #[test]
+    fn node_no_peers() {
+        let j = to_json(&Event::NodeNoPeers {
+            no_peers_ms: 1_200_000,
+            trigger: "metrics".to_string(),
+            reachable_relay: "relay.example (192.0.2.1:3001)".to_string(),
+            restart_attempt: 1,
+            will_restart: true,
+        });
+        assert_eq!(j["event"], "node_no_peers");
+        assert_eq!(j["no_peers_ms"], 1_200_000);
+        assert_eq!(j["trigger"], "metrics");
+        assert_eq!(j["reachable_relay"], "relay.example (192.0.2.1:3001)");
+        assert_eq!(j["restart_attempt"], 1);
+        assert_eq!(j["will_restart"], true);
     }
 
     #[test]

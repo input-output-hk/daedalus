@@ -119,7 +119,7 @@ stateDiagram-v2
 
 ### cardano-node
 
-The watchdog **does not restart** cardano-node. It monitors it with a watch channel; if node exits at any point, the watchdog stops the wallet, emits `node_exited`, and shuts down. Node exit is treated as unrecoverable — Daedalus will restart the whole stack via `CardanoNode.ts`.
+Apart from the peer watch below, which restarts a node that is still running, the watchdog **does not restart** cardano-node. It monitors it with a watch channel; if node exits at any point, the watchdog stops the wallet, emits `node_exited`, and shuts down. Node exit is treated as unrecoverable — Daedalus will restart the whole stack via `CardanoNode.ts`.
 
 The watchdog waits for `chainDbReady` from the node log parser before starting the wallet (see state machine above).
 
@@ -132,6 +132,16 @@ On Windows, a DNS lookup made by cardano-node can wait for a reply that never co
 - The copy is written atomically to `<state_dir>/topology-resolved.json`, and `--topology` is replaced in the arguments for that start only. `node.args` and the persisted arguments are not changed.
 - Every name that resolves is recorded in `<state_dir>/resolved-relays.json` with the time. A name that does not resolve uses its recorded addresses, which do not expire, and a name with none stays a name. The start goes ahead in every case.
 - `watchdog.log` has one line per name with its addresses and how long the lookup took, or the reason it failed and which fallback was used.
+
+#### Peer watch
+
+A node can run with no established peers and not exit, for instance after the machine wakes from sleep with a ledger state judged too old. With `node.peer_watch` present in the config, the watchdog restarts a node that has had no established peers for a sustained period while the machine can reach a bootstrap relay. An absent section turns the watch off.
+
+- **Metrics.** Every `metrics_interval_ms` (default 60 s) the watchdog reads `http://127.0.0.1:<node.metrics_port>/metrics` and takes `cardano_node_metrics_peerSelection_EstablishedPeers_int`. The generator sets the port per network in the node configuration (mainnet 12831, mainnet-flight 12832, preprod 12833, preview 12834) and passes the same value as `node.metrics_port`. The reply is used only if `cardano_node_metrics_node_start_time_int` is within 60 s of the time the watchdog started the node; a missing reply, a missing or foreign start time, or an unparseable body is unknown, is logged once per node process, and is never read as zero peers.
+- **Trigger.** The count stays at zero on every reading for `no_peers_ms` (default 20 minutes), counted from `chainDbReady` and restarted after a detected wake. The node's own `BootstrapPeersCriticalTimeoutError` line (`OutboundGovernorCriticalFailure`) on its output goes straight to the reachability test without that wait.
+- **Reachability.** Before restarting, the watchdog resolves the bootstrap relay names of the topology file named by `--topology` afresh and opens a TCP connection to each address within `reachability_timeout_ms` (default 5 s). If one connects, the node is restarted. If none does, the machine is taken for offline: nothing is restarted, the reason is logged, and the test repeats every `reachability_recheck_ms` (default 5 minutes) while the count stays at zero.
+- **Action.** The verdict emits `node_no_peers`, stops the wallet and the node (the node within `node.stop_timeout_secs`) and starts both again after `node.crash_restart_delay_ms`. The restart is not a crash and does not count towards the node's crash limits.
+- **Cap.** After `max_restarts` (default 2) in any `restart_window_ms` (default 6 hours, a sliding window) the watchdog emits `node_no_peers` with `will_restart: false` and leaves the node running. Each restart in the window doubles `no_peers_ms` for the next node process. A node restart or a retry the user asks for clears the count.
 
 ### cardano-wallet
 
@@ -208,6 +218,7 @@ All events have an `"event"` discriminant field (snake_case):
 | `wallet_unrecoverable` | `attempt` | Circuit breaker tripped; node shutdown follows |
 | `node_force_killed` | — | Node didn't exit within 30 s; was SIGKILLed |
 | `node_shutdown_ms` | `ms`, `force_killed` | Time taken from shutdown-pipe close to node exit |
+| `node_no_peers` | `no_peers_ms`, `trigger`, `reachable_relay`, `restart_attempt`, `will_restart` | The node had no established peers while a bootstrap relay was reachable; `trigger` is `metrics` or `log`. The watchdog restarts it when `will_restart` |
 | `node_exited` | `code`, `signal` | cardano-node exited |
 | `node_block_sync_progress` | `kind`, `progress` | Block replay / ledger validation progress (see below) |
 | `mithril_status` | `phase: string` | Mithril lifecycle phase: `preparing`, `downloading`, `verifying`, `converting`, `installing`, `finalizing`, `completed` |

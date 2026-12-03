@@ -608,6 +608,41 @@
               common.sourceLib.installerClusters}
             touch $out
           '';
+        # The watchdog reads the node's established peer count from the metrics
+        # server the node configuration starts, and trusts it only at the port
+        # `node.metrics_port` names. This asserts, for every installer cluster
+        # and target, that the one Prometheus backend in the node configuration
+        # listens on that port on the loopback address, that the port is not the
+        # one the upstream configuration used for every network, and that no
+        # two clusters share a port.
+        node-metrics-port = let
+          targets = ["x86_64-linux" "x86_64-windows" "x86_64-darwin" "aarch64-darwin"];
+          files = target: cluster: (mkCommon target).daedalusConfigs.${cluster}.configFiles;
+        in
+          pkgs.runCommand "node-metrics-port" {
+            nativeBuildInputs = [pkgs.jq];
+          } ''
+            set -euo pipefail
+            ${lib.concatMapStringsSep "\n" (target:
+              lib.concatMapStringsSep "\n" (cluster: ''
+                echo "${target} ${cluster}"
+                port="$(jq -r '.node.metrics_port' ${files target cluster}/daedalus-config.json)"
+                test "$port" != 12798
+                test "$port" -ge 1024 -a "$port" -lt 32768
+                jq -e '.node.peer_watch == {}' ${files target cluster}/daedalus-config.json >/dev/null
+                jq -e --arg backend "PrometheusSimple suffix 127.0.0.1 $port" \
+                  '[.TraceOptions[""].backends[] | select(startswith("PrometheusSimple"))] == [$backend]' \
+                  ${files target cluster}/config.yaml >/dev/null
+              '')
+              common.sourceLib.installerClusters)
+            targets}
+            ports="$(${lib.concatMapStringsSep "\n" (cluster: ''
+                jq -r '.node.metrics_port' ${files "x86_64-linux" cluster}/daedalus-config.json
+              '')
+              common.sourceLib.installerClusters})"
+            test "$(echo "$ports" | sort | uniq | wc -l)" = "$(echo "$ports" | wc -l)"
+            touch $out
+          '';
         shellcheck = pkgs.callPackage ../tests/shellcheck.nix {src = inputs.self;};
         # Documentation drifts silently because prose cannot fail. This asserts
         # the parts of it that are mechanically decidable: that links resolve,
