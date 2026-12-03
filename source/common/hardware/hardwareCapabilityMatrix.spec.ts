@@ -628,11 +628,7 @@ describe('hardware capability matrix', () => {
       });
       const unpacked = path.join(directory, 'unpacked');
       fs.mkdirSync(unpacked);
-      require('tar').x({
-        file: path.join(mirror, filename),
-        cwd: unpacked,
-        sync: true,
-      });
+      execFileSync('tar', ['-xf', path.join(mirror, filename), '-C', unpacked]);
       for (const file of readJson(output).evidence.sourceFiles) {
         expect(digest(path.join(unpacked, 'package', file.path))).toBe(
           file.sha256

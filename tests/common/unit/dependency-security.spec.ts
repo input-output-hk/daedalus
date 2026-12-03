@@ -12,6 +12,7 @@ const FormData = require('form-data');
 const { sprintf } = require('sprintf-js');
 const Joi = require('joi');
 const extract = require('extract-zip');
+const tar = require('tar');
 const vectors = require('./fixtures/elliptic-p521-regressions.json');
 
 // Minimal ZIP writer so the regression fixtures can contain duplicate
@@ -71,6 +72,38 @@ function archive(
   end.writeUInt32LE(central.length, 12);
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...files, central, end]);
+}
+
+// Minimal ustar writer for in-memory fixtures ('0' is a file, '2' a symlink).
+function tarball(
+  entries: Array<{
+    name: string;
+    type: '0' | '2';
+    contents?: string;
+    link?: string;
+  }>
+) {
+  const blocks: Buffer[] = [];
+  for (const entry of entries) {
+    const body = Buffer.from(entry.contents || '');
+    const header = Buffer.alloc(512);
+    header.write(entry.name, 0);
+    header.write('0000644\0', 100);
+    header.write('0000000\0', 108);
+    header.write('0000000\0', 116);
+    header.write(body.length.toString(8).padStart(11, '0') + '\0', 124);
+    header.write('00000000000\0', 136);
+    header.write('        ', 148);
+    header.write(entry.type, 156);
+    header.write(entry.link || '', 157);
+    header.write('ustar\0' + '00', 257);
+    let sum = 0;
+    for (const byte of header) sum += byte;
+    header.write(sum.toString(8).padStart(6, '0') + '\0 ', 148);
+    blocks.push(header, body, Buffer.alloc((512 - (body.length % 512)) % 512));
+  }
+  blocks.push(Buffer.alloc(1024));
+  return new Uint8Array(Buffer.concat(blocks));
 }
 
 describe('dependency security patches', () => {
@@ -293,6 +326,42 @@ describe('ZIP extraction containment', () => {
       );
       await expect(extract(zip, { dir })).rejects.toThrow(/Out of bound/);
       expect(fs.existsSync(path.join(outside, 'new'))).toBe(false);
+    }
+  );
+});
+
+describe('tar extraction containment', () => {
+  const symlinkTest = process.platform === 'win32' ? test.skip : test;
+  let temporary: string;
+  let dir: string;
+  beforeEach(() => {
+    temporary = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'daedalus-tar-security-')
+    );
+    dir = path.join(temporary, 'destination');
+    fs.mkdirSync(dir);
+  });
+  afterEach(() => fs.rmSync(temporary, { recursive: true, force: true }));
+
+  symlinkTest(
+    'does not create a symlink that resolves outside the destination through ".." after an in-archive symlink',
+    async () => {
+      await tar.extract({
+        cwd: dir,
+        onwarn: () => {},
+        input: tarball([
+          { name: 'ok.txt', type: '0', contents: 'wallet' },
+          { name: 'up', type: '2', link: '.' },
+          { name: 'escape', type: '2', link: 'up/..' },
+        ]),
+      });
+      expect(fs.readFileSync(path.join(dir, 'ok.txt'), 'utf8')).toBe('wallet');
+      const link = path.join(dir, 'escape');
+      if (fs.existsSync(link)) {
+        expect(
+          fs.realpathSync.native(link).startsWith(fs.realpathSync.native(dir))
+        ).toBe(true);
+      }
     }
   );
 });
