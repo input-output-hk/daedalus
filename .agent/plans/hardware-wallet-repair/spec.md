@@ -61,6 +61,10 @@ selection, address verification and signing. A saved false flag cannot make a
 missing device available; a saved true flag cannot block a live matching device.
 Keep live vendor/model/identity checks, probe/reconnect behavior, ambiguity
 rejection, signature verification and operation cancellation on disconnect.
+For Ledger, a remembered model does not restrict which Ledger can sign for
+the same account. Use the live model for capabilities and refresh its metadata;
+the account-derived signature checks remain the ownership boundary. Resolve a
+known Ledger path or require a unique live Ledger when no bound path exists.
 
 ## Native Trezor reconnection follow-up
 

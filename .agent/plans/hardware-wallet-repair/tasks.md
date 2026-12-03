@@ -15,6 +15,24 @@
   validate live state, sidebar reactivity, reconnection and cancellation.
 - [x] T011 Accept null as an absent Shelley witness chain code from Trezor;
   retain format, ownership and cryptographic proof checks.
+- [x] T012 Wrap the post-await Ledger discovery map update in a MobX action
+  and verify observed connection state under production action enforcement.
+- [x] T013 Resolve live Ledger models independently of remembered model labels;
+  refresh metadata/capability from the live device and retain account proof checks.
+
+T013 validation: 69 tests pass in native payments, Trezor reconnect, sidebar
+and main hardware service suites. Flex-to-Nano-X reuse covers matching/stale
+paths, live model capability evidence, unchanged account key, locked app and
+ambiguous multiple Ledgers. Main-process account-derived signature proof checks
+remain unchanged. Shared-mnemonic devices are compatible wallet signers; the
+stored model is device metadata, not wallet identity. User confirmed the Nano X
+works with the same-mnemonic wallet after these changes.
+
+T012 validation: all 55 tests pass in the native payment, Trezor reconnect and
+sidebar suites. Nano X discovery insertion/replacement and request rejection
+are covered with the live map observed and enforceActions observed/always.
+Other live-map mutations remain in the synchronous connection-status action.
+User confirmed Nano X works after T012 and T013.
 
 T011 validation: logs show successful signing, matching body hash, one expected
 Shelley witness and chainCode null, rejected at the format stage. Accept null

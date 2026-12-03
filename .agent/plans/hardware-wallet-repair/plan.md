@@ -30,6 +30,20 @@ it cannot serve this purpose.
 
 ## Validation
 
+Ledger model correction: a paired Flex label (europa) must not reject a live
+Nano X at the bound Ledger path. Resolve the live vendor/path, probe the app and
+refresh the model/name metadata. Use the live model for capability evidence.
+Without a bound path, require a unique connected Ledger across models. Retain
+the main-process account-derived witness/signature checks and invalidate cached
+app versions whenever waiting resolves a device connection.
+
+Ledger follow-up: making the transport map observable requires the discovery
+write after waitForLedgerDevicesToConnectChannel's await to run in an action.
+Observe live wallet connectivity in a regression and exercise insertion and
+replacement through waitForLedgerTransportDevice with both observed and always
+action enforcement. The event-driven map writes already execute synchronously
+inside the connection-status action.
+
 Device evidence (2026-12-03 14:32 UTC) shows Model T returns a successful,
 matching transaction hash and expected Shelley witness with chainCode null.
 Treat null and undefined as absent chain code; continue rejecting any actual
