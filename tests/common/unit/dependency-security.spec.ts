@@ -11,6 +11,7 @@ const braces = require('braces');
 const FormData = require('form-data');
 const { sprintf } = require('sprintf-js');
 const Joi = require('joi');
+const { minify } = require('terser');
 const extract = require('extract-zip');
 const vectors = require('./fixtures/elliptic-p521-regressions.json');
 
@@ -158,6 +159,26 @@ describe('dependency security patches', () => {
     expect(
       schema.validate('a@example.com, b@example.org').error
     ).toBeUndefined();
+  });
+
+  test('terser omits input source map sourcesContent unless includeSources is set', async () => {
+    const content = JSON.stringify({
+      version: 3,
+      file: 'a.js',
+      sources: ['a.ts'],
+      sourcesContent: ['const secret = "token";'],
+      names: [],
+      mappings: 'AAAA',
+    });
+    const options = (includeSources: boolean) => ({
+      sourceMap: { content, includeSources },
+    });
+    const without = await minify('var a=1;', options(false));
+    expect(JSON.parse(without.map as string).sourcesContent).toBeUndefined();
+    const withSources = await minify('var a=1;', options(true));
+    expect(JSON.parse(withSources.map as string).sourcesContent).toEqual([
+      'const secret = "token";',
+    ]);
   });
 });
 

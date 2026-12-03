@@ -198,7 +198,7 @@
     "webpack": "5.112.0",
     "webpack-cli": "5.1.4",
     "webpack-dev-server": "5.2.6",
-    "ws": "8.22.1",
+    "ws": "8.23.1",
     "yarn-lockfile": "1.1.1",
     "postcss-scss": "4.0.9"
   },
@@ -316,7 +316,7 @@
     "**/**/prismjs": "1.30.0",
     "**/**/node-hid": "3.3.0",
     "**/**/node-abi": "^4.2.0",
-    "**/**/ws": "8.22.1",
+    "**/**/ws": "8.23.1",
     "**/protobufjs": "7.6.6",
     "**/tar": "7.5.22",
     "**/external-editor/tmp": "0.2.7",
