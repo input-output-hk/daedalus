@@ -4,7 +4,7 @@ SE7EN Labs uses a consistent triage process for issues submitted to the public D
 
 The purpose of triage is to make sure new issues are reviewed, classified and given a clear next action within a reasonable period of time.
 
-The service targets governing GitHub issue response and triage are documented in [Service Level Targets](https://github.com/se7en-labs-inc/daedalus/blob/master/docs/SERVICE_LEVELS.md).
+The service targets governing GitHub issue response and triage are documented in [Service Level Targets](SERVICE_LEVELS.md).
 
 ## Triage Target
 
@@ -81,7 +81,7 @@ A maintainer may confirm the expected scope and assign the issue to the contribu
 
 Assignment does not guarantee acceptance of a future pull request. Contributions remain subject to review, testing and the project's technical and security requirements.
 
-Contributor guidance is available in [CONTRIBUTING.md](https://github.com/se7en-labs-inc/daedalus/blob/master/CONTRIBUTING.md).
+Contributor guidance is available in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Good First Issue Standard
 
@@ -101,7 +101,7 @@ Maintainers may remove the `good first issue` label if further investigation sho
 
 Suspected vulnerabilities or issues involving wallet secrets, signing, key handling or other security sensitive behavior should not be managed as ordinary public contribution opportunities when disclosure could place users or assets at risk.
 
-Public reports that appear security sensitive should be redirected to the project's designated private security reporting process as appropriate.
+Public reports that appear security sensitive should be redirected to the private reporting process described in [SECURITY.md](../SECURITY.md).
 
 Security sensitive issues should not normally receive the `good first issue` label.
 
@@ -113,8 +113,8 @@ Changes should preserve the goal of providing clear and consistent expectations 
 
 ## Related Documentation
 
-For customer support guidance, see [SUPPORT.md](https://github.com/se7en-labs-inc/daedalus/blob/master/SUPPORT.md).
+For customer support guidance, see [SUPPORT.md](../SUPPORT.md).
 
-For contributor guidance, see [CONTRIBUTING.md](https://github.com/se7en-labs-inc/daedalus/blob/master/CONTRIBUTING.md).
+For contributor guidance, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-For response and triage targets, see [Service Level Targets](https://github.com/se7en-labs-inc/daedalus/blob/master/docs/SERVICE_LEVELS.md).
+For response and triage targets, see [Service Level Targets](SERVICE_LEVELS.md).
