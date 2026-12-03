@@ -5152,6 +5152,16 @@
         "id": "loading.screen.startingCardanoDescription"
       },
       {
+        "defaultMessage": "!!!Starting Cardano wallet",
+        "description": "Heading on the loading screen after the blockchain data is ready, while the wallet service starts.",
+        "id": "loading.screen.startingCardanoWalletMessage"
+      },
+      {
+        "defaultMessage": "!!!The blockchain data is ready. Daedalus is starting the wallet service that opens your wallets.",
+        "description": "Text under the \"Starting Cardano wallet\" heading on the loading screen.",
+        "id": "loading.screen.startingCardanoWalletDescription"
+      },
+      {
         "defaultMessage": "!!!Stopping Cardano node",
         "description": "Message \"Stopping Cardano node\" on the loading screen.",
         "id": "loading.screen.stoppingCardanoMessage"
@@ -5202,9 +5212,19 @@
         "id": "loading.screen.reconnectingToNetworkMessage"
       },
       {
+        "defaultMessage": "!!!Daedalus is trying to reconnect. Your wallets stay on this computer, and you do not need your recovery phrase.",
+        "description": "Text under the \"Network connection lost - reconnecting\" heading on the loading screen. It tells the user that their wallets stay on this computer and no recovery phrase is needed.",
+        "id": "loading.screen.reconnectingToNetworkDescription"
+      },
+      {
         "defaultMessage": "!!!Loading wallet data",
         "description": "Message \"Loading wallet data\" on the loading screen.",
         "id": "loading.screen.loadingWalletData"
+      },
+      {
+        "defaultMessage": "!!!Your wallets stay on this computer, and you do not need your recovery phrase.",
+        "description": "Text under the \"Loading wallet data\" heading on the loading screen. It tells the user that their wallets stay on this computer and no recovery phrase is needed.",
+        "id": "loading.screen.loadingWalletDataDescription"
       },
       {
         "defaultMessage": "!!!TLS certificate is not valid, please restart Daedalus.",

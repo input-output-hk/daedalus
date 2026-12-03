@@ -37,6 +37,19 @@ const messages = defineMessages({
       '!!!This process validates the integrity of local blockchain data.',
     description: 'Message "Starting Cardano node" on the loading screen.',
   },
+  startingWallet: {
+    id: 'loading.screen.startingCardanoWalletMessage',
+    defaultMessage: '!!!Starting Cardano wallet',
+    description:
+      'Heading on the loading screen after the blockchain data is ready, while the wallet service starts.',
+  },
+  startingWalletDescription: {
+    id: 'loading.screen.startingCardanoWalletDescription',
+    defaultMessage:
+      '!!!The blockchain data is ready. Daedalus is starting the wallet service that opens your wallets.',
+    description:
+      'Text under the "Starting Cardano wallet" heading on the loading screen.',
+  },
   stopping: {
     id: 'loading.screen.stoppingCardanoMessage',
     defaultMessage: '!!!Stopping Cardano node',
@@ -93,10 +106,24 @@ const messages = defineMessages({
     description:
       'Message "Network connection lost - reconnecting" on the loading screen.',
   },
+  reconnectingDescription: {
+    id: 'loading.screen.reconnectingToNetworkDescription',
+    defaultMessage:
+      '!!!Daedalus is trying to reconnect. Your wallets stay on this computer, and you do not need your recovery phrase.',
+    description:
+      'Text under the "Network connection lost - reconnecting" heading on the loading screen. It tells the user that their wallets stay on this computer and no recovery phrase is needed.',
+  },
   loadingWalletData: {
     id: 'loading.screen.loadingWalletData',
     defaultMessage: '!!!Loading wallet data',
     description: 'Message "Loading wallet data" on the loading screen.',
+  },
+  loadingWalletDataDescription: {
+    id: 'loading.screen.loadingWalletDataDescription',
+    defaultMessage:
+      '!!!Your wallets stay on this computer, and you do not need your recovery phrase.',
+    description:
+      'Text under the "Loading wallet data" heading on the loading screen. It tells the user that their wallets stay on this computer and no recovery phrase is needed.',
   },
   tlsCertificateNotValidError: {
     id: 'loading.screen.errors.tlsCertificateNotValidPleaseRestartError',
@@ -192,9 +219,9 @@ export default class SyncingConnectingStatus extends Component<Props> {
     }
 
     if (isConnected) {
-      connectingMessage = messages.loadingWalletData;
       return {
-        connectingMessage,
+        connectingMessage: messages.loadingWalletData,
+        connectingDescription: messages.loadingWalletDataDescription,
       };
     }
 
@@ -247,6 +274,8 @@ export default class SyncingConnectingStatus extends Component<Props> {
 
     if (isTlsCertInvalid && isConnectingMessage) {
       connectingMessage = messages.tlsCertificateNotValidError;
+    } else if (connectingMessage === messages.reconnecting) {
+      connectingDescription = messages.reconnectingDescription;
     }
 
     return {
@@ -279,8 +308,25 @@ export default class SyncingConnectingStatus extends Component<Props> {
         cardanoNodeState === CardanoNodeStates.STARTING) &&
       isVerifyingBlockchain
     ) {
+      // The watchdog starts the wallet once the node reports its chain
+      // database ready.
+      const isStartingWallet = nodeStartupPhase === 'chainDbReady';
       return (
-        <div className={styles.component}>
+        <div className={classNames([styles.component, styles.connecting])}>
+          <h1 className={styles.headline}>
+            {intl.formatMessage(
+              isStartingWallet ? messages.startingWallet : messages.starting
+            )}
+          </h1>
+          <div
+            className={classNames([styles.description, styles.progressIntro])}
+          >
+            <FormattedHTMLMessage
+              {...(isStartingWallet
+                ? messages.startingWalletDescription
+                : messages.startingDescription)}
+            />
+          </div>
           <SyncingProgress {...blockSyncProgress} />
         </div>
       );

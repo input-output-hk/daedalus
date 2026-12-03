@@ -8,6 +8,11 @@ import SyncingConnectingStatus, {
   formatStopElapsed,
 } from './SyncingConnectingStatus';
 
+jest.mock('./SyncingProgress', () => ({
+  __esModule: true,
+  default: () => <div data-testid="syncing-progress" />,
+}));
+
 const defaultProps = {
   cardanoNodeState: 'ready',
   blockSyncProgress: {
@@ -102,6 +107,62 @@ describe('SyncingConnectingStatus', () => {
     renderComponent(quitting);
     expect(screen.queryByText(/Stopping Cardano wallet/)).toBeNull();
     expect(screen.queryByText(/Waiting for Cardano node/)).toBeNull();
+  });
+});
+
+describe('SyncingConnectingStatus stages', () => {
+  afterEach(cleanup);
+
+  it('says the wallets stay on this computer while the connection is retried', () => {
+    renderComponent();
+    expect(
+      screen.getByText(
+        'Daedalus is trying to reconnect. Your wallets stay on this computer, and you do not need your recovery phrase.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('does not show the reconnecting text for an invalid TLS certificate', () => {
+    renderComponent({ isTlsCertInvalid: true });
+    expect(
+      screen.queryByText(/Your wallets stay on this computer/)
+    ).not.toBeInTheDocument();
+  });
+
+  it('says the wallets stay on this computer while the wallet list loads', () => {
+    renderComponent({ isConnected: true });
+    expect(screen.getByText('Loading wallet data')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Your wallets stay on this computer, and you do not need your recovery phrase.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('names the node start stage above the progress table', () => {
+    renderComponent({
+      cardanoNodeState: 'node-starting',
+      isVerifyingBlockchain: true,
+      nodeStartupPhase: 'replayingLedger',
+    });
+    expect(screen.getByText('Starting Cardano node')).toBeInTheDocument();
+    expect(screen.getByTestId('syncing-progress')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'This process validates the integrity of local blockchain data.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Starting Cardano wallet')).toBeNull();
+  });
+
+  it('names the wallet start stage once the chain database is ready', () => {
+    renderComponent({
+      cardanoNodeState: 'node-starting',
+      isVerifyingBlockchain: true,
+      nodeStartupPhase: 'chainDbReady',
+    });
+    expect(screen.getByText('Starting Cardano wallet')).toBeInTheDocument();
+    expect(screen.queryByText('Starting Cardano node')).toBeNull();
   });
 });
 
