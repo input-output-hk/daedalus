@@ -32,7 +32,7 @@ usage() {
   printf '  %s--help, -h%s               Show this help message\n' "$color_cyan" "$color_reset"
   printf '\n'
   printf '%sExamples:%s\n' "$color_bold" "$color_reset"
-  printf '  %s%s --tasks=.agent/plans/agentic/knowledge-base-platform-tasks.json --prompt=.ralph/prompt.txt%s\n' \
+  printf '  %s%s --tasks=specs/legacy/agentic/knowledge-base-platform-tasks.json --prompt=.ralph/prompt.txt%s\n' \
     "$color_magenta" "$0" "$color_reset"
   printf '  %s%s --tasks=tasks.json --prompt=prompt.txt --max-iterations=5%s\n' \
     "$color_magenta" "$0" "$color_reset"

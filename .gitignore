@@ -106,6 +106,7 @@ result*
 # AI Agents
 
 .agent/settings.local.json
+.specify/settings.local.json
 
 # Npm
 package-lock.json

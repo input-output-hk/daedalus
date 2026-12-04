@@ -1457,8 +1457,8 @@ Example: `git commit -m "[DDW-41] Adds Git section to Best Practices"`
 * All entries should be written in **past tense**, preferably be **1 sentence** in length, and ordered from **most recent to least recent** using their PR's time of creation.
 * The CHANGELOG.md document is organized into sections by release number.
 * Each release section contains 3 subsections titled to align with the branch types: `features`, `chores`, `fixes`.
-* Add your entry to the appropriate subsection based on its content.
-* Add 1 entry per PR and include a URL to the PR at the end of your entry.
+* Feature and fix PRs add no `CHANGELOG.md` entry; the release PR writes release entries, following [constitution principle X](.specify/memory/constitution.md#x-keep-work-isolated-and-external-actions-deliberate).
+* In the release PR, place each entry in the appropriate subsection and include a URL to its source PR.
   - Example: `- Reduced resource usage ([PR 886](https://github.com/input-output-hk/daedalus/pull/886))`
 
 **[⬆ back to top](#table-of-contents)**

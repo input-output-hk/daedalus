@@ -1,7 +1,7 @@
 # Operator acceptance test
 
-Read the [macOS operations guide](../../.agent/ops/macos-local-release.md) and
-[Windows token guide](../../.agent/ops/windows-local-signing.md) for credentials.
+Read the [macOS operations guide](../../.specify/ops/macos-local-release.md) and
+[Windows token guide](../../.specify/ops/windows-local-signing.md) for credentials.
 The release host runs Linux; the native validation command runs on your Mac.
 
 After pushing the selected source revision and updating the operator shell:

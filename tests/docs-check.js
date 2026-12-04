@@ -28,7 +28,7 @@ const SKIP_DIRS = new Set([
   'installers/icons',
 ]);
 
-// `.agent/plans/` is a record of work as it stood when it was written, and
+// `specs/legacy/` is a record of work as it stood when it was written, and
 // `CHANGELOG.md` is a record of releases that have shipped. Both are correct
 // as history and wrong as present-tense instruction, by design. Asserting
 // present-tense truth over them would either fail permanently or require
@@ -36,6 +36,13 @@ const SKIP_DIRS = new Set([
 // worse than the drift.
 const EXCLUDED = [
   (f) => f.startsWith('.agent/plans/'),
+  (f) => f.startsWith('specs/legacy/'),
+  // The original index is retained byte for byte as migration history. The
+  // active .specify/readme.md remains subject to all documentation assertions.
+  (f) => f === '.specify/legacy-index.md',
+  // Unfilled templates illustrate commands and links; native feature artifacts
+  // remain checked after their placeholders have been replaced.
+  (f) => f.startsWith('.specify/templates/'),
   (f) => f === 'CHANGELOG.md',
 ];
 
