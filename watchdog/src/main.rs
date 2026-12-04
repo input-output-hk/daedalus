@@ -9,6 +9,8 @@ mod chain_damage;
 mod chain_validation;
 mod config;
 mod crash_window;
+#[cfg(unix)]
+mod fd_limit;
 mod health;
 mod installer;
 mod instance;
@@ -216,6 +218,10 @@ async fn main() -> Result<()> {
         .with(stderr_layer)
         .with(file_layer)
         .init();
+
+    // Every child inherits this limit, so it is raised before any is spawned.
+    #[cfg(unix)]
+    fd_limit::raise().log();
 
     // One watchdog per cluster. Claimed before anything that touches shared
     // state (TLS certs, watchdog-state.json, the node socket, the chain
