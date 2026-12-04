@@ -72,6 +72,7 @@ const ERROR_COPY_BY_STAGE: Partial<
 };
 
 type CodeHint = {
+  title?: keyof typeof messages;
   hint: keyof typeof messages;
   // Used once a rebuild has removed the old data, or an install has changed
   // it: the same message without its statement that the blockchain data was
@@ -85,6 +86,10 @@ type CodeHint = {
 // Codes of the errors a rebuild reports before or while it replaces the chain
 // data. Each has its own message, which takes precedence over the stage copy.
 const ERROR_HINT_BY_CODE: Record<string, CodeHint> = {
+  LEDGER_REPLAY_PREPARATION_FAILED: {
+    title: 'errorReplayPreparationTitle',
+    hint: 'errorReplayPreparationHint',
+  },
   PROBE_FAILED: {
     hint: 'errorProbeFailedHint',
     afterRemoval: 'errorProbeFailedRemovedHint',
@@ -169,7 +174,7 @@ function MithrilErrorView(props: Props, { intl }: Context) {
   // is in the hint and the technical details.
   const titleMessage = rebuild
     ? messages.errorRebuildTitle
-    : messages[copy.title];
+    : messages[codeCopy?.title ?? copy.title];
   // Actions render verbatim in caller order; any reordering is the caller's responsibility.
 
   return (

@@ -102,6 +102,32 @@ const messages: Record<string, ReactIntlMessage> = defineMessages({
     description:
       'Button label on the Mithril error view that runs Mithril Sync again.',
   },
+  errorReplayLedger: {
+    id: 'loading.mithrilBootstrap.error.replayLedger',
+    defaultMessage: '!!!Keep blocks and replay ledger',
+    description:
+      'Button label on the Mithril error view that keeps verified downloaded blocks and replays the ledger after conversion fails.',
+  },
+  errorReplayLedgerHint: {
+    id: 'loading.mithrilBootstrap.error.replayLedgerHint',
+    defaultMessage:
+      '!!!Keep the verified downloaded blocks and replay the ledger on this computer without downloading the blocks again. This can take several hours on mainnet. For a partial sync, replay continues from the existing local ledger snapshot when possible.',
+    description:
+      'Explain the local ledger replay option after conversion failure.',
+  },
+  errorReplayPreparationTitle: {
+    id: 'loading.mithrilBootstrap.error.replayPreparation.title',
+    defaultMessage: '!!!Could not prepare ledger replay',
+    description:
+      'Title on the Mithril error view when verified downloaded data could not be prepared for local ledger replay.',
+  },
+  errorReplayPreparationHint: {
+    id: 'loading.mithrilBootstrap.error.replayPreparation.hint',
+    defaultMessage:
+      '!!!Daedalus could not prepare the downloaded data for ledger replay. Retry Mithril Sync, or continue with blockchain sync.',
+    description:
+      'Recovery guidance when preparation for local ledger replay fails.',
+  },
   errorSkip: {
     id: 'loading.mithrilBootstrap.error.skip',
     defaultMessage: '!!!Skip to blockchain sync',

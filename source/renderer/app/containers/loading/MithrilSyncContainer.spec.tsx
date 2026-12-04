@@ -24,6 +24,7 @@ const makeBackend = (overrides = {}) => ({
   lastErrorCode: 'PROBE_FAILED',
   startMithril: jest.fn(),
   retryMithril: jest.fn(),
+  replayMithrilLedger: jest.fn(),
   startNode: jest.fn(),
   showBootstrapDecision: jest.fn(),
   rebuildChain: jest.fn(),
@@ -38,7 +39,7 @@ const makeBackend = (overrides = {}) => ({
   chooseAnotherLocation: jest.fn(),
   pendingChainLocation: null,
   cancelMithril: jest.fn(),
-  rebuildStarting: false,
+  mithrilStarting: false,
   ...overrides,
 });
 
@@ -76,6 +77,85 @@ const renderContainer = (
       </IntlProvider>
     </ThemeProvider>
   );
+
+describe('MithrilSyncContainer ledger replay recovery', () => {
+  afterEach(cleanup);
+
+  it('replaces recovery buttons with progress while replay is preparing', () => {
+    renderContainer(
+      makeBackend({
+        lastErrorCode: 'PARTIAL_SYNC_CONVERSION_FAILED',
+        mithrilStarting: true,
+      }),
+      {
+        [messages.title.id]: 'Fast sync with Mithril',
+        [messages.errorReplayLedger.id]: 'Keep blocks and replay ledger',
+      }
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Fast sync with Mithril' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Keep blocks and replay ledger' })
+    ).toBeNull();
+  });
+
+  it('explains a preparation failure without offering replay again', () => {
+    renderContainer(
+      makeBackend({ lastErrorCode: 'LEDGER_REPLAY_PREPARATION_FAILED' }),
+      {
+        [messages.errorReplayPreparationTitle.id]:
+          'Could not prepare ledger replay',
+        [messages.errorReplayPreparationHint.id]:
+          'Retry Mithril Sync, or continue with blockchain sync.',
+      }
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Could not prepare ledger replay' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Retry Mithril Sync, or continue with blockchain sync.')
+    ).toBeInTheDocument();
+  });
+
+  it.each([false, true])(
+    'offers replay after conversion fails (rebuild: %s)',
+    (rebuildPending) => {
+      const backend = makeBackend({
+        lastErrorCode: 'PARTIAL_SYNC_CONVERSION_FAILED',
+        lastError: 'converter failed',
+        rebuildPending,
+        lastErrorRebuild: rebuildPending,
+      });
+      renderContainer(backend, {
+        [messages.errorReplayLedger.id]: 'Keep blocks and replay ledger',
+        [messages.errorReplayLedgerHint.id]:
+          'Replay uses the downloaded blocks.',
+      });
+      expect(
+        screen.getByText('Replay uses the downloaded blocks.')
+      ).toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Keep blocks and replay ledger' })
+      );
+      expect(backend.replayMithrilLedger).toHaveBeenCalledTimes(1);
+      expect(backend.retryMithril).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    'PARTIAL_SYNC_DOWNLOAD_COMMAND_FAILED',
+    'PARTIAL_SYNC_STAGED_DB_INVALID',
+    'INSTALL_FAILED',
+  ])('does not offer replay for %s', (lastErrorCode) => {
+    renderContainer(makeBackend({ lastErrorCode }), {
+      [messages.errorReplayLedger.id]: 'Keep blocks and replay ledger',
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Keep blocks and replay ledger' })
+    ).toBeNull();
+  });
+});
 
 describe('MithrilSyncContainer progress view', () => {
   afterEach(cleanup);
@@ -610,7 +690,7 @@ describe('MithrilSyncContainer while a confirmed rebuild starts', () => {
       makeBackend({
         lastErrorCode: 'INSTALL_FAILED',
         installRetryRequired: true,
-        rebuildStarting: true,
+        mithrilStarting: true,
       }),
       {
         [messages.title.id]: 'Fast sync with Mithril',

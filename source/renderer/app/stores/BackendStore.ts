@@ -80,12 +80,11 @@ export default class BackendStore extends Store {
   @observable lastErrorCode: string | null = null;
   // How many Mithril errors main has received, as of the last poll
   @observable mithrilErrorCount = 0;
-  // Set when a confirmed rebuild is sent, to the Mithril error count and the
-  // node start of that moment, and null otherwise. Until the watchdog reports
-  // the rebuild, with a phase or with an error after that count, or starts a
-  // node in its place, the Mithril view shows the rebuild preparing in place
+  // Set when a rebuild or ledger replay is sent, to the Mithril error count
+  // and node start of that moment, and null otherwise. Until the watchdog
+  // reports a phase, a later error, or a new node, the view shows preparing in place
   // of the error it replaces.
-  @observable _rebuildStartingAfter: {
+  @observable _mithrilStartingAfter: {
     errorCount: number;
     nodeStartedAt: number | null;
   } | null = null;
@@ -269,7 +268,7 @@ export default class BackendStore extends Store {
         // state, so only a phase of a run, a later error or a later node
         // start ends the wait. The watchdog starts the node in place of the
         // run on a network without Mithril.
-        const starting = this._rebuildStartingAfter;
+        const starting = this._mithrilStartingAfter;
         if (
           starting !== null &&
           (this.mithrilErrorCount > starting.errorCount ||
@@ -278,7 +277,7 @@ export default class BackendStore extends Store {
             (state.mithrilPhase != null &&
               !IDLE_MITHRIL_PHASES.includes(state.mithrilPhase)))
         ) {
-          this._rebuildStartingAfter = null;
+          this._mithrilStartingAfter = null;
         }
         this.lastErrorRebuild = state.lastErrorRebuild ?? false;
         this.rebuildPending = state.rebuildPending ?? false;
@@ -380,7 +379,7 @@ export default class BackendStore extends Store {
     runInAction('update mithrilPhase', () => {
       this.mithrilPhase = event.phase;
       // The watchdog runs the rebuild that was starting, or another run
-      this._rebuildStartingAfter = null;
+      this._mithrilStartingAfter = null;
       if (event.phase !== 'error') this._mithrilErrorDismissed = false;
       // Main clears both unrecoverable flags when a Mithril run starts;
       // clearing them here as well shows the Mithril progress without
@@ -501,10 +500,10 @@ export default class BackendStore extends Store {
     return this._chainStoragePickerRequested;
   }
 
-  // A confirmed rebuild was sent and the watchdog has not reported it yet
+  // A rebuild or replay was sent and the watchdog has not reported it yet
   @computed
-  get rebuildStarting(): boolean {
-    return this._rebuildStartingAfter !== null;
+  get mithrilStarting(): boolean {
+    return this._mithrilStartingAfter !== null;
   }
 
   // The location the pending rebuild confirmation is for, when one was picked
@@ -535,7 +534,7 @@ export default class BackendStore extends Store {
   // counts as preparing, and a dismissed error counts as no Mithril run
   @computed
   get _shownMithrilPhase(): string | null {
-    if (this.rebuildStarting) return 'preparing';
+    if (this.mithrilStarting) return 'preparing';
     return this._mithrilErrorDismissed && this.mithrilPhase === 'error'
       ? null
       : this.mithrilPhase;
@@ -649,7 +648,7 @@ export default class BackendStore extends Store {
     this._pendingChainPath = null;
     this._rebuildConfirmationRequested = false;
     this._mithrilErrorDismissed = false;
-    this._rebuildStartingAfter = {
+    this._mithrilStartingAfter = {
       errorCount: this.mithrilErrorCount,
       nodeStartedAt: this.nodeStartedAt,
     };
@@ -661,7 +660,7 @@ export default class BackendStore extends Store {
             error: String(error),
           });
           runInAction('end the rebuild that did not start', () => {
-            this._rebuildStartingAfter = null;
+            this._mithrilStartingAfter = null;
           });
         });
     } else {
@@ -743,6 +742,16 @@ export default class BackendStore extends Store {
   dismissWalletDbDamage = () => {
     this._walletDbDismissed = true;
     mithrilCommandChannel.send({ cmd: 'dismiss_wallet_db_damage' });
+  };
+
+  @action
+  replayMithrilLedger = () => {
+    if (this._mithrilStartingAfter !== null) return;
+    this._mithrilStartingAfter = {
+      errorCount: this.mithrilErrorCount,
+      nodeStartedAt: this.nodeStartedAt,
+    };
+    mithrilCommandChannel.send({ cmd: 'replay_mithril_ledger' });
   };
 
   @action

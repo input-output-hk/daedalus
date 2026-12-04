@@ -40,6 +40,11 @@ pub enum PipelineResult {
     /// The user explicitly cancelled via `cancel_mithril`; the supervisor should
     /// wait for a recovery action rather than restarting the node immediately.
     UserCancelled,
+    /// The user explicitly chose to start the node while recovering from a
+    /// conversion failure, including a genesis sync after a rebuild.
+    StartNodeChosen,
+    /// Verified staging is retained while the supervisor accepts recovery choices.
+    ConversionFailed(Box<ConversionRecovery>),
     /// Post-cutover install failure: the `cutover-in-progress` marker and the
     /// record of the install were written but `install_staged` failed. Chain
     /// data may be partially modified; the node must not restart, in this
@@ -1642,6 +1647,16 @@ async fn install_staged(
     is_partial: bool,
     rename_budget: Duration,
 ) -> Result<()> {
+    install_staged_with_replay(staging_db, chain_path, is_partial, rename_budget, false).await
+}
+
+async fn install_staged_with_replay(
+    staging_db: &Path,
+    chain_path: &Path,
+    is_partial: bool,
+    rename_budget: Duration,
+    replay: bool,
+) -> Result<()> {
     if !is_partial {
         // If chain_path is a symlink or junction, install inside the real
         // target so the link entry point is preserved. The directory itself
@@ -1698,28 +1713,57 @@ async fn install_staged(
         }
     }
 
-    // Replace ledger directory.
-    let src_ledger = staging_db.join("ledger");
-    let dst_ledger = chain_path.join("ledger");
-    let _ = tokio::fs::remove_dir_all(&dst_ledger).await;
-    move_dir(&src_ledger, &dst_ledger, rename_budget).await?;
+    // A partial replay retains the local snapshot and its LSM/volatile state.
+    // Only a successfully converted download replaces that state.
+    if !replay {
+        let src_ledger = staging_db.join("ledger");
+        let dst_ledger = chain_path.join("ledger");
+        let _ = tokio::fs::remove_dir_all(&dst_ledger).await;
+        move_dir(&src_ledger, &dst_ledger, rename_budget).await?;
 
-    // Always remove the old lsm — it belongs to the old ledger and is
-    // stale the moment we install a new one.  Install the new lsm if the
-    // converter produced one; a missing lsm is safer than a mismatched one.
-    let dst_lsm = chain_path.join("lsm");
-    let _ = tokio::fs::remove_dir_all(&dst_lsm).await;
-    let src_lsm = staging_db.join("lsm");
-    if tokio::fs::metadata(&src_lsm).await.is_ok() {
-        move_dir(&src_lsm, &dst_lsm, rename_budget).await?;
+        // Always remove the old lsm — it belongs to the old ledger and is
+        // stale the moment we install a new one.  Install the new lsm if the
+        // converter produced one; a missing lsm is safer than a mismatched one.
+        let dst_lsm = chain_path.join("lsm");
+        let _ = tokio::fs::remove_dir_all(&dst_lsm).await;
+        let src_lsm = staging_db.join("lsm");
+        if tokio::fs::metadata(&src_lsm).await.is_ok() {
+            move_dir(&src_lsm, &dst_lsm, rename_budget).await?;
+        }
     }
 
     // Install the clean sentinel, last, so cardano-node skips chunk
     // validation on next startup. Without this, node treats the partial-sync
     // state as an unclean shutdown and re-validates every immutable chunk.
     let src_clean = staging_db.join("clean");
-    move_file(&src_clean, &dst_clean, rename_budget).await?;
+    if !replay {
+        move_file(&src_clean, &dst_clean, rename_budget).await?;
+    }
 
+    Ok(())
+}
+
+// Unlike best-effort staging cleanup, a stale ledger or LSM database must
+// never survive a replay request. Propagate every error except absence.
+async fn remove_replay_entry(path: &Path) -> Result<()> {
+    let metadata = match tokio::fs::symlink_metadata(path).await {
+        Ok(metadata) => metadata,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e.into()),
+    };
+    if metadata.is_dir() && !metadata.file_type().is_symlink() {
+        tokio::fs::remove_dir_all(path).await?;
+    } else {
+        tokio::fs::remove_file(path).await?;
+    }
+    Ok(())
+}
+
+async fn prepare_ledger_replay(staging_db: &Path) -> Result<()> {
+    for name in ["ledger", "lsm", "lsm-export", "volatile", "clean"] {
+        remove_replay_entry(&staging_db.join(name)).await?;
+    }
+    tokio::fs::create_dir(staging_db.join("ledger")).await?;
     Ok(())
 }
 
@@ -2207,14 +2251,30 @@ pub async fn run_pipeline(
     match run_converter(cfg, &staging_db, cmd_rx).await {
         ProcResult::Success => {}
         ProcResult::Failed(msg) => {
-            let _ = tokio::fs::remove_dir_all(&staging_root).await;
             warn!("mithril conversion failed: {msg}");
+            // The pipeline now holds the recovery prompt itself. Report the
+            // removed chain here rather than waiting for the supervisor, so
+            // the UI still requires an explicit genesis choice after a wipe.
+            if wipe_chain {
+                let pending = pending_record(cfg).await;
+                emit(&Event::ChainStatus {
+                    has_chain: false,
+                    rebuild_pending: pending == Some(RecordKind::Rebuild),
+                    install_pending: pending == Some(RecordKind::Install),
+                });
+            }
             emit(&Event::MithrilError {
                 code: "PARTIAL_SYNC_CONVERSION_FAILED".to_string(),
                 message: msg,
                 rebuild: wipe_chain,
             });
-            return failed();
+            return PipelineResult::ConversionFailed(Box::new(ConversionRecovery {
+                cfg: cfg.clone(),
+                staging_root,
+                is_partial,
+                wipe_chain,
+                force,
+            }));
         }
         ProcResult::Cancelled => {
             let _ = tokio::fs::remove_dir_all(&staging_root).await;
@@ -2231,124 +2291,215 @@ pub async fn run_pipeline(
         }
     }
 
-    // Cutover gate: hold at the last safe cancellation boundary for
-    // CUTOVER_GATE_MS so any CancelMithril/Stop that raced the converter exit
-    // can be delivered before chain mutation begins.  Unrelated commands that
-    // are queued ahead of a cancel are drained rather than silently consumed.
-    // If the window closes with no cancel the loop is interrupted by timeout
-    // and the pipeline proceeds.
-    let gate = async {
-        loop {
-            match cmd_rx.recv().await {
-                Some(Cmd::CancelMithril) => return ProcResult::Cancelled,
-                Some(Cmd::Stop) | None => return ProcResult::Stopped,
-                Some(_) => {} // discard unrelated; keep the window open
-            }
+    ConversionRecovery {
+        cfg: cfg.clone(),
+        staging_root,
+        is_partial,
+        wipe_chain,
+        force,
+    }
+    .install(cmd_rx, false)
+    .await
+}
+
+/// A verified download whose converter failed. The supervisor owns its recovery
+/// choices; only this object can resume installation without another download.
+pub struct ConversionRecovery {
+    pub cfg: MithrilConfig,
+    staging_root: PathBuf,
+    is_partial: bool,
+    pub wipe_chain: bool,
+    pub force: bool,
+}
+
+impl ConversionRecovery {
+    pub async fn discard(&self) {
+        let _ = tokio::fs::remove_dir_all(&self.staging_root).await;
+    }
+
+    pub fn cancelled(&self, by_user: bool) -> PipelineResult {
+        if self.wipe_chain {
+            PipelineResult::FailedAfterWipe
+        } else if by_user {
+            PipelineResult::UserCancelled
+        } else {
+            PipelineResult::Cancelled
         }
-    };
-    if let Ok(abort) = tokio::time::timeout(Duration::from_millis(CUTOVER_GATE_MS), gate).await {
-        let _ = tokio::fs::remove_dir_all(&staging_root).await;
-        return match abort {
-            ProcResult::Cancelled => {
-                info!("mithril: cancelled by user (cutover gate)");
-                emit(&Event::MithrilStatus {
-                    phase: "cancelled".to_string(),
-                    rebuild: wipe_chain,
-                });
-                cancelled_by_user()
+    }
+
+    pub async fn replay(self, cmd_rx: &mut mpsc::Receiver<Cmd>) -> PipelineResult {
+        emit(&Event::MithrilStatus {
+            phase: "preparing".to_string(),
+            rebuild: self.wipe_chain,
+        });
+        if let Err(e) = prepare_ledger_replay(&self.staging_root.join("download/db")).await {
+            self.discard().await;
+            emit(&Event::MithrilError {
+                code: "LEDGER_REPLAY_PREPARATION_FAILED".to_string(),
+                message: e.to_string(),
+                rebuild: self.wipe_chain,
+            });
+            return self.cancelled(false);
+        }
+        self.install(cmd_rx, true).await
+    }
+
+    async fn install(self, cmd_rx: &mut mpsc::Receiver<Cmd>, replay: bool) -> PipelineResult {
+        let cfg = &self.cfg;
+        let staging_root = &self.staging_root;
+        let staging_db = staging_root.join("download/db");
+        let chain_path = PathBuf::from(&cfg.chain_path);
+        let is_partial = self.is_partial;
+        let wipe_chain = self.wipe_chain;
+        let rename_budget = Duration::from_secs(cfg.rename_retry_secs);
+        let failed = || self.cancelled(false);
+        let cancelled_by_user = || self.cancelled(true);
+        // Cutover gate: hold at the last safe cancellation boundary for
+        // CUTOVER_GATE_MS so any CancelMithril/Stop that raced the converter exit
+        // can be delivered before chain mutation begins.  Unrelated commands that
+        // are queued ahead of a cancel are drained rather than silently consumed.
+        // If the window closes with no cancel the loop is interrupted by timeout
+        // and the pipeline proceeds.
+        let gate = async {
+            loop {
+                match cmd_rx.recv().await {
+                    Some(Cmd::CancelMithril) => return ProcResult::Cancelled,
+                    Some(Cmd::Stop) | None => return ProcResult::Stopped,
+                    Some(_) => {} // discard unrelated; keep the window open
+                }
             }
-            ProcResult::Stopped => PipelineResult::Stopped,
-            _ => unreachable!(),
         };
-    }
+        if let Ok(abort) = tokio::time::timeout(Duration::from_millis(CUTOVER_GATE_MS), gate).await
+        {
+            let _ = tokio::fs::remove_dir_all(&staging_root).await;
+            return match abort {
+                ProcResult::Cancelled => {
+                    info!("mithril: cancelled by user (cutover gate)");
+                    emit(&Event::MithrilStatus {
+                        phase: "cancelled".to_string(),
+                        rebuild: wipe_chain,
+                    });
+                    cancelled_by_user()
+                }
+                ProcResult::Stopped => PipelineResult::Stopped,
+                _ => unreachable!(),
+            };
+        }
 
-    // 6. Install
-    info!("mithril: installing");
-    emit(&Event::MithrilStatus {
-        phase: "installing".to_string(),
-        rebuild: wipe_chain,
-    });
-
-    // The download takes minutes; check again before anything is changed.
-    if !network_allowed(&chain_path, cfg.network_magic, wipe_chain).await
-        || (!is_partial && !full_install_allowed(&chain_path, wipe_chain).await)
-    {
-        let _ = tokio::fs::remove_dir_all(&staging_root).await;
-        return failed();
-    }
-
-    // Write cutover-in-progress marker before rename
-    if let Err(e) = write_marker(&cfg.state_dir, "cutover-in-progress").await {
-        let _ = tokio::fs::remove_dir_all(&staging_root).await;
-        warn!("mithril: failed to write cutover-in-progress marker: {e}");
-        emit(&Event::MithrilError {
-            code: "MARKER_FAILED".to_string(),
-            message: e.to_string(),
+        // 6. Install
+        info!("mithril: installing");
+        emit(&Event::MithrilStatus {
+            phase: "installing".to_string(),
             rebuild: wipe_chain,
         });
-        return failed();
-    }
 
-    // A full install deletes the database in the chain directory and moves
-    // the download in entry by entry, the clean marker last. A partial sync
-    // deletes the clean marker, replaces chunks, the ledger and the LSM
-    // tables, and moves the new clean marker in last. A rebuild recorded
-    // itself before it deleted the old chain; any other install, a first
-    // bootstrap and a partial sync included, records itself here. An install
-    // that fails or is cut short by a crash then leaves the record, and the
-    // next start reports no chain and installs again instead of starting the
-    // node on part of a database.
-    if !wipe_chain {
-        if let Err(e) = write_rebuild_marker(cfg, RecordKind::Install).await {
+        // The download takes minutes; check again before anything is changed.
+        if !network_allowed(&chain_path, cfg.network_magic, wipe_chain).await
+            || (!is_partial && !full_install_allowed(&chain_path, wipe_chain).await)
+        {
             let _ = tokio::fs::remove_dir_all(&staging_root).await;
-            let message = format!("Could not record the install in {}: {e}", cfg.state_dir);
-            warn!("mithril: {message}");
+            return failed();
+        }
+
+        // Write cutover-in-progress marker before rename
+        if let Err(e) = write_marker(&cfg.state_dir, "cutover-in-progress").await {
+            let _ = tokio::fs::remove_dir_all(&staging_root).await;
+            warn!("mithril: failed to write cutover-in-progress marker: {e}");
             emit(&Event::MithrilError {
                 code: "MARKER_FAILED".to_string(),
-                message,
+                message: e.to_string(),
                 rebuild: wipe_chain,
             });
             return failed();
         }
-    }
 
-    if let Err(e) = install_staged(&staging_db, &chain_path, is_partial, rename_budget).await {
-        // The cutover-in-progress marker and the record are already written
-        // and the chain may be partially modified. Return Failed so the
-        // supervisor does not restart the node against a partially installed
-        // chain. Only a rebuild recovers, and it downloads everything again,
-        // so the rest of the download is deleted rather than left to fill the
-        // volume.
+        // A full install deletes the database in the chain directory and moves
+        // the download in entry by entry, the clean marker last. A partial sync
+        // deletes the clean marker, replaces chunks, the ledger and the LSM
+        // tables, and moves the new clean marker in last. A rebuild recorded
+        // itself before it deleted the old chain; any other install, a first
+        // bootstrap and a partial sync included, records itself here. An install
+        // that fails or is cut short by a crash then leaves the record, and the
+        // next start reports no chain and installs again instead of starting the
+        // node on part of a database.
+        if !wipe_chain {
+            if let Err(e) = write_rebuild_marker(cfg, RecordKind::Install).await {
+                let _ = tokio::fs::remove_dir_all(&staging_root).await;
+                let message = format!("Could not record the install in {}: {e}", cfg.state_dir);
+                warn!("mithril: {message}");
+                emit(&Event::MithrilError {
+                    code: "MARKER_FAILED".to_string(),
+                    message,
+                    rebuild: wipe_chain,
+                });
+                return failed();
+            }
+        }
+
+        let install = if replay {
+            install_staged_with_replay(&staging_db, &chain_path, is_partial, rename_budget, true)
+                .await
+        } else {
+            install_staged(&staging_db, &chain_path, is_partial, rename_budget).await
+        };
+        if let Err(e) = install {
+            // The cutover-in-progress marker and the record are already written
+            // and the chain may be partially modified. Return Failed so the
+            // supervisor does not restart the node against a partially installed
+            // chain. Only a rebuild recovers, and it downloads everything again,
+            // so the rest of the download is deleted rather than left to fill the
+            // volume.
+            let _ = tokio::fs::remove_dir_all(&staging_root).await;
+            warn!("mithril install failed (chain may be partially modified): {e}");
+            emit(&Event::MithrilError {
+                code: "INSTALL_FAILED".to_string(),
+                message: e.to_string(),
+                rebuild: wipe_chain,
+            });
+            return PipelineResult::Failed;
+        }
+
+        // Clean up staging root (download dir and any remnants)
         let _ = tokio::fs::remove_dir_all(&staging_root).await;
-        warn!("mithril install failed (chain may be partially modified): {e}");
-        emit(&Event::MithrilError {
-            code: "INSTALL_FAILED".to_string(),
-            message: e.to_string(),
+
+        // A database is installed: a rebuild of this directory is over.
+        if let Err(e) = finish_install_record(cfg, replay).await {
+            emit(&Event::MithrilError {
+                code: "INSTALL_FAILED".to_string(),
+                message: e.to_string(),
+                rebuild: wipe_chain,
+            });
+            return PipelineResult::Failed;
+        }
+
+        // Write installed-awaiting-node-start marker
+        if let Err(e) = write_marker(&cfg.state_dir, "installed-awaiting-node-start").await {
+            warn!("Failed to write installed-awaiting-node-start marker: {e}");
+        }
+
+        info!("mithril: installed successfully");
+        emit(&Event::MithrilStatus {
+            phase: "finalizing".to_string(),
             rebuild: wipe_chain,
         });
-        return PipelineResult::Failed;
+
+        PipelineResult::Installed {
+            rebuild: wipe_chain,
+        }
     }
+}
 
-    // Clean up staging root (download dir and any remnants)
-    let _ = tokio::fs::remove_dir_all(&staging_root).await;
-
-    // A database is installed: a rebuild of this directory is over.
+/// Replay omits clean, so its durable install record must be removed before
+/// starting the node. A locked record leaves the node stopped for recovery.
+async fn finish_install_record(cfg: &MithrilConfig, replay: bool) -> Result<()> {
     clear_rebuild_marker(cfg).await;
-
-    // Write installed-awaiting-node-start marker
-    if let Err(e) = write_marker(&cfg.state_dir, "installed-awaiting-node-start").await {
-        warn!("Failed to write installed-awaiting-node-start marker: {e}");
+    if replay && pending_record(cfg).await.is_some() {
+        anyhow::bail!(
+            "Could not remove the completed replay install record in {}",
+            cfg.state_dir
+        );
     }
-
-    info!("mithril: installed successfully");
-    emit(&Event::MithrilStatus {
-        phase: "finalizing".to_string(),
-        rebuild: wipe_chain,
-    });
-
-    PipelineResult::Installed {
-        rebuild: wipe_chain,
-    }
+    Ok(())
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -2356,6 +2507,7 @@ pub async fn run_pipeline(
 #[cfg(test)]
 mod tests {
     mod rebuild_marker {
+        use super::super::finish_install_record;
         use super::super::{
             REBUILD_MARKER, REBUILD_MARKER_TEMP, RecordKind, clear_rebuild_marker, pending_record,
             remove_finished_record, same_chain_path, write_rebuild_marker,
@@ -2401,6 +2553,25 @@ mod tests {
                 "chain_path": chain,
             }))
             .unwrap()
+        }
+
+        #[tokio::test]
+        async fn replay_refuses_to_finish_with_an_undeletable_record_and_no_clean_marker() {
+            let t = TempDir::new("replay-record");
+            let chain = t.0.join("chain");
+            fs::create_dir_all(&chain).unwrap();
+            let cfg = config(&t.0, chain.to_str().unwrap());
+            // A directory deterministically refuses remove_file on every platform.
+            fs::create_dir(t.0.join(REBUILD_MARKER)).unwrap();
+            assert!(finish_install_record(&cfg, true).await.is_err());
+            assert!(pending_record(&cfg).await.is_some());
+            fs::remove_dir(t.0.join(REBUILD_MARKER)).unwrap();
+            write_rebuild_marker(&cfg, RecordKind::Install)
+                .await
+                .unwrap();
+            finish_install_record(&cfg, true).await.unwrap();
+            assert!(pending_record(&cfg).await.is_none());
+            assert!(!chain.join("clean").exists());
         }
 
         #[tokio::test]

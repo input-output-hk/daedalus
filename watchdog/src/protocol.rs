@@ -25,6 +25,8 @@ pub enum Command {
         wipe_chain: bool,
     },
     CancelMithril,
+    /// Reuse the verified download after snapshot conversion failed.
+    ReplayMithrilLedger,
     /// Run the behind-ness probe without starting a download. Emits
     /// `MithrilSignificantlyBehind` or `MithrilNotNeeded` with the result.
     ProbeMithril,
@@ -858,6 +860,12 @@ mod tests {
     fn cancel_mithril_command() {
         let cmd: Command = serde_json::from_str(r#"{"cmd":"cancel_mithril"}"#).unwrap();
         assert!(matches!(cmd, Command::CancelMithril));
+    }
+
+    #[test]
+    fn replay_mithril_ledger_command() {
+        let cmd: Command = serde_json::from_str(r#"{"cmd":"replay_mithril_ledger"}"#).unwrap();
+        assert!(matches!(cmd, Command::ReplayMithrilLedger));
     }
 
     #[test]

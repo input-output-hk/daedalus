@@ -161,11 +161,35 @@ const damage = {
   detectedAt: '2026-10-16T12:00:00.000Z',
 };
 
-describe('BackendStore chain damage', () => {
+describe('BackendStore.replayMithrilLedger', () => {
   beforeEach(() => {
     (mithrilCommandChannel.send as jest.Mock).mockClear();
   });
 
+  it('sends the dedicated ledger replay recovery command', () => {
+    const store = makeStore();
+    store.replayMithrilLedger();
+    expect(mithrilCommandChannel.send).toHaveBeenCalledWith({
+      cmd: 'replay_mithril_ledger',
+    });
+  });
+
+  it('shows preparing immediately and ignores a second replay choice until acknowledged', async () => {
+    const store = makeStore();
+    store.mithrilPhase = 'error';
+    store.replayMithrilLedger();
+    store.replayMithrilLedger();
+    expect(store.mithrilStarting).toBe(true);
+    expect(mithrilCommandChannel.send).toHaveBeenCalledTimes(1);
+    await store._onMithrilStatus({ phase: 'preparing' });
+    expect(store.mithrilStarting).toBe(false);
+  });
+});
+
+describe('BackendStore chain damage', () => {
+  beforeEach(() => {
+    (mithrilCommandChannel.send as jest.Mock).mockClear();
+  });
   it('returns chain-damaged when a hole was detected while the node starts', () => {
     const store = makeStore();
     (store as any).hasChain = true;
@@ -797,16 +821,16 @@ describe('BackendStore rebuild starting', () => {
 
   it('shows the rebuild preparing, not the error it replaces, until the watchdog reports it', async () => {
     const store = await confirmedRebuild();
-    expect(store.rebuildStarting).toBe(true);
+    expect(store.mithrilStarting).toBe(true);
     expect(store.loadingPhase).toBe('mithril-syncing');
     // Main has cleared the rebuild flag of the old error and still reports it.
     (getCachedBackendStatusChannel.request as jest.Mock).mockResolvedValue(
       installFailed({ lastErrorRebuild: false })
     );
     await store._pollBackendStatus();
-    expect(store.rebuildStarting).toBe(true);
+    expect(store.mithrilStarting).toBe(true);
     await (store as any)._onMithrilStatus({ phase: 'preparing' });
-    expect(store.rebuildStarting).toBe(false);
+    expect(store.mithrilStarting).toBe(false);
     expect(store.loadingPhase).toBe('mithril-syncing');
   });
 
@@ -816,7 +840,7 @@ describe('BackendStore rebuild starting', () => {
       installFailed({ mithrilPhase: 'downloading' })
     );
     await store._pollBackendStatus();
-    expect(store.rebuildStarting).toBe(false);
+    expect(store.mithrilStarting).toBe(false);
   });
 
   it('ends with the error the rebuild was refused with', async () => {
@@ -829,7 +853,7 @@ describe('BackendStore rebuild starting', () => {
       })
     );
     await store._pollBackendStatus();
-    expect(store.rebuildStarting).toBe(false);
+    expect(store.mithrilStarting).toBe(false);
     expect(store.loadingPhase).toBe('mithril-syncing');
     expect(store.lastErrorCode).toBe('REBUILD_MARKER_FAILED');
   });
@@ -853,14 +877,14 @@ describe('BackendStore rebuild starting', () => {
     await store._pollBackendStatus();
     store.rebuildChain();
     await store._pollBackendStatus();
-    expect(store.rebuildStarting).toBe(true);
+    expect(store.mithrilStarting).toBe(true);
     (getCachedBackendStatusChannel.request as jest.Mock).mockResolvedValue({
       ...polled,
       walletPort: null,
       nodeStartedAt: 2000,
     });
     await store._pollBackendStatus();
-    expect(store.rebuildStarting).toBe(false);
+    expect(store.mithrilStarting).toBe(false);
     expect(store.loadingPhase).toBe('node-starting');
   });
 
@@ -877,9 +901,9 @@ describe('BackendStore rebuild starting', () => {
     await store.setChainStorageDirectory('/new');
     store.confirmStorageLocation();
     store.rebuildChain();
-    expect(store.rebuildStarting).toBe(true);
+    expect(store.mithrilStarting).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(store.rebuildStarting).toBe(false);
+    expect(store.mithrilStarting).toBe(false);
   });
 
   it('shows the rebuild preparing at once when it is confirmed on the damaged data screen', () => {

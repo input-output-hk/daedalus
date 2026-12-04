@@ -55,10 +55,10 @@ class MithrilSyncContainer extends Component<InjectedProps> {
   render() {
     const { backend, app } = this.props.stores;
     const { loadingPhase, mithrilProgress, lastError, lastErrorCode } = backend;
-    // A confirmed rebuild that the watchdog has not reported yet shows as
+    // A rebuild or replay that the watchdog has not reported yet shows as
     // preparing, not as the error it replaces
-    const rebuildStarting = backend.rebuildStarting;
-    const mithrilPhase = rebuildStarting ? 'preparing' : backend.mithrilPhase;
+    const mithrilStarting = backend.mithrilStarting;
+    const mithrilPhase = mithrilStarting ? 'preparing' : backend.mithrilPhase;
     const { intl } = this.context;
     // A rebuild deleted the chain data and has not finished: there is nothing
     // to skip to, since the node would start a sync from genesis.
@@ -70,6 +70,7 @@ class MithrilSyncContainer extends Component<InjectedProps> {
     // After a failed install the watchdog starts no node until a Mithril sync
     // installs a database, so Retry is the only action.
     const retryOnly = backend.installRetryRequired;
+    const canReplayLedger = lastErrorCode === 'PARTIAL_SYNC_CONVERSION_FAILED';
     // Without a chain, skipping Mithril starts a sync from genesis, which the
     // user must choose knowingly: the sync choice names it, Skip does not.
     // This covers a refused first bootstrap and a rebuild refused in a new
@@ -87,6 +88,14 @@ class MithrilSyncContainer extends Component<InjectedProps> {
         variant: 'primary',
       },
     ];
+    if (canReplayLedger) {
+      errorActions[0].variant = 'secondary';
+      errorActions.unshift({
+        label: intl.formatMessage(messages.errorReplayLedger),
+        onClick: () => backend.replayMithrilLedger(),
+        variant: 'primary',
+      });
+    }
     if (backend.canChooseAnotherLocation) {
       errorActions.push({
         label: intl.formatMessage(messages.errorChooseLocation),
@@ -155,6 +164,11 @@ class MithrilSyncContainer extends Component<InjectedProps> {
       return (
         <div className={styles.card}>
           <MithrilErrorView
+            hint={
+              canReplayLedger
+                ? intl.formatMessage(messages.errorReplayLedgerHint)
+                : undefined
+            }
             error={
               lastError
                 ? { code: lastErrorCode ?? 'mithril_error', message: lastError }
@@ -193,7 +207,7 @@ class MithrilSyncContainer extends Component<InjectedProps> {
           showDownloadProgressBar
           waitingForNetwork={backend.mithrilWaitingForNetwork}
           // There is no run to cancel until the watchdog starts it
-          hideAction={rebuildStarting}
+          hideAction={mithrilStarting}
           onAction={() => backend.cancelMithril()}
         />
       </div>
