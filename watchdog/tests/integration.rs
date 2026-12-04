@@ -3658,7 +3658,10 @@ fn mithril_conversion_failure_continue_on_existing_chain_preserves_database() {
     let (cfg, _) = Cfg::new(&dir, MOCK_NODE, MOCK_WALLET)
         .converter_bin(MOCK_CONVERTER_FAIL)
         .build();
-    let (mut child, mut stdin, rx) = spawn_watchdog(&cfg);
+    // A partial download writes a trio for each chunk through the certified tip.
+    // Keep that range bounded rather than using the mock's 999,999 default.
+    let (mut child, mut stdin, rx) =
+        spawn_watchdog_with_env(&cfg, &[("MOCK_CERTIFIED_IMMUTABLE", "30")]);
     expect(&rx, "wallet_ready");
     send(&mut stdin, json!({"cmd":"start_mithril", "force":true}));
     assert_eq!(
