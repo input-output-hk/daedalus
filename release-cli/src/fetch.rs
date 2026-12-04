@@ -231,7 +231,12 @@ pub async fn fetch_installers(eval_url: &str, env: &str, out_dir: &Path) -> Resu
     println!("\nVersion : {ver}");
     println!("Output  : {}", out_dir.display());
     println!("\nNext steps:");
-    println!("  drt sign {}", out_dir.display());
+    if let Some(rev) = &meta.gitrev {
+        println!(
+            "  drt sign {} --version {rev} --env {env}",
+            out_dir.display()
+        );
+    }
 
     Ok(())
 }

@@ -65,6 +65,50 @@ integrating with the active release-tooling branches.
 
 ## Phase 0 — Prove the Difficult Boundaries
 
+Runtime configuration uses `APPLE_TEAM_ID`, `APPLE_CODESIGN_P12`/`APPLE_CODESIGN`
+for the Application identity/path and password, and `APPLE_SIGN_P12`/`APPLE_SIGN`
+for the Installer identity/path and password. Explicit probe path/team options
+override defaults; the optional password-file option overrides the password
+environment variable. Never serialize passwords.
+
+## Direct Nix integration amendment (2026-12-04)
+
+The operator requested direct Nix acquisition, no required Hydra fetch, and no
+remote signing. Use feature 006's locked revision/NAR hash as the input authority.
+For the local macOS implementation, obtain the existing unsigned native PKG
+through Nix as a packaging template. Preserve its Distribution, PackageInfo,
+scripts, minimum OS and identifiers; extract Payload without executing scripts,
+sign application code, regenerate Payload/Bom and size metadata, then sign the
+outer package using the corrected Rust signer. This avoids a parallel producer
+recipe/transport pipeline for the current release. Archive-producer tasks below
+are superseded where the trusted Nix package already supplies those inputs.
+
+Implement bounded path/link-safe streaming cpio extraction and emission in Rust.
+Use pinned Nix bomutils for Bom generation and libarchive for XAR assembly, with
+explicit root ownership and preserved symlinks/modes/empty directories. These are
+open-source Linux packaging tools, not Apple's SDK or native packaging commands.
+Inspect their output independently in tests; macOS acceptance remains mandatory.
+Keep Pilot gated until its shared-content/native seal proof is demonstrated.
+
+Use apple-codesign's library Notarizer/Stapler, with a local atomic attempt state
+binding input/output hashes and public signing identities. Persist upload intent
+before submission and the submission ID immediately on return. An interrupted
+upload with no ID is an explicit ambiguity, never an automatic resubmission.
+Resume known IDs, require Accepted, retain rejection logs, retry ticket retrieval
+without resubmission and verify the final package before normal GPG signing.
+Use APPLE_NOTARY_KEY_FILE for the library's JSON API-key configuration; it remains
+outside Git/Nix/state. Live tests and native reports are operator-run, without
+agent access to daedalus-signing or SSH to the Mac.
+
+Native evidence is collected by the operator, without agent SSH access. Add
+`drt macos validate-package --input … --sha256 … --output …` to run Apple's
+package signature, Gatekeeper and stapled-ticket checks on a private copy bound
+to the expected digest. Preserve command results in JSON even on rejection.
+An explicit `--install` opts into installation on `/`; require installed app
+paths and verify their nested signatures after successful installation. Report
+OS/architecture and separate automated checks from unperformed launch, offline,
+upgrade, ownership and Pilot sharing acceptance. Never call this full acceptance.
+
 1. Capture a known-good native package's expanded metadata and installed behavior
    for both a standalone cluster and Pilot. Record identifiers, version fields,
    install ownership, relocation, scripts, product requirements and profile paths.
@@ -93,7 +137,7 @@ integrating with the active release-tooling branches.
 
 Gate: demonstrate macOS-valid standalone and Pilot artifacts, or explain the
 failure and ask before implementing a different approach. No hidden SSH or native
-packaging fallback is part of the new backend. The legacy path remains explicit.
+packaging fallback is part of the new backend. Remote DRT signing is removed.
 
 ## Phase 1 — Archive and Hydra Contract (US1)
 
@@ -172,10 +216,10 @@ quarantine handling and offline ticket use. Exercise Mainnet and all Pilot app
 views after postinstall on Intel and Apple Silicon; cover alternate volumes,
 supported upgrade/reinstall, state preservation and prototype refusal behavior.
 
-First establish old/new equivalence on the same CI payload. Then enable local
-release processing explicitly in DRT and document the legacy selection. Remove
-remote macOS signing only after acceptance evidence and a reviewed transition;
-do not remove Windows SSH signing. Update fetch/release docs and flag help together.
+Establish old/new equivalence on the same CI payload before claiming local macOS
+release readiness. The operator explicitly removed all remote DRT signing during
+feature 006; report missing local stages rather than invoking a fallback. Update
+release docs and flag help together.
 
 For implementation, run DRT tests, clippy with denied warnings, Rust formatting,
 relevant Nix checks and treefmt through the project shell. Required application

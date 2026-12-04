@@ -12,6 +12,24 @@ automatic commit or push is implied.
 
 ## Phase 0 — Compatibility proofs
 
+The 2026-12-04 direct-Nix amendment in plan.md supersedes the separate Hydra
+archive producer/fetch tasks for this release. Native compatibility gates remain.
+
+- [ ] T031 Implement safe streaming native-package template extraction/reassembly,
+  signing identities and standalone app/package signing; validate links, ownership,
+  scripts/Distribution preservation, size metadata and synthetic signed fixtures.
+- [ ] T032 Implement digest-bound notary intent/ID/resume/rejection/stapling state
+  with failure-injection tests and wire into feature 006's direct sign command.
+- [ ] T033 Run Rust/Nix checks, update operator credential/validation commands, and
+  prepare exact-artifact native acceptance evidence for the operator's ARM Mac.
+
+- [x] T030 Add operator-run native validation in `release-cli/src/macos/native.rs`, CLI help and an operations guide; bind results to a required package SHA-256, retain failed checks, gate explicit installation on successful checks, and test orchestration without macOS or privilege escalation. Supports T003–T005/T026; does not replace their native evidence.
+
+T030 validation: 67 Rust tests pass, one pre-existing privileged test is ignored;
+Clippy with warnings denied, targeted treefmt, and `nix build .#drt --no-link`
+pass. The `aarch64-darwin` DRT derivation evaluates. Native execution/build on
+macOS remains operator-run; no SSH access or signing credential access was used.
+
 - [ ] T001 Capture the current standalone and Pilot package/installed baselines from `flake/lib/builders/darwin.nix`, `perSystem/pilot-darwin.nix`, and native outputs; record receipts, ownership, requirements, scripts, links, relocation and supported lifecycle in `research.md`.
 - [x] T002 Inspect/pin `apple-codesign` and candidate package-writer sources through the available external-source workflow; record licenses, MSRV, actual library APIs and Nix/dependency implications in `research.md`; propose `release-cli/Cargo.toml`/lock changes.
 - [ ] T003 Prove Rust package writing and library signing on a synthetic Electron-shaped fixture with links, nested bundles, scripts and explicit ownership; add fixtures/tests under `release-cli/tests/` and validate with native Apple tools.
@@ -70,7 +88,7 @@ stapled final bytes rather than the presence of an unsigned companion.
 - [ ] T026 Validate final standalone Mainnet and Pilot packages on supported Intel and Apple Silicon macOS hosts: native signatures, Gatekeeper/quarantine/offline tickets, actual install/launch/backends, all Pilot profiles, sharing, alternate volumes and current upgrade/refusal behavior; cover naming/configuration for every exported cluster.
 - [ ] T027 Verify a complete selected-Hydra-evaluation → local Linux DRT → final manifest dry run, with zero release secrets on the builder and no remote release operations; compare old/new install behavior and final hashes without publishing.
 - [ ] T028 Write `.agent/ops/macos-local-release.md` and update `.agent/workflows/build.md`/CLI help with credential setup, input selection, stage recovery, legacy selection and finalization order; mark cross-compilation as an out-of-scope potential follow-up.
-- [ ] T029 Enable the reviewed local backend after T025–T028 evidence; retire remote macOS signing only through the documented transition, preserving Windows remote signing and unrelated artifacts.
+- [ ] T029 Enable the reviewed local macOS backend after T025–T028 evidence. Remote DRT signing was removed at the operator's request in feature 006; preserve the new local Windows path and unrelated artifacts.
 
 Dependencies: T025 follows implementation/test tasks; T026 follows T018/T021/T025;
 T027 follows T022–T026; T028 follows the validated interface and recovery behavior;

@@ -52,12 +52,21 @@
       packages.drt = craneLib.buildPackage (commonArgs
         // {
           inherit cargoArtifacts;
+          # Only package tests need this fixture; keep it out of buildDepsOnly
+          # so builder edits do not invalidate the Rust dependency cache.
+          DRT_WINDOWS_BUILDER_SOURCE = ./../flake/lib/builders/windows.nix;
+          nativeBuildInputs = [pkgs.makeWrapper];
+          postInstall = lib.optionalString pkgs.stdenv.isLinux ''
+            wrapProgram "$out/bin/drt" \
+              --prefix PATH : ${lib.makeBinPath [pkgs.osslsigncode pkgs.opensc pkgs.openssl pkgs.libarchive pkgs.bomutils]} \
+              --set-default WIN_PKCS11_ENGINE ${pkgs.libp11}/lib/engines/pkcs11.so
+          '';
           # These commands run the repository integration tests. Clippy only
           # compiles test targets and must not pull Linux-only pacman into the
           # Darwin checks or the shared dependency artifacts.
           nativeCheckInputs =
             [pkgs.gnupg pkgs.libarchive pkgs.dpkg pkgs.rpm]
-            ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman];
+            ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman pkgs.bomutils];
           meta = {
             description = "Daedalus release tool — hash, sign, upload, serve";
             mainProgram = "drt";
@@ -92,8 +101,9 @@
                 pkgs.rpm # rpm --qf          (RPM header metadata)
                 pkgs.libarchive # bsdtar            (Arch .PKGINFO extraction)
               ]
-              ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman];
+              ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman pkgs.osslsigncode pkgs.opensc pkgs.openssl pkgs.bomutils];
             shellHook = ''
+              ${lib.optionalString pkgs.stdenv.isLinux ''export WIN_PKCS11_ENGINE="''${WIN_PKCS11_ENGINE:-${pkgs.libp11}/lib/engines/pkcs11.so}"''}
               echo "drt release-cli devShell"
               echo "  build: cargo build --manifest-path release-cli/Cargo.toml"
               echo "  run:   cargo run --manifest-path release-cli/Cargo.toml -- --help"

@@ -59,6 +59,8 @@ apple-codesign = "=0.29.0"
 apple-xar = "=0.20.0"
 zeroize = "1"
 rsa = "=0.9.10"
+cpio-archive = "=0.10.0"
+quick-xml = "=0.42.0"
 
 [dev-dependencies]
 chrono = "0.4"

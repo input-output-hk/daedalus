@@ -4,14 +4,14 @@
 //! again. Native productsign signs the TOC digest directly using PKCS#1 v1.5.
 //! Keep CMS/timestamp generation in the library; correct only its RSA heap slot.
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{bail, ensure, Context, Result};
 use apple_codesign::cryptography::InMemoryPrivateKey;
 use apple_xar::{
     reader::XarReader,
     table_of_contents::{ChecksumType, SignatureStyle},
 };
 use rsa::{
-    Pkcs1v15Sign, RsaPrivateKey, RsaPublicKey, pkcs1::DecodeRsaPublicKey, traits::PublicKeyParts,
+    pkcs1::DecodeRsaPublicKey, traits::PublicKeyParts, Pkcs1v15Sign, RsaPrivateKey, RsaPublicKey,
 };
 use std::fs::{File, OpenOptions};
 use std::io::{Seek, SeekFrom, Write};

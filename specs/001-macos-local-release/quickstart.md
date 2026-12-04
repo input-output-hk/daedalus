@@ -3,7 +3,8 @@
 This is a design walkthrough, not an implemented runbook. Current DRT does not
 yet offer the proposed local backend or macOS payload selectors.
 
-Experimental `drt macos inspect-package` and `drt macos sign-probe` are now
+Experimental `drt macos inspect-package`, `drt macos sign-probe`, and the
+operator-run `drt macos validate-package` native evidence command are now
 implemented for Phase 0. See the [operator runbook](../../.agent/ops/macos-local-release.md)
 for commands and the signed-reference verification issue. They do not implement
 the intended production sequence below.

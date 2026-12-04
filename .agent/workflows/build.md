@@ -290,16 +290,20 @@ arch-installer.x86_64-linux.<cluster>
 ```
 
 Non-Linux Hydra artifacts continue to use
-`installer.<system>.<cluster>`. A release operator first fetches, signs, tests,
-and publishes the combined installer manifest with the existing `drt` flow:
+`installer.<system>.<cluster>`. DRT can obtain release outputs directly through
+Nix without a Hydra download, then sign, test and publish:
 
 ```bash
 nix develop .#ops
-drt fetch-installers --url https://ci.iog.io/eval/<ID> --env <cluster> -o installers/<cluster>/
-drt sign installers/<cluster>/
+drt sign installers/<cluster>/ --version <gitrev-or-tag> --env <cluster> \
+  --skip-darwin --skip-darwin-legacy
 drt serve --installers installers/<cluster>/
 drt release installers/<cluster>/ --bucket <bucket> --bucket-url <public-host>
 ```
+
+DRT creates `meta.json` automatically. Remote signing has been removed; full
+local macOS signing is still pending, so the example selects Windows/Linux.
+See [direct Nix signing](../ops/direct-nix-signing.md) for reruns and credentials.
 
 The release manifest records the three Linux packages independently as
 `linux-deb`, `linux-rpm`, and `linux-arch`; the trio must be present together

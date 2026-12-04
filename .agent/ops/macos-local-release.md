@@ -2,8 +2,13 @@
 
 The feature worktree currently provides experimental Rust DRT probes. The local
 production backend, Hydra app exports, package authoring, notarization/resume and
-stapling integration are still pending. Existing release commands retain their
-current behavior. Cross-compilation is an out-of-scope potential follow-up.
+stapling integration are still pending. DRT's remote signing path has been removed
+at the operator's request. `sign --version …` keeps an existing signed package
+after checking its container signatures, Apple Installer certificate, optional
+APPLE_TEAM_ID match and archived payload checksums. It reports that local signing
+is incomplete if a package needs signing. It never invokes SSH. Native trust,
+notarization and installed application validation remain separate acceptance
+checks. Cross-compilation is an out-of-scope potential follow-up.
 
 Run from `001-macos-local-release`:
 
@@ -42,9 +47,26 @@ certificate trust, revocation, notarization or Installer policy.
 ## Sign an isolated compatibility artifact
 
 Run on the Linux host that already holds the secrets. Supply a PKCS#12 identity
-and a password file whose first line contains its password. The password is never
-an argument. DRT checks certificate role, validity, Apple chain and expected team,
+and `APPLE_CODESIGN` (app) or `APPLE_SIGN` (installer), or a password file whose first line contains its
+password. The password is never an argument. DRT checks certificate role, validity, Apple chain and expected team,
 then signs a copy using the Rust library and Apple's timestamp service.
+
+In the operator checkout's ignored `.envrc.local`, configure:
+
+```bash
+export APPLE_TEAM_ID='YOURTEAMID'
+export APPLE_CODESIGN_P12="$PWD/osx-keys/iohk-codesign.p12"
+export APPLE_SIGN_P12="$PWD/osx-keys/iohk-sign.p12"
+export APPLE_CODESIGN='your-application-p12-export-password'
+export APPLE_SIGN='your-installer-p12-export-password'
+```
+
+Use the actual `.p12` filename. `drt macos sign-probe --input … --output …`
+then uses these settings. Select the Application identity for `.app` inputs and
+the Installer identity for `.pkg` inputs. Explicit path/team flags override the
+environment; `--p12-password-file` overrides the respective password variable. Environment
+passwords use the complete value, without trimming. Keep `.envrc.local` private
+and ignored by Git.
 
 The existing Mac builder reads identity/keychain locations from
 `/var/lib/buildkite-agent-default/code-signing-config.json` and
@@ -134,6 +156,54 @@ Probe output includes the artifact and `signing-probe.json` with
 marker with the output. Nothing is uploaded or published by these commands.
 
 ## Native evidence to collect
+
+For a final signed and stapled package, DRT can collect native evidence locally
+on the operator's Mac without SSH or signing credentials. From a copy of this
+checkout containing the command, run:
+
+```bash
+nix run .#drt -- macos validate-package \
+  --input /path/to/final.pkg \
+  --sha256 '<trusted-64-character-sha256>' \
+  --output "$PWD/native-validation-arm"
+```
+
+Obtain the expected hash independently from the producing host or artifact
+record (`sha256sum /path/to/final.pkg` on Linux). The command hashes a private
+copy, makes it read-only, runs `sw_vers`, `uname -m`, `pkgutil --check-signature`,
+Gatekeeper installation assessment, and `xcrun stapler validate`, then checks
+the hash again. Apple's command-line tools must be installed for stapler.
+The original package is untouched and the temporary copy is removed afterward.
+No keys or keychain access are required.
+
+The new output directory contains `report.json`, including the hash, OS and
+architecture output, exact tool arguments, exit codes, launch errors and
+stdout/stderr (each capped at 1 MiB). Failed native checks return nonzero but
+preserve the report. Digest mismatch fails before executing native tools;
+existing output paths are refused. Gatekeeper results reflect local policy and
+network state. The report always sets `fullReleaseAcceptance` to false.
+
+To explicitly opt into installation on the startup volume, add:
+
+```bash
+  --install --installed-app '/Applications/Daedalus Mainnet.app'
+```
+
+Use a disposable test machine or VM. After all package checks pass, DRT invokes
+`sudo /usr/sbin/installer -pkg … -target / -verboseR`; sudo handles its own
+terminal prompt. This executes package scripts with privileges and can replace
+existing apps. No rollback is performed. After successful installation, DRT
+checks deep/strict code signatures and Gatekeeper execution policy for every
+specified app. Repeat `--installed-app` for all three actual Pilot profile paths.
+A failed installation prevents app verification against an older installation.
+No app is launched and no wallet is accessed.
+
+An unsigned or unstapled probe will fail final-package validation. The command
+does not offer an installation bypass for such fixtures. The manual checks
+below remain useful for collecting their narrower Phase 0 evidence.
+
+Apple documents the underlying [signature checks](https://developer.apple.com/documentation/Security/resolving-common-notarization-issues)
+and [Gatekeeper assessment types](https://developer.apple.com/library/archive/documentation/Security/Conceptual/CodeSigningGuide/Procedures/Procedures.html).
 
 Copy the exact probe artifact to a matching macOS host and record the probe report,
 artifact SHA-256, OS version and full command output. For a signed package:

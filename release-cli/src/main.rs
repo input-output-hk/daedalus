@@ -1,5 +1,6 @@
 mod arch_repo;
 mod cli;
+mod direct_sign;
 mod fetch;
 mod hash;
 mod installers;
@@ -14,21 +15,12 @@ mod s3;
 mod serve;
 mod sign;
 mod version_json;
+mod windows;
 
 use anyhow::{Context, Result};
 use clap::Parser;
 use cli::{Cli, Commands, NewsfeedCommands};
 use std::collections::HashMap;
-
-struct SignFlags {
-    skip_gpg: bool,
-    skip_code_sign: bool,
-    skip_upload: bool,
-    skip_darwin: bool,
-    skip_darwin_legacy: bool,
-    skip_windows: bool,
-    verbose: bool,
-}
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -42,6 +34,9 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
+        Commands::Windows { command } => {
+            tokio::task::spawn_blocking(move || windows::run(command)).await?
+        }
         Commands::Macos { command } => {
             // The signing library uses blocking HTTP for timestamps. Keep its
             // runtime separate from DRT's asynchronous command dispatcher.
@@ -49,29 +44,33 @@ async fn main() -> Result<()> {
         }
         Commands::Sign {
             installers_dir,
+            source_version,
+            environment,
+            skip_linux,
             gpg_user,
             skip_gpg,
             skip_code_sign,
-            skip_upload,
             skip_darwin,
             skip_darwin_legacy,
             skip_windows,
             verbose,
         } => {
-            cmd_sign(
-                &installers_dir,
-                gpg_user.as_deref(),
-                SignFlags {
+            tokio::task::spawn_blocking(move || {
+                direct_sign::run(direct_sign::Options {
+                    installers_dir,
+                    source_version,
+                    environment,
+                    skip_linux,
+                    gpg_user,
                     skip_gpg,
                     skip_code_sign,
-                    skip_upload,
                     skip_darwin,
                     skip_darwin_legacy,
                     skip_windows,
                     verbose,
-                },
-            )
-            .await
+                })
+            })
+            .await?
         }
 
         Commands::Release {
@@ -188,230 +187,6 @@ async fn main() -> Result<()> {
             serve::serve(&host, port, dir, release_notes).await
         }
     }
-}
-
-async fn cmd_sign(
-    installers_dir: &std::path::Path,
-    gpg_user_arg: Option<&str>,
-    flags: SignFlags,
-) -> Result<()> {
-    let SignFlags {
-        skip_gpg,
-        skip_code_sign,
-        skip_upload,
-        skip_darwin,
-        skip_darwin_legacy,
-        skip_windows,
-        verbose,
-    } = flags;
-
-    let installer_dir = installers::InstallerDir::load(installers_dir)?;
-
-    println!("Version  : {}", installer_dir.version);
-    println!();
-    for inst in &installer_dir.installers {
-        println!("  {} [{}]", inst.filename, inst.platform.display_name());
-    }
-    println!();
-
-    // ── Code signing (macOS / Windows via SSH) ────────────────────────────────
-    if !skip_code_sign {
-        println!("=== Code Signing ===");
-        let osx_host = std::env::var("OSX_SIGN_HOST").ok();
-        let win_host = std::env::var("WIN_SIGN_HOST").ok();
-
-        let notary_creds = match (
-            std::env::var("APPLE_NOTARY_USER").ok(),
-            std::env::var("APPLE_NOTARY_PASS").ok(),
-            std::env::var("APPLE_TEAM_ID").ok(),
-        ) {
-            (Some(apple_id), Some(password), Some(team_id)) => {
-                Some(std::sync::Arc::new(sign::NotaryCreds {
-                    apple_id,
-                    password,
-                    team_id,
-                }))
-            }
-            _ => {
-                println!(
-                    "  [notarization skipped — APPLE_NOTARY_USER / APPLE_NOTARY_PASS / APPLE_TEAM_ID not set]"
-                );
-                None
-            }
-        };
-
-        let meta = std::sync::Arc::new(installer_dir.meta.clone());
-        let mut handles: Vec<(String, tokio::task::JoinHandle<anyhow::Result<()>>)> = vec![];
-
-        for inst in &installer_dir.installers {
-            if inst.is_already_code_signed() {
-                if inst.path.exists() {
-                    // Both the signed file and its -unsigned companion exist.
-                    // Verify their hashes differ: Windows renames the unsigned
-                    // original before signing, so if signing fails and
-                    // fetch-installers re-downloads a fresh unsigned copy the
-                    // two files will be byte-identical even though neither is
-                    // signed.  In that case fall through and retry.
-                    let signed_hash = hash::hash_file(&inst.path)?.sha256;
-                    let unsigned_hash = hash::hash_file(&inst.unsigned_path())?.sha256;
-                    if signed_hash != unsigned_hash {
-                        println!(
-                            "  {} [already signed — {} exists, skipping]",
-                            inst.filename,
-                            inst.unsigned_path().display()
-                        );
-                        continue;
-                    }
-                    println!(
-                        "  {} [resuming — main file matches unsigned companion, retrying]",
-                        inst.filename,
-                    );
-                } else {
-                    // The -unsigned companion exists but the signed file is missing
-                    // (e.g. network error during SCP/pipe).  Fall through and retry.
-                    println!(
-                        "  {} [resuming — signed file missing, retrying from {}]",
-                        inst.filename,
-                        inst.unsigned_path().display()
-                    );
-                }
-            }
-            match inst.platform {
-                installers::Platform::MacOsArm => {
-                    if skip_darwin {
-                        println!("  {} [skip — --skip-darwin]", inst.filename);
-                    } else {
-                        match &osx_host {
-                            Some(host) => {
-                                println!("  {} → {host}", inst.filename);
-                                let (host, path, filename, meta, creds) = (
-                                    host.clone(),
-                                    inst.path.clone(),
-                                    inst.filename.clone(),
-                                    std::sync::Arc::clone(&meta),
-                                    notary_creds.clone(),
-                                );
-                                handles.push((
-                                    filename,
-                                    tokio::task::spawn_blocking(move || {
-                                        sign::code_sign_remote(
-                                            &host,
-                                            &path,
-                                            skip_upload,
-                                            &meta,
-                                            creds.as_deref(),
-                                            verbose,
-                                        )
-                                    }),
-                                ));
-                            }
-                            None => println!("  {} [skip — OSX_SIGN_HOST not set]", inst.filename),
-                        }
-                    }
-                }
-                installers::Platform::MacOsX86 => {
-                    if skip_darwin_legacy {
-                        println!("  {} [skip — --skip-darwin-legacy]", inst.filename);
-                    } else {
-                        match &osx_host {
-                            Some(host) => {
-                                println!("  {} → {host}", inst.filename);
-                                let (host, path, filename, meta, creds) = (
-                                    host.clone(),
-                                    inst.path.clone(),
-                                    inst.filename.clone(),
-                                    std::sync::Arc::clone(&meta),
-                                    notary_creds.clone(),
-                                );
-                                handles.push((
-                                    filename,
-                                    tokio::task::spawn_blocking(move || {
-                                        sign::code_sign_remote(
-                                            &host,
-                                            &path,
-                                            skip_upload,
-                                            &meta,
-                                            creds.as_deref(),
-                                            verbose,
-                                        )
-                                    }),
-                                ));
-                            }
-                            None => println!("  {} [skip — OSX_SIGN_HOST not set]", inst.filename),
-                        }
-                    }
-                }
-                installers::Platform::Windows => {
-                    if skip_windows {
-                        println!("  {} [skip — --skip-windows]", inst.filename);
-                    } else {
-                        match &win_host {
-                            Some(host) => {
-                                println!("  {} → {host}", inst.filename);
-                                let (host, path, filename, meta) = (
-                                    host.clone(),
-                                    inst.path.clone(),
-                                    inst.filename.clone(),
-                                    std::sync::Arc::clone(&meta),
-                                );
-                                handles.push((
-                                    filename,
-                                    tokio::task::spawn_blocking(move || {
-                                        sign::code_sign_remote(
-                                            &host,
-                                            &path,
-                                            skip_upload,
-                                            &meta,
-                                            None,
-                                            verbose,
-                                        )
-                                    }),
-                                ));
-                            }
-                            None => println!("  {} [skip — WIN_SIGN_HOST not set]", inst.filename),
-                        }
-                    }
-                }
-                installers::Platform::LinuxBin
-                | installers::Platform::LinuxDeb
-                | installers::Platform::LinuxRpm
-                | installers::Platform::LinuxArch => {
-                    println!("  {} [no code signing for Linux]", inst.filename);
-                }
-            }
-        }
-
-        // All tasks are now running in parallel; collect results.
-        for (filename, handle) in handles {
-            match handle.await {
-                Ok(Ok(())) => {}
-                Ok(Err(e)) => anyhow::bail!("signing failed for {filename}: {e:?}"),
-                Err(e) => anyhow::bail!("signing task panicked for {filename}: {e}"),
-            }
-        }
-    }
-
-    // ── GPG signing ───────────────────────────────────────────────────────────
-    if !skip_gpg {
-        println!("\n=== GPG Signing ===");
-        let gpg_user_env = std::env::var("GPG_USER").ok();
-        let effective_gpg_user: Option<&str> = gpg_user_arg.or(gpg_user_env.as_deref());
-
-        // Reload: filenames may have changed after code signing
-        let installer_dir = installers::InstallerDir::load(installers_dir)?;
-        for inst in &installer_dir.installers {
-            println!("  {}", inst.filename);
-            sign::sign_file(&inst.path, effective_gpg_user)?;
-        }
-    }
-
-    println!("\nNext steps:");
-    println!(
-        "  drt release --bucket <bucket> --bucket-url <url> {}",
-        installers_dir.display()
-    );
-
-    Ok(())
 }
 
 /// HTTP client for the GitHub API, carrying GITHUB_TOKEN when one is set.

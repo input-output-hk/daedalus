@@ -1,0 +1,42 @@
+# Direct Nix release signing
+
+Implement in the operator-selected `001-macos-local-release` worktree for this
+release. Number 006 follows existing/allocated 001–005; no new branch is needed.
+
+## Operator outcome
+
+`drt sign DIR --version GITREV_OR_TAG --env CLUSTER` creates DIR when absent,
+resolves the selected Daedalus source once, obtains platform outputs through Nix
+(cache substitution or normal builds), and performs signing. No Hydra fetch or
+pre-existing unsigned installer is required. Existing skip switches remain.
+
+## Requirements
+
+- Require an explicit Daedalus git revision or tag; record its resolved commit,
+  NAR hash, selected source and actual package version in release metadata.
+- Use one pinned source for all local and remote Nix operations. Never select a
+  different source implicitly or edit a fetched release's provenance to bypass
+  a mismatch. Require --env for a new directory; reuse recorded env when present.
+- Linux: obtain .bin/.deb/.rpm/.pkg.tar.zst via nix build and copy exact outputs.
+- Windows: run the selected source's local-token builder directly, signing all
+  bundled PE files and final NSIS installer. No unsigned EXE download or SSH.
+- macOS: remove remote signing entirely at the operator's explicit request.
+  Retain existing signed packages after integrity checks, but report that new
+  local signing is incomplete until feature 001 passes its gates. No SSH fallback.
+- --skip-code-sign obtains unsigned installers from Nix; platform skip switches
+  suppress obtaining and signing those platform outputs. Add --skip-linux.
+- Reject mixed-source/environment directories. On reruns verify existing Windows
+  and macOS signatures; keep signed files, replace unsigned/invalid files after
+  staged signing succeeds. Never infer success from an unsigned companion or
+  stale checkpoint. A failed HSM operation stops without automatic retry.
+- Keep secrets out of Nix inputs/state/logs; never modify HSM PINs. No publication,
+  tagging, commit or push is authorized. Preserve fetch-installers as an optional
+  download command, without requiring it for sign.
+
+## Acceptance
+
+Mock Nix and signing boundaries to prove new-directory operation, tag resolution,
+exact source selection, all Linux formats, Windows inner/outer signer routing,
+platform skips, unsigned mode, existing-source mismatch, changed signed output,
+resume, and failure preservation. Run Rust tests/clippy, targeted formatting and
+packaged Nix checks. Native/live signing acceptance remains separately recorded.

@@ -47,8 +47,8 @@
 //! - `repo-add`    — generate Arch package and file databases
 
 use anyhow::{Context, Result};
-use flate2::Compression;
 use flate2::write::GzEncoder;
+use flate2::Compression;
 use sha2::{Digest as _, Sha256};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -56,7 +56,7 @@ use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::arch_repo;
-use crate::repo_signing::{PRIMARY, Signing, Verifier};
+use crate::repo_signing::{Signing, Verifier, PRIMARY};
 use crate::sign;
 
 // ── Serve entry point (disk) ──────────────────────────────────────────────────

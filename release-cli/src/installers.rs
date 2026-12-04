@@ -80,24 +80,6 @@ impl Installer {
             .join(format!("{}.asc", self.filename))
     }
 
-    /// Path to the unsigned-original companion file (`stem-unsigned.ext`).
-    pub fn unsigned_path(&self) -> PathBuf {
-        let unsigned_name = match self.filename.rsplit_once('.') {
-            Some((stem, ext)) => format!("{stem}-unsigned.{ext}"),
-            None => format!("{}-unsigned", self.filename),
-        };
-        self.path
-            .parent()
-            .unwrap_or(Path::new("."))
-            .join(unsigned_name)
-    }
-
-    /// Returns true if the `-unsigned.` companion already exists, meaning this
-    /// installer was already code-signed in a previous run.
-    pub fn is_already_code_signed(&self) -> bool {
-        self.unsigned_path().exists()
-    }
-
     /// Read the signature file contents, returning `None` if absent.
     pub fn read_signature(&self) -> Result<Option<String>> {
         let p = self.sig_path();
@@ -111,7 +93,7 @@ impl Installer {
     }
 }
 
-/// Metadata written by `drt fetch-installers` and read by `drt sign` / `drt release`.
+/// Metadata written by `drt sign` or `drt fetch-installers`, read by `drt release`.
 /// Stored as `meta.json` in the installer directory.
 /// Falls back to reading a plain `version` file if `meta.json` is absent.
 #[derive(Debug, Clone, Serialize, Deserialize)]

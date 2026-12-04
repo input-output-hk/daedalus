@@ -3,10 +3,10 @@
 //! These commands intentionally do not enroll output in `drt release`. Native
 //! macOS verification of the exact output is still a separate acceptance gate.
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{bail, ensure, Context, Result};
 use apple_codesign::{
-    AppleCertificate, CertificateProfile, CodeSignatureFlags, MachFile, SettingsScope,
-    SigningSettings, UnifiedSigner, cryptography::parse_pfx_data, verify_macho_data,
+    cryptography::parse_pfx_data, verify_macho_data, AppleCertificate, CertificateProfile,
+    CodeSignatureFlags, MachFile, SettingsScope, SigningSettings, UnifiedSigner,
 };
 use apple_xar::reader::XarReader;
 use clap::Subcommand;
@@ -17,10 +17,29 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
 use zeroize::Zeroizing;
 
+mod native;
 mod xar;
 
 #[derive(Subcommand)]
 pub enum MacosCommand {
+    /// Run Apple's verification tools locally on macOS and retain a JSON report.
+    ValidatePackage {
+        #[arg(long)]
+        input: PathBuf,
+        /// Required trusted SHA-256 of the exact final package.
+        #[arg(long)]
+        sha256: String,
+        /// New evidence directory, retained even when native checks fail.
+        #[arg(long)]
+        output: PathBuf,
+        /// Install on / using sudo, only after all package checks pass.
+        #[arg(long)]
+        install: bool,
+        /// App installed by this package; repeat for each Pilot profile.
+        /// Required with --install. Checks nested signatures after installation.
+        #[arg(long, requires = "install", required_if_eq("install", "true"))]
+        installed_app: Vec<PathBuf>,
+    },
     /// Record package metadata without unpacking or executing the app/payload.
     InspectPackage {
         #[arg(long)]
@@ -39,14 +58,15 @@ pub enum MacosCommand {
         /// New directory containing the signed artifact and probe report.
         #[arg(long)]
         output: PathBuf,
-        /// Keychain-exported PKCS#12 certificate and private key.
+        /// PKCS#12 identity; defaults to APPLE_CODESIGN_P12 for apps or APPLE_SIGN_P12 for packages.
         #[arg(long)]
-        p12_file: PathBuf,
-        /// File containing the password on its first line; never passed in argv.
+        p12_file: Option<PathBuf>,
+        /// Optional password file; otherwise reads APPLE_CODESIGN (app) or APPLE_SIGN (package).
+        /// File contents use the first line; environment passwords use the full value.
         #[arg(long)]
-        p12_password_file: PathBuf,
+        p12_password_file: Option<PathBuf>,
         /// Expected Apple developer team ID.
-        #[arg(long)]
+        #[arg(long, env = "APPLE_TEAM_ID", hide_env_values = true)]
         team_id: String,
         /// JSON mapping app-relative scopes to entitlement XML files.
         /// Required for apps; paths are relative to this policy file.
@@ -57,6 +77,13 @@ pub enum MacosCommand {
 
 pub fn run(command: MacosCommand) -> Result<()> {
     match command {
+        MacosCommand::ValidatePackage {
+            input,
+            sha256,
+            output,
+            install,
+            installed_app,
+        } => native::validate_package(&input, &sha256, &output, install, &installed_app),
         MacosCommand::InspectPackage {
             input,
             sha256,
@@ -72,8 +99,8 @@ pub fn run(command: MacosCommand) -> Result<()> {
         } => sign_probe(
             &input,
             &output,
-            &p12_file,
-            &p12_password_file,
+            p12_file.as_deref(),
+            p12_password_file.as_deref(),
             &team_id,
             policy.as_deref(),
         ),
@@ -222,6 +249,66 @@ fn checked_xar(input: &Path) -> Result<XarReader<File>> {
         "XAR table of contents checksum mismatch"
     );
     Ok(reader)
+}
+
+/// Check the signed container and every archived payload checksum. Native
+/// Gatekeeper acceptance and notarization remain separate checks.
+pub fn package_is_signed(input: &Path) -> Result<bool> {
+    use apple_xar::table_of_contents::ChecksumType;
+    let mut reader = checked_xar(input)?;
+    if !xar::verify_rsa_signature(&mut reader)? || !reader.verify_cms_signature()? {
+        return Ok(false);
+    }
+    let (_, certificates) = reader
+        .rsa_signature()?
+        .context("missing package signature")?;
+    let certificate = certificates.first().context("missing package signer")?;
+    ensure!(
+        certificate.apple_guess_profile() == Some(CertificateProfile::DeveloperIdInstaller)
+            && certificate.chains_to_apple_root_ca(),
+        "package signer is not an Apple Developer ID Installer"
+    );
+    if let Ok(team) = std::env::var("APPLE_TEAM_ID") {
+        ensure!(
+            certificate.apple_team_id().as_deref() == Some(team.as_str()),
+            "package signer team does not match APPLE_TEAM_ID"
+        );
+    }
+    let heap = reader.heap_start_offset();
+    let mut file = File::open(input)?;
+    let file_size = file.metadata()?.len();
+    let mut buffer = vec![0u8; 1024 * 1024];
+    for (_, entry) in reader.files()? {
+        let Some(data) = entry.data else { continue };
+        let offset = heap
+            .checked_add(data.offset)
+            .context("package data offset overflow")?;
+        ensure!(
+            offset
+                .checked_add(data.length)
+                .is_some_and(|end| end <= file_size),
+            "truncated signed package payload"
+        );
+        let mut digest: Box<dyn digest::DynDigest> = match data.archived_checksum.style {
+            ChecksumType::Sha1 => Box::<sha1::Sha1>::default(),
+            ChecksumType::Sha256 => Box::<sha2::Sha256>::default(),
+            ChecksumType::Sha512 => Box::<sha2::Sha512>::default(),
+            _ => bail!("unsupported signed package payload checksum"),
+        };
+        file.seek(SeekFrom::Start(offset))?;
+        let mut remaining = data.length;
+        while remaining > 0 {
+            let count = usize::try_from(remaining.min(buffer.len() as u64))?;
+            file.read_exact(&mut buffer[..count])?;
+            digest.update(&buffer[..count]);
+            remaining -= count as u64;
+        }
+        ensure!(
+            hex::encode(digest.finalize()).eq_ignore_ascii_case(&data.archived_checksum.checksum),
+            "signed package payload checksum mismatch"
+        );
+    }
+    Ok(true)
 }
 
 struct BoundedWriter<W> {
@@ -425,8 +512,8 @@ fn verify_tree(path: &Path, root: &Path, binaries: &mut Vec<String>) -> Result<(
 fn sign_probe(
     input: &Path,
     output: &Path,
-    p12: &Path,
-    password_file: &Path,
+    p12: Option<&Path>,
+    password_file: Option<&Path>,
     team: &str,
     policy: Option<&Path>,
 ) -> Result<()> {
@@ -445,6 +532,15 @@ fn sign_probe(
         !is_package || policy.is_none(),
         "installer signing does not accept an app policy"
     );
+    let identity_variable = if is_bundle {
+        "APPLE_CODESIGN_P12"
+    } else {
+        "APPLE_SIGN_P12"
+    };
+    let identity_path = p12
+        .map(Path::to_path_buf)
+        .or_else(|| std::env::var_os(identity_variable).map(PathBuf::from))
+        .with_context(|| format!("set {identity_variable} or supply --p12-file"))?;
     let workspace = new_output(output)?;
     let actual_output = workspace.path().canonicalize()?;
     ensure!(
@@ -458,10 +554,24 @@ fn sign_probe(
     } else {
         checked_xar(&input)?;
     }
-    let password =
-        Zeroizing::new(fs::read_to_string(password_file).context("reading PKCS#12 password file")?);
-    let password = password.lines().next().unwrap_or("");
-    let identity = Zeroizing::new(fs::read(p12).context("reading PKCS#12 identity")?);
+    let password = Zeroizing::new(match password_file {
+        Some(path) => fs::read_to_string(path).context("reading PKCS#12 password file")?,
+        None => {
+            let variable = if is_bundle {
+                "APPLE_CODESIGN"
+            } else {
+                "APPLE_SIGN"
+            };
+            std::env::var(variable)
+                .with_context(|| format!("set {variable} or supply --p12-password-file"))?
+        }
+    });
+    let password = if password_file.is_some() {
+        password.lines().next().unwrap_or("")
+    } else {
+        password.as_str()
+    };
+    let identity = Zeroizing::new(fs::read(identity_path).context("reading PKCS#12 identity")?);
     let (certificate, key) = parse_pfx_data(&identity, password)
         .context("opening PKCS#12 identity (check file format and password)")?;
     let role = if is_bundle {
@@ -567,9 +677,9 @@ mod tests {
     use super::*;
     use apple_codesign::macho_builder::MachOBuilder;
     use apple_xar::table_of_contents::ChecksumType;
-    use flate2::{Compression, write::ZlibEncoder};
+    use flate2::{write::ZlibEncoder, Compression};
     use sha1::{Digest, Sha1};
-    use std::os::unix::fs::{PermissionsExt, symlink};
+    use std::os::unix::fs::{symlink, PermissionsExt};
 
     fn pkg(path: &Path, name: &str, content: &[u8]) {
         pkg_with_checksum(path, name, content, ChecksumType::Sha1);
@@ -631,6 +741,9 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("native.xar-prefix");
         fs::write(&path, NATIVE_XAR).unwrap();
+        // A valid signed TOC alone cannot make a truncated installer count as
+        // a completed signed release on a later drt sign invocation.
+        assert!(package_is_signed(&path).is_err());
         let mut reader = checked_xar(&path).unwrap();
         assert!(xar::verify_rsa_signature(&mut reader).unwrap());
         assert!(reader.verify_cms_signature().unwrap());
@@ -770,11 +883,12 @@ mod tests {
             ring::signature::UnparsedPublicKey::new(algorithm, certificate.public_key_data())
                 .verify(raw_toc, &signature)
                 .unwrap();
-            assert!(
-                ring::signature::UnparsedPublicKey::new(algorithm, certificate.public_key_data())
-                    .verify(&reader.checksum().unwrap().1, &signature)
-                    .is_err()
-            );
+            assert!(ring::signature::UnparsedPublicKey::new(
+                algorithm,
+                certificate.public_key_data()
+            )
+            .verify(&reader.checksum().unwrap().1, &signature)
+            .is_err());
         }
     }
 
@@ -883,19 +997,15 @@ mod tests {
             assert_eq!(binaries.len(), 3);
             assert!(binaries.iter().any(|p| p.ends_with("addon.node")));
             assert!(binaries.iter().any(|p| p.contains("Helper.app")));
-            assert!(
-                output
-                    .join("Contents/_CodeSignature/CodeResources")
-                    .is_file()
-            );
-            assert!(
-                fs::symlink_metadata(
-                    output.join("Contents/Resources/app/node_modules/addon/current.node")
-                )
-                .unwrap()
-                .file_type()
-                .is_symlink()
-            );
+            assert!(output
+                .join("Contents/_CodeSignature/CodeResources")
+                .is_file());
+            assert!(fs::symlink_metadata(
+                output.join("Contents/Resources/app/node_modules/addon/current.node")
+            )
+            .unwrap()
+            .file_type()
+            .is_symlink());
             assert_eq!(
                 fs::read(input.join("Contents/MacOS/Daedalus")).unwrap(),
                 original

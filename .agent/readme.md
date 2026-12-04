@@ -76,6 +76,9 @@ When an issue is resolved or a complex integration succeeds:
 
 Use these runbooks to preserve release evidence and security boundaries during incidents and staged rollout:
 - `dapp-browser-cip30-recovery-runbook.md` — dApp launcher controls, catalog governance, teardown, rollback, and submission recovery
+- [Windows local signing](./ops/windows-local-signing.md) — DRT, local PKCS#11 token setup and signing checks
+- [macOS compatibility probes](./ops/macos-local-release.md) — Linux signing probes and operator-run native validation reports
+- [Direct Nix signing](./ops/direct-nix-signing.md) — build/cache acquisition, required revision/tag, metadata and reruns
 
 ---
 

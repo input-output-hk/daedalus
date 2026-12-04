@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-macos-local-release`
 **Created**: 2026-11-06
-**Status**: Specification and plan ready for review; implementation not started
+**Status**: Compatibility probes implemented; production local pipeline incomplete
 **Base**: local `master`, `8d961fa48`
 **Input**: Expose unsigned macOS applications in Hydra, download them with DRT,
 and perform application signing, installer assembly/signing, notarization and
@@ -153,9 +153,11 @@ before stapling; resume using recorded inputs and verify the exact final bytes.
 - **FR-013**: Fetching, scanning and release discovery MUST distinguish intermediate
   payloads from final installers. Existing non-macOS release artifacts and current
   macOS filenames, platform mappings and newsfeed contracts MUST remain compatible.
-- **FR-014**: Rollout MUST retain the existing release path until matching macOS
-  validation passes; selecting the new path MUST NOT silently fall back to a
-  remote signing operation. No implicit production upload is part of migration.
+- **FR-014**: Remote signing is removed at the operator's explicit request.
+  Until local native acceptance passes, report incomplete macOS signing instead
+  of producing a release or falling back to SSH. Source selection and cache
+  acquisition follow feature 006's required revision/tag interface. No implicit
+  production upload is part of migration.
 
 ### Key entities
 

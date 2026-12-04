@@ -13,10 +13,10 @@ use anyhow::{Context, Result};
 use aws_config::BehaviorVersion;
 use aws_credential_types::Credentials;
 use aws_sdk_s3::{
-    Client,
     operation::head_object::HeadObjectOutput,
     primitives::ByteStream,
     types::{MetadataDirective, ObjectCannedAcl},
+    Client,
 };
 use bytes::Bytes;
 use sha2::{Digest, Sha256};
@@ -411,10 +411,10 @@ impl S3Client {
 mod tests {
     use super::*;
     use axum::{
-        Router,
         body::Body,
         extract::State,
         http::{Request, Response, StatusCode},
+        Router,
     };
     use std::{
         collections::HashMap,
@@ -644,18 +644,14 @@ mod tests {
         fixture.upload(b"package").await.unwrap();
         assert_eq!(fixture.methods(), ["HEAD", "PUT", "HEAD"]);
         let store = fixture.state.lock().unwrap();
-        assert!(
-            store
-                .requests
-                .iter()
-                .all(|request| request.1 == "/test-bucket/prefix/arch/package.pkg.tar.zst")
-        );
-        assert!(
-            store
-                .requests
-                .iter()
-                .all(|request| !request.2.contains_key("x-amz-acl"))
-        );
+        assert!(store
+            .requests
+            .iter()
+            .all(|request| request.1 == "/test-bucket/prefix/arch/package.pkg.tar.zst"));
+        assert!(store
+            .requests
+            .iter()
+            .all(|request| !request.2.contains_key("x-amz-acl")));
         let object = store.object.as_ref().unwrap();
         assert_eq!(object.bytes, b"package");
         assert_eq!(
@@ -672,31 +668,25 @@ mod tests {
             .verify_repo_bytes("apt/dists/stable/InRelease", b"metadata")
             .await
             .unwrap();
-        assert!(
-            fixture
-                .client
-                .verify_repo_bytes("apt/dists/stable/InRelease", b"changed!")
-                .await
-                .is_err()
-        );
+        assert!(fixture
+            .client
+            .verify_repo_bytes("apt/dists/stable/InRelease", b"changed!")
+            .await
+            .is_err());
         fixture.state.lock().unwrap().object = None;
-        assert!(
-            fixture
-                .client
-                .verify_repo_bytes("apt/dists/stable/InRelease", b"metadata")
-                .await
-                .is_err()
-        );
+        assert!(fixture
+            .client
+            .verify_repo_bytes("apt/dists/stable/InRelease", b"metadata")
+            .await
+            .is_err());
         assert_eq!(fixture.methods(), ["HEAD", "HEAD", "HEAD"]);
-        assert!(
-            fixture
-                .state
-                .lock()
-                .unwrap()
-                .requests
-                .iter()
-                .all(|request| request.1 == "/test-bucket/prefix/apt/dists/stable/InRelease")
-        );
+        assert!(fixture
+            .state
+            .lock()
+            .unwrap()
+            .requests
+            .iter()
+            .all(|request| request.1 == "/test-bucket/prefix/apt/dists/stable/InRelease"));
     }
 
     #[tokio::test]
@@ -714,28 +704,24 @@ mod tests {
             .unwrap();
         assert_eq!(fixture.methods(), ["DELETE", "DELETE"]);
         assert!(fixture.state.lock().unwrap().object.is_none());
-        assert!(
-            fixture
-                .state
-                .lock()
-                .unwrap()
-                .requests
-                .iter()
-                .all(|request| request.1 == "/test-bucket/prefix/yum/packages/old.rpm")
-        );
+        assert!(fixture
+            .state
+            .lock()
+            .unwrap()
+            .requests
+            .iter()
+            .all(|request| request.1 == "/test-bucket/prefix/yum/packages/old.rpm"));
     }
 
     #[tokio::test]
     async fn garbage_collection_propagates_permission_errors() {
         let fixture = Fixture::new(Some(Object::new(b"old package", true))).await;
         fixture.state.lock().unwrap().delete_forbidden = true;
-        assert!(
-            fixture
-                .client
-                .delete_repo_object("arch/old.pkg.tar.zst")
-                .await
-                .is_err()
-        );
+        assert!(fixture
+            .client
+            .delete_repo_object("arch/old.pkg.tar.zst")
+            .await
+            .is_err());
         assert!(fixture.state.lock().unwrap().object.is_some());
     }
 
