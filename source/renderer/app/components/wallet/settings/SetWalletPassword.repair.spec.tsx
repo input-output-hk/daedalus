@@ -100,13 +100,27 @@ const openRepair = () =>
     })
   );
 const chooseFlex = () => {
-  fireEvent.click(screen.getByLabelText(/Hardware wallet model/));
+  fireEvent.click(screen.getByPlaceholderText('Select your device'));
   fireEvent.click(screen.getByText('Ledger Flex'));
 };
 
 afterEach(cleanup);
 
 describe('SetWalletPassword hardware repair', () => {
+  it('keeps the model list closed after an option click completes', () => {
+    fixture();
+    openRepair();
+    const input = screen.getByPlaceholderText('Select your device');
+    fireEvent.click(input);
+    const option = screen.getByText('Ledger Flex');
+    const select = option.closest('.isOpen');
+    expect(select).not.toBeNull();
+    // Dispatch outside act so native label activation runs after React's click update.
+    option.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(input).toHaveValue('Ledger Flex');
+    expect(select).not.toHaveClass('isOpen');
+  });
+
   it('requires a choice and runs the real repair operation for the selected wallet', async () => {
     const { api, wallets } = fixture();
     openRepair();
@@ -114,12 +128,12 @@ describe('SetWalletPassword hardware repair', () => {
       name: 'Repair hardware wallet',
     });
     expect(repair).toBeDisabled();
-    expect(screen.getByLabelText(/Hardware wallet model/)).toHaveValue('');
+    expect(screen.getByPlaceholderText('Select your device')).toHaveValue('');
     chooseFlex();
     fireEvent.click(repair);
     await waitFor(() =>
       expect(
-        screen.queryByLabelText(/Hardware wallet model/)
+        screen.queryByPlaceholderText('Select your device')
       ).not.toBeInTheDocument()
     );
     expect(api.localStorage.setHardwareWalletLocalData).toHaveBeenCalledWith(
@@ -187,7 +201,7 @@ describe('SetWalletPassword hardware repair', () => {
     openRepair();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(
-      screen.queryByLabelText(/Hardware wallet model/)
+      screen.queryByPlaceholderText('Select your device')
     ).not.toBeInTheDocument();
     expect(api.ada.getWalletAccountPublicKey).not.toHaveBeenCalled();
     expect(api.localStorage.setHardwareWalletLocalData).not.toHaveBeenCalled();
@@ -247,7 +261,7 @@ describe('SetWalletPassword hardware repair', () => {
       expect(api.ada.getWalletAccountPublicKey).toHaveBeenCalledTimes(1)
     );
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(screen.getByLabelText(/Hardware wallet model/)).toBeDisabled();
+    expect(screen.getByPlaceholderText('Select your device')).toBeDisabled();
     fireEvent.click(
       screen.getByRole('button', { name: 'Repair hardware wallet' })
     );
@@ -288,7 +302,7 @@ describe('SetWalletPassword hardware repair', () => {
       })
     );
     expect(
-      screen.queryByLabelText(/Hardware wallet model/)
+      screen.queryByPlaceholderText('Select your device')
     ).not.toBeInTheDocument();
     await act(async () => {
       resolveKey(encodedKey);

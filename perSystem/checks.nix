@@ -516,8 +516,8 @@
       # is already covered.
       lib.optionalAttrs (system != "x86_64-darwin") {
         jest = (mkJsCheck "daedalus-jest" "yarn test:jest --maxWorkers=4").overrideAttrs {
-          # Hardware submission tests exercise the real HTTP serializer against
-          # an isolated loopback server, which Darwin's sandbox otherwise blocks.
+          # Hardware submission and dApp egress policy tests bind isolated
+          # loopback servers, which Darwin's sandbox otherwise blocks.
           __darwinAllowLocalNetworking = true;
         };
         pilot-launch-network = mkJsCheck "pilot-launch-network" ''

@@ -68,14 +68,23 @@ assembly, native approval error mapping and backend submission. Log counts,
 types, lengths, body-hash equality and errors rather than full transaction,
 public-key, chain-code or signature payloads. Preserve all signing checks.
 
-For native Trezor signing, resolve the stored path or a unique live device of
-the same vendor and identity, query its features and refresh its model. Recheck the live connection and pairing
-before updating transport metadata. Test missing/stale paths, ambiguity, probe
+For native Trezor signing, prefer the saved identity, then the stored path or a
+unique live device of the same vendor. Query its features and refresh its model.
+Recheck the live connection and pairing before updating transport metadata.
+Test missing/stale paths, ambiguity, probe
 failure, and disconnection/replacement races without exporting account keys.
 Trezor getFeatures emits routine device-changed events that replace both map
 payloads and reloaded pairing objects. Compare stable device/account fields;
 track connection generations for real disconnects or identity changes instead
 of comparing JavaScript object references.
+
+Treat the remembered Trezor ID as a preference during discovery, while retaining
+strict device-ID and generation checks across each asynchronous probe. Account
+ownership remains enforced by the main-process witness checks. Let a successful
+account-key export replace the saved ID, so Add wallet can also correct stale
+identity metadata. Guard incomplete records in connection events and wallet
+lookups. Pass the repair model text through Select's label prop to avoid label
+click forwarding reopening the options after a choice.
 
 Use the project's Nix development environment, sharing existing dependency
 outputs without executing parallel shell hooks that rebuild native modules.

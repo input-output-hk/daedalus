@@ -93,24 +93,20 @@ export default class RepairHardwareWalletDialog extends Component<Props> {
       >
         <div className={styles.component} aria-busy={isSubmitting}>
           <p>{intl.formatMessage(messages.description)}</p>
-          {/* Select renders the associated input inside this label. */}
-          {/* eslint-disable-next-line jsx-a11y/label-has-associated-control */}
-          <label>
-            {intl.formatMessage(messages.device)}
-            <Select
-              id="hardware-wallet-repair-model"
-              placeholder={intl.formatMessage(messages.chooseDevice)}
-              allowBlank
-              hasSearch={false}
-              value={deviceModel}
-              disabled={isSubmitting}
-              options={repairDeviceOptions.map(({ value, label }) => ({
-                value,
-                label,
-              }))}
-              onChange={onDeviceChange}
-            />
-          </label>
+          <Select
+            id="hardware-wallet-repair-model"
+            label={intl.formatMessage(messages.device)}
+            placeholder={intl.formatMessage(messages.chooseDevice)}
+            allowBlank
+            hasSearch={false}
+            value={deviceModel}
+            disabled={isSubmitting}
+            options={repairDeviceOptions.map(({ value, label }) => ({
+              value,
+              label,
+            }))}
+            onChange={onDeviceChange}
+          />
           {hasError && (
             <p className={styles.error} role="alert">
               {intl.formatMessage(messages.error)}

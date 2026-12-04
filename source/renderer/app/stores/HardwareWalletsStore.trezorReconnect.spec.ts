@@ -25,7 +25,12 @@ const setup = (savedPath: string | null = null) => {
       id: 'wallet',
       disconnected: true,
       extendedPublicKey: key,
-      device: { deviceType: 'trezor', deviceModel: 'T', path: savedPath },
+      device: {
+        deviceType: 'trezor',
+        deviceModel: 'T',
+        deviceId: null as string | null,
+        path: savedPath,
+      },
     },
   };
   const persist = jest.fn(async (walletId, data) => {
@@ -125,6 +130,127 @@ describe('HardwareWalletsStore native Trezor signing', () => {
   afterEach(() => {
     global.cip30Enabled = originalCip30Enabled;
     jest.restoreAllMocks();
+  });
+
+  it.each([null, 'old-path', 'live-path'])(
+    'accepts a replacement Trezor with a new ID and saved path %s',
+    async (savedPath) => {
+      const { store, key, sign, send } = setup(savedPath);
+      store.hardwareWalletsConnectionData.wallet.device.deviceId =
+        'old-device-id';
+      expect(store.isHardwareWalletConnected('wallet')).toBe(true);
+      await send();
+      expect(sign).toHaveBeenCalledTimes(1);
+      expect(store.hardwareWalletsConnectionData.wallet).toMatchObject({
+        extendedPublicKey: key,
+        device: { deviceId: 'trezor-id', path: 'live-path' },
+      });
+    }
+  );
+
+  it('prefers the saved ID over a stale path when several Trezors are connected', async () => {
+    const { store, features, probe, send } = setup('other-path');
+    store.hardwareWalletsConnectionData.wallet.device.deviceId = 'trezor-id';
+    store.connectedHardwareWalletsDevices.set('other-path', {
+      ...features,
+      path: 'other-path',
+      deviceId: 'other-id',
+      disconnected: false,
+      eventType: 'device-connect',
+    });
+    expect(
+      store.getConnectedHardwareWalletDevice(
+        store.hardwareWalletsConnectionData.wallet.device
+      )?.path
+    ).toBe('live-path');
+    await send();
+    expect(probe).toHaveBeenCalledWith({
+      devicePath: 'live-path',
+      isTrezor: true,
+    });
+  });
+
+  it('rejects several replacement Trezors when neither identity nor path selects one', async () => {
+    const { store, features, probe, sign, persist, send } = setup('old-path');
+    store.hardwareWalletsConnectionData.wallet.device.deviceId = 'old-id';
+    store.connectedHardwareWalletsDevices.set('other-path', {
+      ...features,
+      path: 'other-path',
+      deviceId: 'other-id',
+      disconnected: false,
+      eventType: 'device-connect',
+    });
+    expect(store.isHardwareWalletConnected('wallet')).toBe(false);
+    await expect(send()).rejects.toThrow('Hardware wallet is not connected');
+    expect(probe).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('can retry with the correct Trezor after a wrong device signature is rejected', async () => {
+    const { store, key, features, probe, sign, send } = setup();
+    sign.mockRejectedValueOnce(new Error('Invalid hardware signature'));
+    await expect(send()).rejects.toThrow('Invalid hardware signature');
+    expect(store.hardwareWalletsConnectionData.wallet.device.deviceId).toBe(
+      'trezor-id'
+    );
+    await store._changeHardwareWalletConnectionStatus({
+      ...features,
+      disconnected: true,
+      eventType: 'device-disconnect',
+    } as any);
+    const correctDevice = {
+      ...features,
+      deviceId: 'right-id',
+      path: 'right-path',
+    };
+    await store._changeHardwareWalletConnectionStatus({
+      ...correctDevice,
+      disconnected: false,
+      eventType: 'device-connect',
+    } as any);
+    probe.mockResolvedValue(correctDevice);
+    expect(store.isHardwareWalletConnected('wallet')).toBe(true);
+    await send();
+    expect(sign).toHaveBeenCalledTimes(2);
+    expect(store.hardwareWalletsConnectionData.wallet).toMatchObject({
+      extendedPublicKey: key,
+      device: { deviceId: 'right-id', path: 'right-path' },
+    });
+  });
+
+  it('ignores malformed pairings during Trezor events and wallet lookups', async () => {
+    const { store, features, send, sign } = setup();
+    store.hardwareWalletsLocalDataRequest.result = {
+      nullRecord: null,
+      incomplete: { id: 'incomplete' },
+      wallet: store.hardwareWalletsConnectionData.wallet,
+    } as any;
+    await expect(
+      store._changeHardwareWalletConnectionStatus({
+        ...features,
+        disconnected: false,
+        eventType: 'device-connect',
+      } as any)
+    ).resolves.toBeUndefined();
+    // Events reload serialized metadata; retain the malformed records for the lookups.
+    store.hardwareWalletsLocalDataRequest.result = {
+      nullRecord: null,
+      incomplete: { id: 'incomplete' },
+      wallet: store.hardwareWalletsConnectionData.wallet,
+    } as any;
+    expect(store.getDappTransactionCapability('wallet').vendor).toBe('trezor');
+    expect(store.checkIsTrezorByWalletId('wallet')).toBe(true);
+    expect(store.checkIsTrezorByWalletId('incomplete')).toBe(false);
+    expect(() => store.getDappTransactionCapability('incomplete')).toThrow(
+      'Hardware wallet is not paired'
+    );
+    expect(store.getDappConnectorCapability('incomplete')).toBeUndefined();
+    expect(store._getHardwareWalletDeviceInfoByWalletId('wallet')?.id).toBe(
+      'wallet'
+    );
+    await send();
+    expect(sign).toHaveBeenCalledTimes(1);
   });
 
   it.each([null, 'old-path', 'live-path'])(

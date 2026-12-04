@@ -6,11 +6,12 @@ Use a disposable known hardware wallet with a missing Daedalus pairing record.
 Do not delete a real user's config to set up a test. The UI deliberately relies
 on the user's device selection; it cannot identify a vendor from a public key.
 
-1. Launch this worktree in the project's Nix development environment.
+1. Launch Daedalus in the project's Nix development environment.
 2. Select the affected Shelley wallet. The spending-password warning should
    include "Was this a hardware wallet? Repair it" below "Set a password".
 3. Open repair. Verify the selected wallet's name, explanation and empty model
-   selector. Submission should be disabled until choosing a model.
+   selector. Submission should be disabled until choosing a model. Choosing a
+   model should close the option list and retain the choice.
 4. Cancel. Verify nothing was written and the password action still works.
 5. Open repair, choose the original model and submit. Verify the warning
    disappears. Only that wallet's network-scoped HARDWARE-WALLETS record should
@@ -31,6 +32,13 @@ on the user's device selection; it cannot identify a vendor from a public key.
    device: sidebar availability should change immediately and sending should
    require reconnection. Restart with the device unplugged to check that saved
    metadata cannot make it appear connected.
+10. Connect a replacement Trezor holding the same account, with the original
+    device unplugged. Verify sidebar availability and a preview-network send.
+    Re-pair through Add wallet and verify the saved ID follows the replacement.
+11. For a disposable repaired pairing, try signing with a Trezor holding a
+    different account. Verify that signature validation rejects it, then
+    disconnect it and retry with the correct device. The saved ID must not
+    prevent the correct device from being used.
 
 Automated checks cover backend-read/key-validation failures, existing pairings,
 wallet changes during reads, duplicate submissions, cancellation before repair,
@@ -44,9 +52,7 @@ and renderer logs contain device requests, responses, witness validation,
 signing IPC, native execution errors and backend submission checkpoints. Capture these after
 one failed attempt; no raw signed transaction or witness payload is printed.
 
-The worktree currently links to master's installed node_modules. Nix dev-shell
-hooks rebuild native modules, so do not run concurrent hooks against that shared
-directory. No package or lockfile changes are needed for this feature.
+Run the following checks in the project's Nix development environment.
 
 ```bash
 yarn test:jest --runInBand --coverage=false \

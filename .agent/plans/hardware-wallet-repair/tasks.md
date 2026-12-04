@@ -111,6 +111,13 @@ witness formats without raw keys, chain codes, signatures or transaction CBOR.
 
 ## Review tasks
 
+- [x] R008 Allow replacement Trezors, prefer remembered identity among multiple devices, and cover recovery after a rejected wrong-device signature in HardwareWalletsStore.trezorReconnect.spec.ts.
+- [x] R009 Refresh the saved device ID after account-key export and cover re-pairing in HardwareWalletsStore.pairing.spec.ts.
+- [x] R010 Guard malformed pairing records during connection events and wallet lookups, with regression coverage.
+- [x] R011 Fix Select label forwarding and cover option closing after a real DOM click.
+- [x] R012 Remove environment-specific guide text, clarify the Darwin networking comment, and update the PR description.
+- [x] R013 Run focused hardware regressions, TypeScript, lint and formatting.
+
 - [x] R001 Guard malformed metadata and connectivity; allow repair of records without a usable device.
 - [x] R002 Refresh Trezor model from the live device while preserving identity/account checks and ambiguity rejection.
 - [x] R003 Treat a persisted repair as success independently of later refreshes.
@@ -127,3 +134,17 @@ witness formats without raw keys, chain codes, signatures or transaction CBOR.
 - TypeScript, changed-file ESLint, stylelint, stable translation regeneration
   and treefmt pass. ESLint reports existing warnings.
 - Physical-device verification remains in the quickstart checklist.
+
+### Follow-up review validation (2026-12-04)
+
+- 197 tests passed across 13 suites: 151 hardware service, storage, API, repair,
+  pairing, reconnect, payment, submission and sidebar tests, plus 46 send,
+  staking and voting container tests.
+- TypeScript, changed-file treefmt and whitespace checks pass. Changed-file
+  ESLint reports zero errors and existing warnings.
+- New regressions cover replacement Trezor IDs across missing/current/stale
+  paths, saved-ID preference among multiple devices, ambiguous replacements,
+  retry after a wrong-device signature, account-key-export ID refresh,
+  malformed records in device events/lookups and Select option closing after
+  native DOM label activation.
+- Physical replacement-device and wrong-device retry checks remain manual.
