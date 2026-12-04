@@ -14,18 +14,18 @@
 //! All URLs printed at startup can be pasted directly into
 //! launcher-config.yaml for local testing.
 
-use crate::hash::{hash_file, Hashes};
+use crate::hash::{Hashes, hash_file};
 use crate::installers::{InstallerDir, Platform};
 use crate::linux_repo_cmd::write_linux_repos_to_dir;
 use crate::version_json::VersionJson;
 use anyhow::{Context, Result};
 use axum::{
+    Router,
     body::Body,
     extract::{Path as AxumPath, State},
-    http::{header, StatusCode},
+    http::{StatusCode, header},
     response::IntoResponse,
     routing::get,
-    Router,
 };
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, net::SocketAddr, path::PathBuf, sync::Arc};

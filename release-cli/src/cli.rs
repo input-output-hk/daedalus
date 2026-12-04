@@ -95,10 +95,12 @@ pub enum Commands {
 
     /// Obtain installers through Nix and sign a release from a Git revision/tag.
     /// Windows signing uses a local PKCS#11 token. No SSH signing is supported.
-    /// Full local macOS signing is pending; use the Darwin skip flags for now.
+    /// macOS signs app/package code locally, notarizes with Apple and staples the ticket.
     ///
     /// Runtime credentials are read from environment variables:
     ///   WIN_PKCS11_MODULE/KEY/ENGINE, WIN_SIGN_CERT/PIN_FILE — Windows token
+    ///   APPLE_TEAM_ID, APPLE_CODESIGN_P12/APPLE_CODESIGN, APPLE_SIGN_P12/APPLE_SIGN
+    ///   APPLE_NOTARY_KEY_FILE — App Store Connect JSON API key
     ///
     /// GPG signing is triggered by --gpg-user or the GPG_USER env var.
     Sign {

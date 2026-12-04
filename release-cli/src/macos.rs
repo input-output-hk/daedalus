@@ -3,10 +3,10 @@
 //! These commands intentionally do not enroll output in `drt release`. Native
 //! macOS verification of the exact output is still a separate acceptance gate.
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 use apple_codesign::{
-    cryptography::parse_pfx_data, verify_macho_data, AppleCertificate, CertificateProfile,
-    CodeSignatureFlags, MachFile, SettingsScope, SigningSettings, UnifiedSigner,
+    AppleCertificate, CertificateProfile, CodeSignatureFlags, MachFile, SettingsScope,
+    SigningSettings, UnifiedSigner, cryptography::parse_pfx_data, verify_macho_data,
 };
 use apple_xar::reader::XarReader;
 use clap::Subcommand;
@@ -17,11 +17,34 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
 use zeroize::Zeroizing;
 
+mod cpio;
+mod identity;
 mod native;
+mod notary;
+mod package;
+mod release;
 mod xar;
+
+pub(crate) use release::sign as sign_release;
+
+pub(crate) fn package_is_release_ready(path: &Path) -> Result<bool> {
+    Ok(package_is_signed(path)? && notary::has_ticket(path)?)
+}
 
 #[derive(Subcommand)]
 pub enum MacosCommand {
+    /// Encode an existing App Store Connect .p8 key into a private notary JSON file.
+    EncodeNotaryKey {
+        #[arg(long)]
+        issuer_id: String,
+        #[arg(long)]
+        key_id: String,
+        #[arg(long)]
+        private_key_file: PathBuf,
+        /// New file, created with mode 0600; parent must already exist.
+        #[arg(long)]
+        output: PathBuf,
+    },
     /// Run Apple's verification tools locally on macOS and retain a JSON report.
     ValidatePackage {
         #[arg(long)]
@@ -77,6 +100,12 @@ pub enum MacosCommand {
 
 pub fn run(command: MacosCommand) -> Result<()> {
     match command {
+        MacosCommand::EncodeNotaryKey {
+            issuer_id,
+            key_id,
+            private_key_file,
+            output,
+        } => notary::encode_key(&issuer_id, &key_id, &private_key_file, &output),
         MacosCommand::ValidatePackage {
             input,
             sha256,
@@ -677,9 +706,9 @@ mod tests {
     use super::*;
     use apple_codesign::macho_builder::MachOBuilder;
     use apple_xar::table_of_contents::ChecksumType;
-    use flate2::{write::ZlibEncoder, Compression};
+    use flate2::{Compression, write::ZlibEncoder};
     use sha1::{Digest, Sha1};
-    use std::os::unix::fs::{symlink, PermissionsExt};
+    use std::os::unix::fs::{PermissionsExt, symlink};
 
     fn pkg(path: &Path, name: &str, content: &[u8]) {
         pkg_with_checksum(path, name, content, ChecksumType::Sha1);
@@ -883,12 +912,11 @@ mod tests {
             ring::signature::UnparsedPublicKey::new(algorithm, certificate.public_key_data())
                 .verify(raw_toc, &signature)
                 .unwrap();
-            assert!(ring::signature::UnparsedPublicKey::new(
-                algorithm,
-                certificate.public_key_data()
-            )
-            .verify(&reader.checksum().unwrap().1, &signature)
-            .is_err());
+            assert!(
+                ring::signature::UnparsedPublicKey::new(algorithm, certificate.public_key_data())
+                    .verify(&reader.checksum().unwrap().1, &signature)
+                    .is_err()
+            );
         }
     }
 
@@ -941,7 +969,7 @@ mod tests {
         }
     }
 
-    fn bundle(root: &Path, name: &str, arm: bool) -> PathBuf {
+    pub(super) fn bundle(root: &Path, name: &str, arm: bool) -> PathBuf {
         let app = root.join(format!("{name}.app"));
         fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
         fs::write(app.join("Contents/Info.plist"), format!(
@@ -997,15 +1025,19 @@ mod tests {
             assert_eq!(binaries.len(), 3);
             assert!(binaries.iter().any(|p| p.ends_with("addon.node")));
             assert!(binaries.iter().any(|p| p.contains("Helper.app")));
-            assert!(output
-                .join("Contents/_CodeSignature/CodeResources")
-                .is_file());
-            assert!(fs::symlink_metadata(
-                output.join("Contents/Resources/app/node_modules/addon/current.node")
-            )
-            .unwrap()
-            .file_type()
-            .is_symlink());
+            assert!(
+                output
+                    .join("Contents/_CodeSignature/CodeResources")
+                    .is_file()
+            );
+            assert!(
+                fs::symlink_metadata(
+                    output.join("Contents/Resources/app/node_modules/addon/current.node")
+                )
+                .unwrap()
+                .file_type()
+                .is_symlink()
+            );
             assert_eq!(
                 fs::read(input.join("Contents/MacOS/Daedalus")).unwrap(),
                 original

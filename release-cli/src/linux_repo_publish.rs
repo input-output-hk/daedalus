@@ -1,6 +1,6 @@
 //! One locked deployment transaction: import, select, prepare, publish, then GC.
 
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -323,22 +323,20 @@ mod tests {
                 fail_verify,
                 ..FakeStore::default()
             };
-            assert!(publish_generation(
-                &mut inventory,
-                &selection,
-                generation.path(),
-                &store,
-                1000
-            )
-            .await
-            .is_err());
+            assert!(
+                publish_generation(&mut inventory, &selection, generation.path(), &store, 1000)
+                    .await
+                    .is_err()
+            );
             assert!(inventory.packages().iter().all(|p| p.retired_at.is_none()));
             assert!(inventory.package_path("mainnet-1.deb").is_file());
-            assert!(!store
-                .events
-                .borrow()
-                .iter()
-                .any(|event| event.starts_with("delete ")));
+            assert!(
+                !store
+                    .events
+                    .borrow()
+                    .iter()
+                    .any(|event| event.starts_with("delete "))
+            );
             drop(inventory);
             let inventory = Inventory::open(state.path(), target(), false, false).unwrap();
             assert_eq!(
@@ -408,11 +406,13 @@ mod tests {
             .await
             .unwrap();
         let retired_at = inventory.packages()[0].retired_at.unwrap();
-        assert!(inventory
-            .select(&[Format::Deb], retired_at + 86399, 86400)
-            .unwrap()
-            .delete
-            .is_empty());
+        assert!(
+            inventory
+                .select(&[Format::Deb], retired_at + 86399, 86400)
+                .unwrap()
+                .delete
+                .is_empty()
+        );
         let selection = inventory
             .select(&[Format::Deb], retired_at + 86400, 86400)
             .unwrap();
@@ -615,18 +615,22 @@ mod tests {
                     1
                 );
                 let pinned = crate::repo_signing::Verifier::new(&public_key, true).unwrap();
-                assert!(pinned
-                    .verify(&root.join(signature), &root.join(data))
-                    .is_err());
+                assert!(
+                    pinned
+                        .verify(&root.join(signature), &root.join(data))
+                        .is_err()
+                );
                 for key in [None, Some(KEY)] {
                     let production = tempfile::tempdir().unwrap();
-                    assert!(linux_repo_cmd::prepare_publication(
-                        &packages,
-                        key,
-                        production.path(),
-                        1000
-                    )
-                    .is_err());
+                    assert!(
+                        linux_repo_cmd::prepare_publication(
+                            &packages,
+                            key,
+                            production.path(),
+                            1000
+                        )
+                        .is_err()
+                    );
                 }
                 publish_generation(&mut inventory, &selection, generation.path(), &store, 1000)
                     .await
@@ -647,12 +651,16 @@ mod tests {
             assert!(content.contains("daedalus-mainnet-1.2-1"));
             assert!(content.contains("daedalus-pilot-2.0-1"));
             assert!(!content.contains("daedalus-mainnet-1.0-1"));
-            assert!(!objects
-                .keys()
-                .any(|key| key.contains("daedalus-mainnet-1.0-1")));
-            assert!(objects
-                .keys()
-                .any(|key| key.contains("daedalus-pilot-2.0-1")));
+            assert!(
+                !objects
+                    .keys()
+                    .any(|key| key.contains("daedalus-mainnet-1.0-1"))
+            );
+            assert!(
+                objects
+                    .keys()
+                    .any(|key| key.contains("daedalus-pilot-2.0-1"))
+            );
             drop(objects);
             let packages: Vec<_> = inventory
                 .packages()
@@ -664,17 +672,21 @@ mod tests {
                 })
                 .collect();
             let generation = tempfile::tempdir().unwrap();
-            assert!(linux_repo_cmd::prepare_publication(
-                &packages,
-                Some("nonexistent-retention-key@example.invalid"),
-                generation.path(),
-                1000
-            )
-            .is_err());
-            assert!(inventory
-                .packages()
-                .iter()
-                .all(|package| package.retired_at.is_none()));
+            assert!(
+                linux_repo_cmd::prepare_publication(
+                    &packages,
+                    Some("nonexistent-retention-key@example.invalid"),
+                    generation.path(),
+                    1000
+                )
+                .is_err()
+            );
+            assert!(
+                inventory
+                    .packages()
+                    .iter()
+                    .all(|package| package.retired_at.is_none())
+            );
         }
     }
 }

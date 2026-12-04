@@ -1,7 +1,7 @@
 //! Deployment-host inventory and retention. Runtime environments inside a pilot
 //! package do not participate in selection: native package identity is the unit.
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -10,7 +10,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::linux_repo_cmd::{sha256_file, Format, LinuxPackage};
+use crate::linux_repo_cmd::{Format, LinuxPackage, sha256_file};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Target {
@@ -823,11 +823,13 @@ pub(crate) mod tests {
             "1.0",
             "other.deb",
         );
-        assert!(inventory
-            .import(&[alias])
-            .unwrap_err()
-            .to_string()
-            .contains("conflicting immutable"));
+        assert!(
+            inventory
+                .import(&[alias])
+                .unwrap_err()
+                .to_string()
+                .contains("conflicting immutable")
+        );
         fixture(
             incoming.path(),
             Format::Deb,
@@ -1002,16 +1004,20 @@ pub(crate) mod tests {
         let selection = inventory.select(&[Format::Deb], 1000, 100).unwrap();
         assert!(selection.delete.is_empty());
         inventory.commit_retirement(&selection, 1000).unwrap();
-        assert!(inventory
-            .select(&[Format::Deb], 999, 0)
-            .unwrap()
-            .delete
-            .is_empty());
-        assert!(inventory
-            .select(&[Format::Deb], 1099, 100)
-            .unwrap()
-            .delete
-            .is_empty());
+        assert!(
+            inventory
+                .select(&[Format::Deb], 999, 0)
+                .unwrap()
+                .delete
+                .is_empty()
+        );
+        assert!(
+            inventory
+                .select(&[Format::Deb], 1099, 100)
+                .unwrap()
+                .delete
+                .is_empty()
+        );
         assert_eq!(
             inventory.select(&[Format::Deb], 1100, 100).unwrap().delete,
             ["mainnet-1.0.deb"]

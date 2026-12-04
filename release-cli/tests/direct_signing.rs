@@ -47,6 +47,7 @@ case "$1" in
       *rpm-installer-preprod) kind=rpm;;
       *arch-installer-preprod) kind=arch;;
       *installer-x86_64-windows-preprod) kind=windows;;
+      *packages.aarch64-darwin.installer-preprod) kind=macos;;
       *) kind=bin;;
     esac
     cat "$FIXTURE_ROOT/$kind.json";;
@@ -91,6 +92,7 @@ printf 'gpg sign\n' >> "$TEST_LOG"
             ("rpm", "x86_64-linux", "rpm"),
             ("arch", "x86_64-linux", "pkg.tar.zst"),
             ("windows", "x86_64-windows", "exe"),
+            ("macos", "aarch64-darwin", "pkg"),
         ] {
             let output = fixture.path(&format!("out-{kind}"));
             fs::create_dir_all(output.join("nix-support")).unwrap();
@@ -252,11 +254,12 @@ fn all_linux_formats_are_obtained_from_nix_and_gpg_signed_once() {
     success(f.command().arg("--skip-windows").output().unwrap());
     assert_eq!(f.log().lines().filter(|l| *l == "gpg sign").count(), 4);
     for extension in ["bin", "deb", "rpm", "pkg.tar.zst"] {
-        assert!(f
-            .path(&format!(
+        assert!(
+            f.path(&format!(
                 "release/daedalus-11.6.4-1-preprod-abcdef123-x86_64-linux.{extension}.asc"
             ))
-            .exists());
+            .exists()
+        );
     }
     assert!(!f.log().contains("nix run"));
 }
@@ -344,10 +347,15 @@ fn macos_has_no_remote_fallback_and_preserves_an_unsigned_package() {
             "--skip-gpg",
         ])
         .env("OSX_SIGN_HOST", "must-not-be-used")
+        .env_remove("APPLE_TEAM_ID")
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("remote signing has been removed"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("APPLE_TEAM_ID"));
+    assert!(
+        f.log()
+            .contains("packages.aarch64-darwin.installer-preprod")
+    );
     assert!(!String::from_utf8_lossy(&output.stderr).contains("UNEXPECTED SSH"));
     assert_eq!(fs::read(package).unwrap(), b"unsigned package");
 }

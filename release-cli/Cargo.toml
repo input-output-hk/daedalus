@@ -61,8 +61,9 @@ zeroize = "1"
 rsa = "=0.9.10"
 cpio-archive = "=0.10.0"
 quick-xml = "=0.42.0"
+x509-certificate = "=0.24.0"
+app-store-connect = "=0.7.0"
 
 [dev-dependencies]
 chrono = "0.4"
-x509-certificate = "=0.24.0"
 ring = "=0.17.14"

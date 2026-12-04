@@ -4,7 +4,7 @@ use crate::{
     installers::{InstallerDir, Meta, Platform},
     macos, provenance, sign, windows,
 };
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use std::{
     fs::{self, File, OpenOptions},
     io::Write,
@@ -45,6 +45,7 @@ struct Source {
     rev: String,
     nar_hash: String,
     version: String,
+    path: PathBuf,
 }
 
 fn resolve(reference: &str) -> Result<Source> {
@@ -95,6 +96,7 @@ fn resolve(reference: &str) -> Result<Source> {
         rev: rev.into(),
         nar_hash: nar_hash.into(),
         version: version.into(),
+        path: source_path.into(),
     })
 }
 
@@ -127,7 +129,7 @@ fn artifacts(directory: &Path, platform: Platform) -> Result<Vec<PathBuf>> {
 fn is_signed(path: &Path, platform: Platform) -> Result<bool> {
     match platform {
         Platform::Windows => windows::file_is_signed(path),
-        Platform::MacOsArm | Platform::MacOsX86 => match macos::package_is_signed(path) {
+        Platform::MacOsArm | Platform::MacOsX86 => match macos::package_is_release_ready(path) {
             Ok(signed) => Ok(signed),
             Err(error) => {
                 eprintln!("Existing macOS package signature is invalid: {error:#}");
@@ -409,9 +411,30 @@ pub fn run(options: Options) -> Result<()> {
                     staging.path(),
                     options.verbose,
                 )?,
-                _ => bail!(
-                    "local macOS app/package signing and notarization are not yet complete; use --skip-darwin and --skip-darwin-legacy while validating Windows/Linux; remote signing has been removed"
-                ),
+                _ => {
+                    ensure!(
+                        env != "pilot",
+                        "Pilot signing remains gated on its shared-code seal proof"
+                    );
+                    let unsigned = build_unsigned(
+                        &attribute(&source, system, package, &env),
+                        staging.path(),
+                        platform,
+                        &source,
+                        &env,
+                    )?;
+                    let output_dir = staging.path().join("signed");
+                    fs::create_dir(&output_dir)?;
+                    let output =
+                        output_dir.join(unsigned.file_name().context("missing package filename")?);
+                    macos::sign_release(
+                        &unsigned,
+                        &output,
+                        &directory.join(".drt-macos").join(system),
+                        &source.path.join("installers/entitlements.xml"),
+                    )?;
+                    output
+                }
             }
         } else {
             build_unsigned(

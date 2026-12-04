@@ -1,14 +1,14 @@
 //! Prepare a complete Arch generation before changing the published repository.
 //! `repo-add` owns the database format, including package signatures and file lists.
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use tempfile::TempDir;
 
 use crate::sign;
 
-use crate::repo_signing::{Signing, Verifier, PRIMARY};
+use crate::repo_signing::{PRIMARY, Signing, Verifier};
 pub const NO_CACHE: &str = "no-store, no-cache, max-age=0, must-revalidate";
 
 pub struct PreparedRepo {
@@ -317,9 +317,11 @@ mod tests {
             std::fs::read(&expected_sig).unwrap(),
             std::fs::read(repo.path(&sig_name)).unwrap()
         );
-        assert!(!std::fs::read(repo.path(&sig_name))
-            .unwrap()
-            .starts_with(b"-----BEGIN"));
+        assert!(
+            !std::fs::read(repo.path(&sig_name))
+                .unwrap()
+                .starts_with(b"-----BEGIN")
+        );
         let verifier = Verifier::new(&repo.path("daedalus-release.gpg"), false).unwrap();
         for kind in ["db", "files"] {
             for suffix in ["", ".tar.gz"] {
@@ -330,9 +332,11 @@ mod tests {
             }
         }
         let pinned = Verifier::new(&repo.path("daedalus-release.gpg"), true).unwrap();
-        assert!(pinned
-            .verify(&repo.path(&sig_name), &repo.path(FILENAME))
-            .is_err());
+        assert!(
+            pinned
+                .verify(&repo.path(&sig_name), &repo.path(FILENAME))
+                .is_err()
+        );
 
         // Adjacent binary signatures survive byte-for-byte without re-signing.
         std::fs::copy(&expected_sig, dir.path().join(&sig_name)).unwrap();
@@ -361,9 +365,11 @@ mod tests {
             .verify(&repo.path(&sig_name), &repo.path(FILENAME))
             .unwrap();
         std::fs::write(repo.path("daedalus.db"), b"changed database").unwrap();
-        assert!(verifier
-            .verify(&repo.path("daedalus.db.sig"), &repo.path("daedalus.db"))
-            .is_err());
+        assert!(
+            verifier
+                .verify(&repo.path("daedalus.db.sig"), &repo.path("daedalus.db"))
+                .is_err()
+        );
     }
 
     fn check_pacman(directory: &Path, repository: &Path, public_key: &Path) {
@@ -418,8 +424,10 @@ mod tests {
                 .arg(&config)
                 .args(&args));
             if args[0] == "-Fl" {
-                assert!(String::from_utf8_lossy(&output.stdout)
-                    .contains("usr/share/daedalus-fixture.txt"));
+                assert!(
+                    String::from_utf8_lossy(&output.stdout)
+                        .contains("usr/share/daedalus-fixture.txt")
+                );
             }
         }
         assert!(root.join("usr/share/daedalus-fixture.txt").exists());

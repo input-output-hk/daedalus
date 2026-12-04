@@ -28,6 +28,25 @@
 
     craneLib = (inputs.crane.mkLib pkgs).overrideToolchain toolchain;
 
+    # 0.2 writes an empty link string past the allocation for regular files,
+    # skips hidden payload files, and truncates link targets at whitespace.
+    # Keep native BOM layout and the compiler's memory safety checks intact.
+    bomutils = pkgs.bomutils.overrideAttrs (old: {
+      postPatch =
+        (old.postPatch or "")
+        + ''
+          substituteInPlace src/mkbom.cpp \
+            --replace-fail 'strcpy( info2->linkName, node.linkName.c_str() );' \
+              'if (node.linkNameLength) memcpy( info2->linkName, node.linkName.c_str(), node.linkNameLength );' \
+            --replace-fail 'string name;' 'string name; string linkName;' \
+            --replace-fail 'getline( ss, rest );' "getline( ss, rest ); linkName = rest.substr(rest.find_last_of('\\t') + 1);" \
+            --replace-fail 'n.linkNameLength = elements[5].size() + 1;' 'n.linkNameLength = linkName.size() + 1;' \
+            --replace-fail 'n.linkName = elements[5];' 'n.linkName = linkName;'
+          substituteInPlace src/printnode.cpp \
+            --replace-fail "dir->d_name[0] != '.'" 'string(dir->d_name) != "." && string(dir->d_name) != ".."'
+        '';
+    });
+
     cargoLockExists = builtins.pathExists ./../release-cli/Cargo.lock;
 
     # ── crane build (only when Cargo.lock is present) ────────────────────────
@@ -58,15 +77,15 @@
           nativeBuildInputs = [pkgs.makeWrapper];
           postInstall = lib.optionalString pkgs.stdenv.isLinux ''
             wrapProgram "$out/bin/drt" \
-              --prefix PATH : ${lib.makeBinPath [pkgs.osslsigncode pkgs.opensc pkgs.openssl pkgs.libarchive pkgs.bomutils]} \
+              --prefix PATH : ${lib.makeBinPath [pkgs.osslsigncode pkgs.opensc pkgs.openssl pkgs.libarchive bomutils]} \
               --set-default WIN_PKCS11_ENGINE ${pkgs.libp11}/lib/engines/pkcs11.so
           '';
           # These commands run the repository integration tests. Clippy only
           # compiles test targets and must not pull Linux-only pacman into the
           # Darwin checks or the shared dependency artifacts.
           nativeCheckInputs =
-            [pkgs.gnupg pkgs.libarchive pkgs.dpkg pkgs.rpm]
-            ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman pkgs.bomutils];
+            [pkgs.gnupg pkgs.libarchive pkgs.dpkg pkgs.rpm pkgs.openssl bomutils]
+            ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman];
           meta = {
             description = "Daedalus release tool — hash, sign, upload, serve";
             mainProgram = "drt";
@@ -100,8 +119,9 @@
                 pkgs.dpkg # dpkg-deb --field  (DEB control metadata)
                 pkgs.rpm # rpm --qf          (RPM header metadata)
                 pkgs.libarchive # bsdtar            (Arch .PKGINFO extraction)
+                bomutils
               ]
-              ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman pkgs.osslsigncode pkgs.opensc pkgs.openssl pkgs.bomutils];
+              ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman pkgs.osslsigncode pkgs.opensc pkgs.openssl];
             shellHook = ''
               ${lib.optionalString pkgs.stdenv.isLinux ''export WIN_PKCS11_ENGINE="''${WIN_PKCS11_ENGINE:-${pkgs.libp11}/lib/engines/pkcs11.so}"''}
               echo "drt release-cli devShell"

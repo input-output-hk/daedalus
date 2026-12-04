@@ -1,5 +1,5 @@
 //! Shared repository signing policy and isolated signature verification.
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 use std::path::Path;
 use std::process::Command;
 use tempfile::TempDir;
