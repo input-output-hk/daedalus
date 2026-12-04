@@ -86,7 +86,8 @@ class LoadingSyncingConnectingPage extends Component<Props> {
     const behindByEpochs = mithrilSignificantlyBehind
       ? computeBehindByEpochs(
           mithrilSignificantlyBehind.localImmutableCount,
-          mithrilSignificantlyBehind.latestCertifiedImmutable
+          mithrilSignificantlyBehind.latestCertifiedImmutable,
+          app.environment.network
         )
       : undefined;
     return (

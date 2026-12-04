@@ -45,10 +45,23 @@ describe('getMithrilDiagnosticsState', () => {
       ...idle,
       mithrilSignificantlyBehind: {
         localImmutableCount: 1000,
-        latestCertifiedImmutable: 1000 + 2160 * 3 + 5,
+        latestCertifiedImmutable: 1000 + 20 * 3 + 5,
       },
     });
     expect(state.isSignificantlyBehind).toBe(true);
     expect(state.behindByEpochs).toBe(3);
+  });
+
+  it('reports one epoch at the watchdog threshold of 20 chunks', () => {
+    // The watchdog only emits mithril_significantly_behind at a gap of 20
+    // chunks or more.
+    const state = getMithrilDiagnosticsState({
+      ...idle,
+      mithrilSignificantlyBehind: {
+        localImmutableCount: 5000,
+        latestCertifiedImmutable: 5020,
+      },
+    });
+    expect(state.behindByEpochs).toBe(1);
   });
 });

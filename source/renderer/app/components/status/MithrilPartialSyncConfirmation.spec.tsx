@@ -73,6 +73,17 @@ describe('MithrilPartialSyncConfirmation', () => {
     ).toBeInTheDocument();
   });
 
+  it('falls back to generic behind-ness copy instead of "0 epochs" for a zero figure', () => {
+    renderComponent({ behindByEpochs: 0 });
+
+    expect(
+      screen.getByText(
+        'Your node is behind the latest verified snapshot. Mithril Sync will restore verified chain data to help your node sync faster.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0 epochs/)).toBeNull();
+  });
+
   it('falls back to generic behind-ness copy when the figure is unavailable', () => {
     renderComponent({
       behindByEpochs: undefined,
