@@ -150,8 +150,12 @@ export default class SyncingConnectingMithrilPrompt extends Component<
     const { intl } = this.context;
     const { isMacOS } = global.environment;
 
+    // A zero gap would read "about 0 epochs behind", so it falls back to the
+    // wording without a figure.
     const hasBehindFigure =
-      typeof behindByEpochs === 'number' && Number.isFinite(behindByEpochs);
+      typeof behindByEpochs === 'number' &&
+      Number.isFinite(behindByEpochs) &&
+      behindByEpochs > 0;
 
     return (
       <div className={styles.component}>

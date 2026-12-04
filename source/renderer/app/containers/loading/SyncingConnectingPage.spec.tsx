@@ -244,7 +244,10 @@ describe('SyncingConnectingPage Mithril prompt', () => {
             getNetworkClockRequest: { result: null, isExecuting: false },
           },
           profile: {},
-          app: { isDownloadNotificationVisible: false },
+          app: {
+            isDownloadNotificationVisible: false,
+            environment: { network: 'mainnet' },
+          },
           backend: {
             loadingPhase: 'node-starting',
             nodeStartupPhase: null,

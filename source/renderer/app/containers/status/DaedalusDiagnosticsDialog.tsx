@@ -94,6 +94,7 @@ export class DaedalusDiagnosticsDialog extends Component<Props> {
       mithrilPhase: backend.mithrilPhase,
       mithrilSignificantlyBehind: backend.mithrilSignificantlyBehind,
       isStopping: backend.isStopping,
+      network: environment.network,
     });
     const systemInfo = buildSystemInfo(environment, networkStatus);
     const {

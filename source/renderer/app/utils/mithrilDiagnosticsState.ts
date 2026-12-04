@@ -23,10 +23,12 @@ export const getMithrilDiagnosticsState = ({
   mithrilPhase,
   mithrilSignificantlyBehind,
   isStopping,
+  network,
 }: {
   mithrilPhase: string | null;
   mithrilSignificantlyBehind: SignificantlyBehind | null;
   isStopping: boolean;
+  network?: string;
 }): MithrilDiagnosticsState => ({
   isMithrilPartialSyncWorking:
     isStopping ||
@@ -35,7 +37,8 @@ export const getMithrilDiagnosticsState = ({
   behindByEpochs: mithrilSignificantlyBehind
     ? computeBehindByEpochs(
         mithrilSignificantlyBehind.localImmutableCount,
-        mithrilSignificantlyBehind.latestCertifiedImmutable
+        mithrilSignificantlyBehind.latestCertifiedImmutable,
+        network
       )
     : undefined,
 });
