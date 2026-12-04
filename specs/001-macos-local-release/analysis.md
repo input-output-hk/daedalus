@@ -1,41 +1,24 @@
-# Spec Kit Consistency Review
+# Consistency review: operator-test branch
 
-**Date**: 2026-11-06 | **Stage**: Specification, plan and tasks only
+**Date**: 2026-12-04
 
-## Findings
+The direct-Nix/no-remote-signing instruction supersedes the original Hydra
+archive-export and explicit backend-mode design. Spec, plan, contracts, quickstart
+and tasks now describe the implemented standalone pipeline. Research retains the
+original feasibility findings rather than presenting them as native acceptance.
 
-No blocking contradiction was found between the specification, plan, contract
-and task graph. The requirement-to-task mapping is in `tasks.md`. Implementation
-has not started; all 29 implementation/acceptance tasks remain unchecked.
+| Requirements | Implementation and validation | Tasks |
+|---|---|---|
+| FR-001/002 | Native PKG template, bounded streaming cpio/XAR, links/modes/ownership/checksums; independent decoders and inventory tests | T031 |
+| FR-003/004 | Runtime identity role/team/chain/expiry/key checks; nested app/Mach-O signing; synthetic Intel/ARM crypto tests | T031 |
+| FR-005 | Payload/Bom/size regeneration, preserved scripts/Distribution, native RSA correction and independent signature tests | T031 |
+| FR-006/007/008 | Bound atomic attempt/notary state, intent before upload, known-ID resume, ambiguous-ID reconciliation, rejection logs and delayed-ticket tests | T032 |
+| FR-009/010 | Staged final output, excluded intermediates, signature checks before replacement, existing metadata/GPG contract and failure-preservation tests | T032/T033 |
+| Native acceptance | Operator-run exact-digest Mac validation plus Windows/native installation and launch checks | T034, unperformed |
+| Pilot | Shared-code and profile seal proof required before enablement | T005, deferred |
 
-| Concern | Review outcome |
-|---|---|
-| Scope | Native Darwin compilation retained; cross-compilation explicitly deferred |
-| Artifact identity | Exact Hydra evaluation/build and both file hashes required |
-| Architectures | Existing two Darwin targets; existing x86_64 Linux release host |
-| Product layout | All existing clusters plus complete Pilot shared product |
-| Signing/packaging order | Nested app code sealed before package construction and Installer signing |
-| Secret handling | Runtime release host only, outside Nix/CI/state/logs |
-| Package dependencies | Writer/library suitability gated by T001–T005, not assumed |
-| Pilot signatures | Materialized-view/native validation gate; no duplication/security bypass |
-| Recovery | Digest-bound checkpoints, known-submission reuse, explicit ambiguous retry |
-| Publication | Final hashes after stapling; inputs/partial outputs excluded |
-| Regression | Legacy selection and non-Darwin paths retained during rollout |
-| Acceptance | Real installed/Gatekeeper behavior required on both target architectures |
-
-## Checks Performed
-
-- Verified worktree absolute host path and branch against `git worktree list`.
-- Spec Kit prerequisite path resolution selected this feature's spec/plan/tasks.
-- Ran the repository `tests/docs-check.js` using Node supplied through Nix;
-  it passed, including the new Spec Kit documents.
-- Ran the Codex agent-context helper; it preserved existing rules. Its optional
-  language extraction did not recognize the plan's technical-context table; the
-  plan records the Rust/Nix stack explicitly and the routing pointer is present.
-- Reviewed requirement coverage, task dependencies and links; `git diff --check`
-  is the final whitespace check.
-
-These are planning checks, not package, signing, notarization or macOS execution
-evidence. No credentials were used, Apple submissions made, commits created or
-production artifacts published. External library source/API compatibility and
-native platform validation remain implementation tasks.
+Remaining limitations are explicit: real Apple/HSM end-to-end acceptance has not
+been performed in this session; no native Mac build/execution is implied by
+Darwin derivation evaluation. Full native package/install/Gatekeeper acceptance
+requires operator evidence. The branch is prepared for that first full test,
+not automatic publication. Commits are authorized; pushes and tags are not.

@@ -4,11 +4,11 @@ From the release host's ops shell, no installer download is required:
 
 ```sh
 drt sign ./installers/preprod \
-  --version <daedalus-gitrev-or-tag> --env preprod \
-  --skip-darwin --skip-darwin-legacy
+  --version <daedalus-gitrev-or-tag> --env preprod
 ```
 
-For Windows only, add `--skip-linux`. For Linux only, add `--skip-windows`.
+For Windows/macOS only, add `--skip-linux`. For Windows only, also add
+`--skip-darwin --skip-darwin-legacy`. For Linux only, skip Windows and both Darwin targets.
 `--skip-gpg` omits detached signatures; `--skip-code-sign` obtains unsigned
 installers from Nix instead of doing code signing. Platform skips suppress both
 acquisition and signing. A commit on GitHub is sufficient before tagging.
@@ -44,11 +44,13 @@ successful construction and verification of a staged candidate. Its stale `.asc`
 is removed when bytes change. GPG signs missing signatures using a terminal
 loopback prompt and verifies existing detached signatures before reusing them.
 
-Remote signing and `--skip-upload` have been removed. macOS can retain an existing
-package after checking Apple Installer certificate/signature and payload integrity,
-but local app/package assembly and notarization are still incomplete. Until that
-backend is accepted, use both Darwin skips for new Windows/Linux releases.
-`macos sign-probe` remains an isolated compatibility test, not a release pipeline.
+Remote signing and `--skip-upload` have been removed. macOS obtains the selected
+source's unsigned native PKG, signs its enclosed app, rebuilds the payload/Bom,
+signs the outer package, notarizes and staples locally. It retains verified
+signed/stapled existing packages and resumes known Apple submissions after
+interruptions. See [Apple credentials, recovery and native acceptance](macos-local-release.md).
+The branch is ready for operator testing; actual native acceptance is still
+required before publishing. Pilot remains gated on its shared-code seal proof.
 
 The old `fetch-installers` command remains useful for downloading CI artifacts,
 but it is optional. `release` still performs its existing source/tag checks and

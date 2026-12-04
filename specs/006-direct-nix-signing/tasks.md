@@ -8,8 +8,10 @@
 - [x] T004 Update boundary tests for skips, all formats, mismatch, resume and failure.
 - [x] T005 Run Rust, formatting and packaged Nix checks; document exact operator commands.
 
-Validation: 74 Rust tests pass, one existing privileged test is ignored. The
+Validation: 84 Rust tests pass, one existing privileged test is ignored. The
 packaged Nix build passes, including its Rust tests. Clippy with denied warnings
-and targeted treefmt pass. No release signing, SSH connection, key access,
-publication, commit, push or tag was performed. New local macOS signing remains
-incomplete and is explicitly rejected; feature 001's acceptance gates remain.
+and targeted treefmt pass. Feature 001's local macOS assembly, signing and
+notarization/stapling are integrated for operator testing. Native/live acceptance
+remains unperformed. Local commits were explicitly requested; no live release
+signing, SSH connection, private signing-checkout access, push, tag or publication
+was performed in this completion pass.

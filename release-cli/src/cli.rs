@@ -102,7 +102,8 @@ pub enum Commands {
     ///   APPLE_TEAM_ID, APPLE_CODESIGN_P12/APPLE_CODESIGN, APPLE_SIGN_P12/APPLE_SIGN
     ///   APPLE_NOTARY_KEY_FILE — App Store Connect JSON API key
     ///
-    /// GPG signing is triggered by --gpg-user or the GPG_USER env var.
+    /// GPG signs installers unless --skip-gpg is given. Select a key with
+    /// --gpg-user or GPG_USER, otherwise GnuPG uses its default key.
     Sign {
         /// Release directory; created if missing. Metadata is written to meta.json.
         #[arg(default_value = "installers")]
@@ -129,7 +130,7 @@ pub enum Commands {
         #[arg(long)]
         skip_gpg: bool,
 
-        /// Skip macOS / Windows code signing.
+        /// Obtain unsigned macOS / Windows installers instead of code signing.
         #[arg(long)]
         skip_code_sign: bool,
 

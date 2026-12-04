@@ -6,9 +6,9 @@ description: Build Daedalus with Nix and Yarn
 
 This workflow guides building all components of the Daedalus wallet.
 
-For experimental Rust macOS signing/package compatibility commands, see the
-[local macOS release runbook](../ops/macos-local-release.md). The production local
-backend and cross-compilation are not enabled by these probes.
+For local Rust macOS app/package signing, notarization and native acceptance
+commands, see the [local macOS release runbook](../ops/macos-local-release.md).
+Compilation still uses native Darwin builders; this does not enable cross-compilation.
 
 ## Prerequisites
 
@@ -295,14 +295,14 @@ Nix without a Hydra download, then sign, test and publish:
 
 ```bash
 nix develop .#ops
-drt sign installers/<cluster>/ --version <gitrev-or-tag> --env <cluster> \
-  --skip-darwin --skip-darwin-legacy
+drt sign installers/<cluster>/ --version <gitrev-or-tag> --env <cluster>
 drt serve --installers installers/<cluster>/
 drt release installers/<cluster>/ --bucket <bucket> --bucket-url <public-host>
 ```
 
-DRT creates `meta.json` automatically. Remote signing has been removed; full
-local macOS signing is still pending, so the example selects Windows/Linux.
+DRT creates `meta.json` automatically. Remote signing has been removed. Local
+Windows/macOS signing and macOS notarization/stapling are available for operator
+acceptance testing. Use the platform skip flags to narrow a test.
 See [direct Nix signing](../ops/direct-nix-signing.md) for reruns and credentials.
 
 The release manifest records the three Linux packages independently as

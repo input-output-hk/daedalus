@@ -7,12 +7,13 @@ Canonical Spec Kit artifacts for branch `001-macos-local-release`:
 - [Research and decisions](../../../specs/001-macos-local-release/research.md)
 - [Artifact contract](../../../specs/001-macos-local-release/contracts/artifacts.md)
 - [Tasks](../../../specs/001-macos-local-release/tasks.md)
-- [Planned operator flow](../../../specs/001-macos-local-release/quickstart.md)
+- [Operator acceptance test](../../../specs/001-macos-local-release/quickstart.md)
 - [Requirements checklist](../../../specs/001-macos-local-release/checklists/requirements.md)
 - [Consistency review](../../../specs/001-macos-local-release/analysis.md)
 
-Status: experimental signing/inspection and operator-run native validation exist.
-Production local `.pkg` assembly, notarization and stapling remain incomplete.
-Remote DRT signing has been removed; source selection now follows
+Status: standalone app/package signing, native-template assembly, resumable
+notarization/stapling and operator-run native validation are implemented for
+acceptance testing. Actual native acceptance remains operator-run; Pilot is gated
+on its shared-code seal proof. Remote DRT signing has been removed; source selection follows
 [direct Nix signing](../../../specs/006-direct-nix-signing/spec.md). Darwin
 cross-compilation is a potential follow-up outside this work.

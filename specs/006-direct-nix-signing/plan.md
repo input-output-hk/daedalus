@@ -14,8 +14,9 @@ only after a signed candidate is complete; remove its stale GPG signature.
 
 Refactor Windows assembly to accept a fully selected flake attribute and output
 directory, so it no longer needs a downloaded installer filename. Remove legacy
-remote signing and --skip-upload entirely. Local macOS production assembly stays
-explicitly incomplete. Stage output before publication. Keep local Windows operations serial
+remote signing and --skip-upload entirely. Connect macOS to feature 001's local
+app/package signing and resumable notarization/stapling. Stage output before
+publication into the installer directory. Keep local Windows operations serial
 and retain the capability check for the explicitly selected source's builder.
 Collect Linux and unsigned-mode outputs from exact nix build --json output paths,
 reading only the exact output's hydra-build-products manifest and declared file.

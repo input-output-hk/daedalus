@@ -20,9 +20,9 @@ pre-existing unsigned installer is required. Existing skip switches remain.
 - Linux: obtain .bin/.deb/.rpm/.pkg.tar.zst via nix build and copy exact outputs.
 - Windows: run the selected source's local-token builder directly, signing all
   bundled PE files and final NSIS installer. No unsigned EXE download or SSH.
-- macOS: remove remote signing entirely at the operator's explicit request.
-  Retain existing signed packages after integrity checks, but report that new
-  local signing is incomplete until feature 001 passes its gates. No SSH fallback.
+- macOS: feature 001 signs the enclosed app and rebuilt PKG, notarizes/staples
+  locally, and retains verified signed/stapled existing packages. Keep native
+  acceptance operator-run and Pilot gated on its shared-code seal proof. No SSH fallback.
 - --skip-code-sign obtains unsigned installers from Nix; platform skip switches
   suppress obtaining and signing those platform outputs. Add --skip-linux.
 - Reject mixed-source/environment directories. On reruns verify existing Windows
@@ -30,7 +30,8 @@ pre-existing unsigned installer is required. Existing skip switches remain.
   staged signing succeeds. Never infer success from an unsigned companion or
   stale checkpoint. A failed HSM operation stops without automatic retry.
 - Keep secrets out of Nix inputs/state/logs; never modify HSM PINs. No publication,
-  tagging, commit or push is authorized. Preserve fetch-installers as an optional
+  tagging or push is authorized. Local commits are explicitly requested.
+  Preserve fetch-installers as an optional
   download command, without requiring it for sign.
 
 ## Acceptance
