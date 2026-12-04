@@ -515,7 +515,11 @@
       # dependent, so the second darwin run costs builder time for signal that
       # is already covered.
       lib.optionalAttrs (system != "x86_64-darwin") {
-        jest = mkJsCheck "daedalus-jest" "yarn test:jest --maxWorkers=4";
+        jest = (mkJsCheck "daedalus-jest" "yarn test:jest --maxWorkers=4").overrideAttrs {
+          # Hardware submission tests exercise the real HTTP serializer against
+          # an isolated loopback server, which Darwin's sandbox otherwise blocks.
+          __darwinAllowLocalNetworking = true;
+        };
         pilot-launch-network = mkJsCheck "pilot-launch-network" ''
           yarn jest source/main/environment.spec.ts --runInBand --coverage=false
         '';
