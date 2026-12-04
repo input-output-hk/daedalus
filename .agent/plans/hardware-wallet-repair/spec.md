@@ -84,3 +84,6 @@ not establish account ownership.
 - Missing device IDs never erase pairings.
 - Hardware diagnostics use the application logger with existing redaction boundaries.
 - The repair selector uses the shared themed Select, and account-key requests follow neighboring error/logging conventions.
+- A saved Trezor device ID is a selection preference, not an account boundary. Prefer that device among multiple connections; otherwise use a stored path or a single live Trezor. Reject ambiguous selections.
+- A replacement Trezor with the same account remains usable after an earlier device was paired or a wrong device's signature was rejected. Successful account-key export updates the pairing's device ID.
+- Selecting a repair model closes the option list and keeps the chosen value.

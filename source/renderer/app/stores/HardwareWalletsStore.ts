@@ -506,23 +506,22 @@ export default class HardwareWalletsStore extends Store {
   ): LedgerDevicePayload | TrezorDevicePayload | undefined => {
     if (!device) return undefined;
     const matches = (live: LedgerDevicePayload | TrezorDevicePayload) =>
-      live &&
-      !live.disconnected &&
-      live.deviceType === device.deviceType &&
-      (device.deviceType !== DeviceTypes.TREZOR ||
-        !device.deviceId ||
-        !live.deviceId ||
-        live.deviceId === device.deviceId);
+      live && !live.disconnected && live.deviceType === device.deviceType;
+    const candidates = [
+      ...this.connectedHardwareWalletsDevices.values(),
+    ].filter((live) => live.path && matches(live));
+    if (device.deviceType === DeviceTypes.TREZOR && device.deviceId) {
+      const preferred = candidates.filter(
+        (live) => live.deviceId === device.deviceId
+      );
+      if (preferred.length === 1) return preferred[0];
+    }
     for (const path of [device.path, alternatePath]) {
       const live = path && this.connectedHardwareWalletsDevices.get(path);
       if (live && matches(live)) return live;
     }
-    if (device.deviceType === DeviceTypes.TREZOR && device.deviceId) {
-      const candidates = [
-        ...this.connectedHardwareWalletsDevices.values(),
-      ].filter((live) => matches(live) && live.deviceId === device.deviceId);
-      if (candidates.length === 1) return candidates[0];
-    }
+    if (device.deviceType === DeviceTypes.TREZOR && candidates.length === 1)
+      return candidates[0];
     return undefined;
   };
 
@@ -615,9 +614,10 @@ export default class HardwareWalletsStore extends Store {
   ): HardwareTransactionCapability => {
     const connection = find(
       this.hardwareWalletsConnectionData,
-      (connectionData) => connectionData.id === walletId
+      (connectionData) => connectionData?.id === walletId
     );
-    if (!connection) throw new Error('Hardware wallet is not paired');
+    if (!connection?.device?.deviceType)
+      throw new Error('Hardware wallet is not paired');
     const connector = this.getDappConnectorCapability(walletId);
     return dappHardwareCapability(
       connection.device.deviceType,
@@ -630,9 +630,10 @@ export default class HardwareWalletsStore extends Store {
   ): HardwareTransactionCapability => {
     const connection = find(
       this.hardwareWalletsConnectionData,
-      (connectionData) => connectionData.id === walletId
+      (connectionData) => connectionData?.id === walletId
     );
-    if (!connection) throw new Error('Hardware wallet is not paired');
+    if (!connection?.device?.deviceType)
+      throw new Error('Hardware wallet is not paired');
     return dappHardwareCapability(
       connection.device.deviceType,
       `${connection.device.deviceType}-native`,
@@ -647,7 +648,7 @@ export default class HardwareWalletsStore extends Store {
     const connection = this.hardwareWalletsConnectionData[walletId];
     if (current && current.model === connection.device.deviceModel)
       return current;
-    const storedPaths = [connection?.device.path, connection?.path];
+    const storedPaths = [connection?.device?.path, connection?.path];
     const connectedAtStoredPath = storedPaths
       .map((path) => path && this.connectedHardwareWalletsDevices.get(path))
       .find(
@@ -713,20 +714,11 @@ export default class HardwareWalletsStore extends Store {
       device &&
       device.path &&
       !device.disconnected &&
-      device.deviceType === DeviceTypes.TREZOR &&
-      (!connection.device.deviceId ||
-        !device.deviceId ||
-        device.deviceId === connection.device.deviceId);
-    const storedDevice = [connection.device.path, connection.path]
-      .map((path) =>
-        path ? this.connectedHardwareWalletsDevices.get(path) : undefined
-      )
-      .find(matches);
-    const candidates = [
-      ...this.connectedHardwareWalletsDevices.values(),
-    ].filter(matches);
-    const connected =
-      storedDevice || (candidates.length === 1 ? candidates[0] : undefined);
+      device.deviceType === DeviceTypes.TREZOR;
+    const connected = this.getConnectedHardwareWalletDevice(
+      connection.device,
+      connection.path
+    );
     const path = connected?.path;
     if (!connected || !path)
       throw new Error('Hardware wallet is not connected');
@@ -787,7 +779,7 @@ export default class HardwareWalletsStore extends Store {
   ): HardwareConnectorCapabilityEvidence | undefined => {
     const connection = find(
       this.hardwareWalletsConnectionData,
-      (connectionData) => connectionData.id === walletId
+      (connectionData) => connectionData?.id === walletId
     );
     const connected =
       connection &&
@@ -852,7 +844,7 @@ export default class HardwareWalletsStore extends Store {
       throw new Error('Hardware connector capability changed');
     const connection = find(
       this.hardwareWalletsConnectionData,
-      (connectionData) => connectionData.id === walletId
+      (connectionData) => connectionData?.id === walletId
     );
     const publicKeyHex = connection?.extendedPublicKey.publicKeyHex;
     const chainCodeHex = connection?.extendedPublicKey.chainCodeHex;
@@ -891,7 +883,7 @@ export default class HardwareWalletsStore extends Store {
       throw new Error('Hardware connector capability changed');
     const connection = find(
       this.hardwareWalletsConnectionData,
-      (connectionData) => connectionData.id === walletId
+      (connectionData) => connectionData?.id === walletId
     );
     const connected =
       connection &&
@@ -952,7 +944,7 @@ export default class HardwareWalletsStore extends Store {
 
     const connection = find(
       this.hardwareWalletsConnectionData,
-      (connectionData) => connectionData.id === walletId
+      (connectionData) => connectionData?.id === walletId
     );
     const connected =
       connection &&
@@ -3073,6 +3065,7 @@ export default class HardwareWalletsStore extends Store {
             deviceModel,
             deviceName,
             path: devicePath,
+            deviceId,
           },
         },
       });
@@ -4333,7 +4326,7 @@ export default class HardwareWalletsStore extends Store {
       ) =>
         deviceType === DeviceTypes.TREZOR &&
         deviceId &&
-        connection.device.deviceId === deviceId
+        connection?.device?.deviceId === deviceId
     );
 
     if (disconnected && deviceType === DeviceTypes.LEDGER) {
@@ -4612,11 +4605,11 @@ export default class HardwareWalletsStore extends Store {
   checkIsTrezorByWalletId = (walletId: string): boolean => {
     const hardwareWalletConnectionData = find(
       this.hardwareWalletsConnectionData,
-      (connectionData) => connectionData.id === walletId
+      (connectionData) => connectionData?.id === walletId
     );
     return (
       hardwareWalletConnectionData &&
-      hardwareWalletConnectionData.device.deviceType === DeviceTypes.TREZOR
+      hardwareWalletConnectionData.device?.deviceType === DeviceTypes.TREZOR
     );
   };
   _resetTxSignRequestData = () => {
@@ -4679,7 +4672,7 @@ export default class HardwareWalletsStore extends Store {
   ): HardwareWalletLocalData => {
     return find(
       this.hardwareWalletsConnectionData,
-      (connectionData) => connectionData.id === walletId
+      (connectionData) => connectionData?.id === walletId
     );
   };
   _setHardwareWalletLocalData = async ({
