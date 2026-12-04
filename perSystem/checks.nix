@@ -648,6 +648,7 @@
             touch $out
           '';
         shellcheck = pkgs.callPackage ../tests/shellcheck.nix {src = inputs.self;};
+        speckit-helpers = pkgs.callPackage ../tests/speckit-helpers.nix {src = inputs.self;};
         # Documentation drifts silently because prose cannot fail. This asserts
         # the parts of it that are mechanically decidable: that links resolve,
         # that scripts named in instructions exist, that dead references stay
