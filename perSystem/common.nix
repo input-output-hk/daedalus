@@ -1021,6 +1021,8 @@
               baseName
               == ".direnv"
               || baseName == ".agent"
+              || baseName == ".specify"
+              || relPath == "specs"
               || baseName == "node_modules"
               || baseName == "dist"
               || baseName == "release"

@@ -39,6 +39,8 @@ const DEFAULT_OPTS = {
     /^\/tests-report($|\/)/,
     /^\/translations($|\/)/,
     /^\/\.agent($|\/)/,
+    /^\/\.specify($|\/)/,
+    /^\/specs($|\/)/,
     /^\/\.claude($|\/)/,
     /^\/\.opencode($|\/)/,
   ],

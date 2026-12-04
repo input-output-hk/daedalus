@@ -11,7 +11,7 @@ formatted the JSON.
 
 The real CIP-119 vectors are `https://sipo.tokyo/drep/SIPO.jsonld` (mainnet) and the Cardano Academy preprod
 `.jsonld`. The real on-chain `(url, hash)` pair used for cache-key and hash-mismatch tests is at
-`.agent/plans/governance/drep-discovery/research/drep-state-preprod-epoch295-sample.json:2852-2855`. No offline copy of
+`specs/legacy/governance/drep-discovery/research/drep-state-preprod-epoch295-sample.json:2852-2855`. No offline copy of
 either body exists in this repo.
 
 Cached anchor bodies are public on-chain-referenced directory data keyed by a content hash. No DRep id is stored with

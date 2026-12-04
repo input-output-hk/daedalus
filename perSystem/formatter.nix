@@ -47,6 +47,8 @@
         "release"
         ".direnv"
         ".agent"
+        ".specify"
+        "specs"
         "release-cli/target"
         # Exclude specific paths from .prettierignore
         "source/renderer/app/i18n/locales"

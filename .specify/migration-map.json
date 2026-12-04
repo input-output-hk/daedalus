@@ -1,0 +1,3644 @@
+{
+  "version": 1,
+  "baseCommit": "8a50fb5f8d33aa402db85e78496ebf7237d94630",
+  "date": "2026-12-04",
+  "notes": "469 tracked .agent artifacts relocated. Protected historical sections retain original bytes; old rooted references in them resolve using this map. The original documentation index is retained byte for byte as .specify/legacy-index.md alongside the new active index. CHANGELOG release history is unchanged.",
+  "files": [
+    {
+      "from": ".agent/SOPs/mithril/bootstrap-lock-handling.md",
+      "to": ".specify/SOPs/mithril/bootstrap-lock-handling.md",
+      "originalSha256": "ab44ea9a07115b26ff2f13cdf8c216afc8213dfc76b93f0650b0400e47e7ae69",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/SOPs/readme.md",
+      "to": ".specify/SOPs/readme.md",
+      "originalSha256": "e5cbd982a8c76f76c64f892f406d123383b6fd2537d8ba48e87308d20d6521ef",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/findings/01-declared-but-unimported-dependencies.md",
+      "to": ".specify/findings/01-declared-but-unimported-dependencies.md",
+      "originalSha256": "e05ef504ff92af7938babc2e0126b7292928b3119993f22974df66da288dd186",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/findings/02-paper-wallet-creation-retirement.md",
+      "to": ".specify/findings/02-paper-wallet-creation-retirement.md",
+      "originalSha256": "fce601ee18941b00c6487ddd1240d58019fa2bcb78374b09bd45adcf678b4dd5",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/findings/03-crypto-path-fragilities.md",
+      "to": ".specify/findings/03-crypto-path-fragilities.md",
+      "originalSha256": "7a1a2b1730ad4527ef9d794ade1c6cf5fe8a6d079876d5c4e9f500a4983511f0",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/findings/04-a-green-merge-gate-does-not-mean-shippable.md",
+      "to": ".specify/findings/04-a-green-merge-gate-does-not-mean-shippable.md",
+      "originalSha256": "f3369ba5d6b63389849ac1816ecbad0d628e6370489e100645d63fd6996c3315",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/findings/readme.md",
+      "to": ".specify/findings/readme.md",
+      "originalSha256": "54549aea1a53cdd9c6ad42c2010270f391645b303f7feef9143f147635866465",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/findings/retired-drep-visibility.md",
+      "to": ".specify/findings/retired-drep-visibility.md",
+      "originalSha256": "41fe1181c30286cd6f0ca729781a2fb768f1693dc4f30473aa9515f4c693f5b9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/ops/dapp-browser-cip30-recovery-runbook.md",
+      "to": ".specify/ops/dapp-browser-cip30-recovery-runbook.md",
+      "originalSha256": "52083fa276e3ced399e2d1e0f2318295bec7a42d7b85f16c2aad62b574cc2536",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-repair/chain-db-repair-prd.md",
+      "to": "specs/legacy/chain-db-repair/chain-db-repair-prd.md",
+      "originalSha256": "965112cc3fd362b9d4dacd8f58dde3f10c20f06699f375a688e81734a976d144",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-repair/chain-db-repair-tasks.json",
+      "to": "specs/legacy/chain-db-repair/chain-db-repair-tasks.json",
+      "originalSha256": "2c542f6e9bf8d504b025ef44b437a91e52a2948529c715f23e7fa3f55ab1b032",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-repair/prompt.md",
+      "to": "specs/legacy/chain-db-repair/prompt.md",
+      "originalSha256": "c75362b6c820230f7032a741d8cbc9ee06f0983f1652d7039f40fbeede446ba6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-repair/research/01-field-log-signatures.md",
+      "to": "specs/legacy/chain-db-repair/research/01-field-log-signatures.md",
+      "originalSha256": "5ff8268b974bc08dadfb99618ff38662d33ded600c655be8e1d3b24e126e40c7",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Mithril sync history in `watchdog.log`",
+          "sha256": "cee7a1c777e5f75700f16ad74f40e4fc550c41b143230f7f610a1e48a93c7fa6"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/chain-db-repair/research/02-code-paths-at-11.5.0.md",
+      "to": "specs/legacy/chain-db-repair/research/02-code-paths-at-11.5.0.md",
+      "originalSha256": "4e59a4d543386732d3318573e07436342e8df29cf63663fd52c7780b6251ab5f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-repair/research/03-boundary-scan-prototype.py",
+      "to": "specs/legacy/chain-db-repair/research/03-boundary-scan-prototype.py",
+      "originalSha256": "6c339f6a72151998aa41dc2cfad1c4279a58dc0e48bc5adfee8e6446d0e2650c",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-repair/research/03-boundary-scan.md",
+      "to": "specs/legacy/chain-db-repair/research/03-boundary-scan.md",
+      "originalSha256": "c890347bcc17d79a0c82a12da348d555bafa3de5c4594eaaeebef2aa6c6c5264",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-targeted-repair/chain-db-targeted-repair-prd.md",
+      "to": "specs/legacy/chain-db-targeted-repair/chain-db-targeted-repair-prd.md",
+      "originalSha256": "083b30fd9a0633b6d88d406d5b1722fd97cb5da8d576c0766f01dbba51bd21bd",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-targeted-repair/chain-db-targeted-repair-tasks.json",
+      "to": "specs/legacy/chain-db-targeted-repair/chain-db-targeted-repair-tasks.json",
+      "originalSha256": "c99de0ca144b0cc636fcf6bef40cbeb12e8e7b6cdcd5ebba5ec924a7b115348b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/chain-db-targeted-repair/prompt.md",
+      "to": "specs/legacy/chain-db-targeted-repair/prompt.md",
+      "originalSha256": "3a6056bf187a36e8f3355bbab606caf26afeb6efc2c837482fc5e182e278bc96",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/dapp-browser-cip30-prd.md",
+      "to": "specs/legacy/dapp-browser-cip30/dapp-browser-cip30-prd.md",
+      "originalSha256": "793a5d20964ca751beb60bca8e7b9299bf83c0d5c2b13400cdbc9f193d566930",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/dapp-browser-cip30-tasks.json",
+      "to": "specs/legacy/dapp-browser-cip30/dapp-browser-cip30-tasks.json",
+      "originalSha256": "6a33cc935309ac2550de803f77b53e3370e3189f4750e0f4a7a23807ccfe39fd",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/prompt.md",
+      "to": "specs/legacy/dapp-browser-cip30/prompt.md",
+      "originalSha256": "b52effef1a33cd68083b5103b3b3cb6b0532223ea004c87ee2188207792de02d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/01-hostile-renderer-threat-model-traceability.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/01-hostile-renderer-threat-model-traceability.md",
+      "originalSha256": "622bb9188318233381c45c5faa347e9a80428e8aff946c823c1b137afcbbb49e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/02-cip30-wire-contract-evidence.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/02-cip30-wire-contract-evidence.md",
+      "originalSha256": "e11c305261f54baf3b97d56c84dc86b19446d9032454e6b8f31d01ce65b658a2",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/03-cardano-wallet-backend-contract.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/03-cardano-wallet-backend-contract.md",
+      "originalSha256": "cbb1ebc4731b50525d4cae348fda657dadd687d9b405e096c28175611a3ac758",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/04-exact-cbor-era-coverage.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/04-exact-cbor-era-coverage.md",
+      "originalSha256": "67a6b9c516acfd935d8ed72e7540c4c42bd7e4b928707cc781e4b512ab262fec",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/05-linux-chromium-sandbox-packaging.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/05-linux-chromium-sandbox-packaging.md",
+      "originalSha256": "77fa9b73021a6dd9778c89a3ac94a5f8da0acdd0a4a950f0df61196902b8042c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/06-linux-system-package-decision.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/06-linux-system-package-decision.md",
+      "originalSha256": "2310294ba3fea3daf590c32cac3e65bd796acf75ddb427d9fb81783389f0c758",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/07-hardware-wallet-capability-contract.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/07-hardware-wallet-capability-contract.md",
+      "originalSha256": "1451ac4e246b6d38eb7d7dd1b0432562dcc2ea8ef1ddf7f23a6a077d727fb55d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/08-task-108-deb-validation-handoff.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/08-task-108-deb-validation-handoff.md",
+      "originalSha256": "d14de818fa4c5eea6c66a05db475bf1194b49da66ea9484b83ac6bf809f47b98",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/09-task-109-rpm-validation-handoff.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/09-task-109-rpm-validation-handoff.md",
+      "originalSha256": "aacead9e50003244143652b773a7c4e62c9b7e55f81645c7e6f3eab1cd37e51d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/10-task-807-release-candidate.md",
+      "to": "specs/legacy/dapp-browser-cip30/research/10-task-807-release-candidate.md",
+      "originalSha256": "e52c31b646e9dcc6854301280c9655e88a8cd37afb8d85976a6cd11346655520",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/research/task-108-ubuntu-24.04-deb-runtime-validation.sh",
+      "to": "specs/legacy/dapp-browser-cip30/research/task-108-ubuntu-24.04-deb-runtime-validation.sh",
+      "originalSha256": "cddd71cfc429564ae0af8d702fc4f8d03f2b54ce65cb399bd404ebefedd6be99",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-001-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-001-impl-review.md",
+      "originalSha256": "2531732f27e3aaae61f4002a983d283f998774b475076b254a12bfe456ba3aef",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-001-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-001-plan-review.md",
+      "originalSha256": "a7e1961ced1f6e2b9602c8454f8da618642b3f7e848b0a729d0c9925d47fe369",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-001.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-001.md",
+      "originalSha256": "977ca18e6285f4a5229d95f8f39e504ef2782592824e73ad4df1f13e07ab1614",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-002-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-002-impl-review.md",
+      "originalSha256": "e433fc1edc7644b9ab35234ab3d35162094468b5dd6dfa0e9191a6c67332c604",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-002-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-002-plan-review.md",
+      "originalSha256": "1e9de788ef80c91f9298cb864253c7d73700493682f4e58de2b02f675b047ec3",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-002.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-002.md",
+      "originalSha256": "4bb0dadc932ec25248efbd02ab37fd49708dc8e44b27a28a0ee21f40f2fcb0ff",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-003-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-003-impl-review.md",
+      "originalSha256": "676363852116473de1ba24e93fe4c85b6f27ad2e8b4ac91ff7899ae1228be086",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-003-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-003-plan-review.md",
+      "originalSha256": "eb2bbfd3839b5193a34ccae6e548f6470bff6cca053e15a21c8671b80cdae978",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-003.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-003.md",
+      "originalSha256": "709e6a79361338cea795484d431d7154a8807ae0fb4651379ea66dfa2b65fd98",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-004-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-004-impl-review.md",
+      "originalSha256": "a2da54ef079b535812d17249a08ea8ffb3f8013c5e587d745fac2db1a34ebf14",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-004-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-004-plan-review.md",
+      "originalSha256": "a179d95321667c1c73eaf2c58a800d27a9c5a93284a42b8a4a813f9e2fec2c03",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-004.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-004.md",
+      "originalSha256": "d423d40e11a7aee402db99d9b5b6fc194c63a0633d08d078a9e18453ab888427",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005-a-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005-a-impl-review.md",
+      "originalSha256": "0bbd621bafe1aaf009c096889576709a224fee8bd9295bc6aaf7f4f5a7ad87f0",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005-a-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005-a-plan-review.md",
+      "originalSha256": "16ffb05ee3b1d0daef37bb3083ad5856a21e10812db22db30b36af8e26b1fca0",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005-a.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005-a.md",
+      "originalSha256": "d776e4faf036d28268a4f1a09b47b8a3457215b3edcee12c42c92e1037cec355",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005-b-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005-b-impl-review.md",
+      "originalSha256": "cf1d542f22ae687cbf254dcff99fe528360f828b8ad91b7785e9085dc341ec49",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005-b-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005-b-plan-review.md",
+      "originalSha256": "6a8136ce9c38f3f7202b0e3572b177412423bf6c22d479ca9e998c5db91cf72e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005-b.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005-b.md",
+      "originalSha256": "871f292c40a905a76a86ce4a12b0a98ed6c019a3836a5bac780140ca90a9e350",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005-impl-review.md",
+      "originalSha256": "ba11997692ee55de44abfbcbcf87613d8f4063409d51618f71b9be051d6d2cab",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005-plan-review.md",
+      "originalSha256": "412bfcb6175237911de9d088936c8fec8158d9de7ed6369d31c1bf99bf852122",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-005.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-005.md",
+      "originalSha256": "5dc42976bb283129346be5a332fa591f341aeac48f9ca1608e5b8d543de5097a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-006-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-006-impl-review.md",
+      "originalSha256": "03655ec2a175ce3a0822b1414872bcc8e9a169d4f0f7a33ff8c1972a44cea18a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-006-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-006-plan-review.md",
+      "originalSha256": "df5865788a6ecf746d5893eb023f956d8d40383864c4a49fbfc7885a3ca98ab6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-006.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-006.md",
+      "originalSha256": "af0385fe944e4d5ee61f578bd12a950b71e9581c3a429064081f2f58f2c2a87d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-100-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-100-impl-review.md",
+      "originalSha256": "016a98c4036ea17d43e3b7bab8a1af848cac88f96a9e17b49e49041298bce96a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-100-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-100-plan-review.md",
+      "originalSha256": "c489bab07fd8c32fd2c98626985e68e068c0152828eddd4d02b8b05b97bac30c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-100.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-100.md",
+      "originalSha256": "f018cdacb7e940a225690d17e649843d16e3ecb141a51e6b47785bdd1f14ed76",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-101-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-101-impl-review.md",
+      "originalSha256": "251ace705204e6cb56e9972d7ca299a4c3e67310b78fa46c0f32351321950ab4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-101-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-101-plan-review.md",
+      "originalSha256": "3bcd84a87ace1f323c641ba129aa802b789b8471cf0c0811557fae5ca01c1cb6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-101.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-101.md",
+      "originalSha256": "0d743924ef12c3cf9e14725f4b28cff70c638f48c9c59788bb872eddd2b7b6ef",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-102-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-102-impl-review.md",
+      "originalSha256": "9c0df4df94196805af9d1ca7af93a99fc8e5a3d038c9b18cd0bc70bb708f3a43",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-102-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-102-plan-review.md",
+      "originalSha256": "6c594df7d354eb6c61db9e407eabcb8a0df22d340d4c8dc11baeb5bd85113f11",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-102.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-102.md",
+      "originalSha256": "8a711fb74000498bf075404545cc5620942928de302d42417dbad0fe8c99882a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-108-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-108-impl-review.md",
+      "originalSha256": "f736b939be197668be58afd285f54891a933a302701bf1793f86f27b2ae94783",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-108-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-108-plan-review.md",
+      "originalSha256": "d0d838f6ef464faf47e5795c990995a563867888fd000083d99cf760374b29f1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-108.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-108.md",
+      "originalSha256": "96b2dba133d779e922c87c114003556c788a627f4214d91dcdf81aefc2f0f455",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-109-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-109-impl-review.md",
+      "originalSha256": "5f6147931921ee0f0a9b84e992cc82b33f3f1ea1c54b97e2a0c3359dfc74d9b1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-109-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-109-plan-review.md",
+      "originalSha256": "88d42fc3b48e533df91bbf048fd7ed174401f77f20cbaca1a62b3cc5f50c99b4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-109.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-109.md",
+      "originalSha256": "bbd0ca5f7f197c7acaf9dbea0ffc329f06283f39019c13e39cf501b4538b9bbf",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-200-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-200-impl-review.md",
+      "originalSha256": "ef61c526d5292684efb1cf9c16da9297bb4fd86febe0edffe50ad5a31e47db4f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-200-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-200-plan-review.md",
+      "originalSha256": "2d510d62e8e0ff1113c5f19076736e04fb3cc562c9f0efec1af9ddcb71acb29d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-200.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-200.md",
+      "originalSha256": "356dd29901aa20fc1e5ecc9319bcb13986f278269d7e4206a72a6c47d9da5b33",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Review Logs",
+          "sha256": "ccd37921ccef0b1562689cd7ecaf27f994d083bee3bb73e703470d7ca51eed9e"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-201-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-201-impl-review.md",
+      "originalSha256": "69b682bc57cdf5506991646cc2e14559eca158b0721d016ceef94956e8554cae",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-201-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-201-plan-review.md",
+      "originalSha256": "e0816799271101398ee15df413a174ad6639550765d9646a6b883b6484031e26",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-201.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-201.md",
+      "originalSha256": "41a87c757ffc914338d97bfea5320f82842229ae0e5aabcb96f3ee4930c527e2",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Review Logs",
+          "sha256": "494fd324c7c2a699280bfa1902fbcd15aba7ffd6f34f49644e8a26a2d5c65507"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-202-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-202-impl-review.md",
+      "originalSha256": "48973c82ca19cd9c537d8ed0c3d01746a0bfb005d70eb6a5edb00eab00b148fb",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-202-plan-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-202-plan-review.md",
+      "originalSha256": "00cf7d753963bbf214c61dbf8001c7377f202418c46a1053724960a5d8bb1868",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-202.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-202.md",
+      "originalSha256": "a834b2ebb70229c52ee9b88161f557c92279b9f4187775970a4b46e71db10ded",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Review Logs",
+          "sha256": "fab765523a7623b9cb6a45cb366663b8608b3622f58126bc30d0723df9b30cc3"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-805-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-805-impl-review.md",
+      "originalSha256": "22e13c376f9520118f88b7d600335a4ad7d4af9de7643383c47b45edc3895b89",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-805.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-805.md",
+      "originalSha256": "9126559c23ae22b81f68704e1b80c45f1b1206b38691d997494eaa814ebbc590",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-806-impl-review.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-806-impl-review.md",
+      "originalSha256": "0887e3aa32cd336bf36fb20e46d13a5f07c8160d1bbdf872d87ceef1f507511b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-806.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-806.md",
+      "originalSha256": "441e69645ddee2cc16ee51ab2859f60b147201edd9e4b56ab1f1bd513ff4ad55",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dapp-browser-cip30/task-plans/task-902.md",
+      "to": "specs/legacy/dapp-browser-cip30/task-plans/task-902.md",
+      "originalSha256": "be3b79addc05495190ea5d16364bdc8ec12c11fc2e3c4d8df17ec00d6b78dadd",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "### Submission receipts and history feedback — 2026-09-09",
+          "sha256": "ae3550277949a26e86c83a4f05ea97dbb455e9eaa055a0ced58c939d4bb2ba6b"
+        },
+        {
+          "heading": "### Done routes receipts to transaction history",
+          "sha256": "721944aa0a907546fb45c129239ee0052bbd4efcd9022818ee4af4ae723d6c5a"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/dependency-hygiene/dependency-hygiene-prd.md",
+      "to": "specs/legacy/dependency-hygiene/dependency-hygiene-prd.md",
+      "originalSha256": "2e09fd03ec333bb74decc5c98eee0fc6a280642e4f39549653204c3d311f6098",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Status Log",
+          "sha256": "6b1de6b3c3ddc5be5b77f9691d72c649e1ba70c630793d462078a836dad6ed23"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/dependency-hygiene/dependency-hygiene-tasks.json",
+      "to": "specs/legacy/dependency-hygiene/dependency-hygiene-tasks.json",
+      "originalSha256": "f11bd66428f6f3916684045181641033308c3c1a70d7831dd102d8f072f0c60d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dependency-hygiene/prompt.md",
+      "to": "specs/legacy/dependency-hygiene/prompt.md",
+      "originalSha256": "e70e05f940e72352e59dd07cd37934b7fc00a6dd3e37025f03d35c5b87f3f24f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dependency-hygiene/research/01-measured-divergence.md",
+      "to": "specs/legacy/dependency-hygiene/research/01-measured-divergence.md",
+      "originalSha256": "2e78d8f53641595c3d166fc16390e4bf899e168ea4bb151c90059133eab5c159",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dependency-hygiene/research/02-dependency-inventory.md",
+      "to": "specs/legacy/dependency-hygiene/research/02-dependency-inventory.md",
+      "originalSha256": "da2f7570259c9ad58b32d05ccef91d8b5e984114c72bddd8665e65f1faf947ed",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dependency-hygiene/research/03-crypto-conformance-baseline.md",
+      "to": "specs/legacy/dependency-hygiene/research/03-crypto-conformance-baseline.md",
+      "originalSha256": "4b537407e803c88ee1a787dd67c5b4ab8497520f76ca71478024b9b57e52b155",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dependency-hygiene/research/04-advisory-baseline.md",
+      "to": "specs/legacy/dependency-hygiene/research/04-advisory-baseline.md",
+      "originalSha256": "6bcdb92a4cf4c50f535a31a8e7947cd1a8f2a3526a2d5aa39b09c118419bc580",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/dependency-hygiene/research/05-advisory-ownership.md",
+      "to": "specs/legacy/dependency-hygiene/research/05-advisory-ownership.md",
+      "originalSha256": "10f36e8613c405a7ebc952bb04cd8ee95f3ebab91d7a384c22e072eae9ca41e4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/OVERNIGHT-SUMMARY.md",
+      "to": "specs/legacy/governance/drep-discovery/OVERNIGHT-SUMMARY.md",
+      "originalSha256": "43fe5c82650c68ecba192d60bff87fc63dd7f7e9b0e2c78aec63aadadf055949",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/README.md",
+      "to": "specs/legacy/governance/drep-discovery/README.md",
+      "originalSha256": "e1cbac1afef9fcc82baaf7fce48d31f92a76bc329dda673e46bf0a80067f356f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/api.md",
+      "to": "specs/legacy/governance/drep-discovery/api.md",
+      "originalSha256": "412234ffdd39c099386e1929b56a4300c8e8ffe810139c69799ecb28e9ce33cc",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/architecture.md",
+      "to": "specs/legacy/governance/drep-discovery/architecture.md",
+      "originalSha256": "5ecf59b669cebbcde2aa73b693f7751acd296eb40286137e36d93a07b1da9a22",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/auto-favorite.md",
+      "to": "specs/legacy/governance/drep-discovery/auto-favorite.md",
+      "originalSha256": "2a93328f2f369d0f4bdadda13e1e7441e2ec37a43c0f16c0f9f286c8848bb1d4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/cohort-selection.md",
+      "to": "specs/legacy/governance/drep-discovery/cohort-selection.md",
+      "originalSha256": "6ce4f1a4804f82bec034c6d8c0780f4bb4c7f2f139769fc84436914801f6080c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/design-decisions.md",
+      "to": "specs/legacy/governance/drep-discovery/design-decisions.md",
+      "originalSha256": "8ce4a98103ba8d427183efaf709ae665353c548e8d2185ff239bc540fedc1245",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/designs/current-vote-display-design.md",
+      "to": "specs/legacy/governance/drep-discovery/designs/current-vote-display-design.md",
+      "originalSha256": "95bcb3902145b9bc20e36e978ec3c5e2fd3ab6fd05d1e42dd8f26b0a6bcaf3a4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/designs/current-vote-display-ux.md",
+      "to": "specs/legacy/governance/drep-discovery/designs/current-vote-display-ux.md",
+      "originalSha256": "0062e7b24b870090f604ce067fe1d0bd7d24b72e96019c36fda5fee3f587abe9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/designs/drep-discovery-design.md",
+      "to": "specs/legacy/governance/drep-discovery/designs/drep-discovery-design.md",
+      "originalSha256": "dc7f0c42afc637fbe25b5c095364c05cae24fbeb6bf503da91f2938a3346423d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/designs/shared-design-tokens.md",
+      "to": "specs/legacy/governance/drep-discovery/designs/shared-design-tokens.md",
+      "originalSha256": "9cce5f8971a54d6036636d020f47781965511d9f5368b473bc4c8dee119f8d27",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/designs/v1-dedicated-section-directory-loaded-example.png",
+      "to": "specs/legacy/governance/drep-discovery/designs/v1-dedicated-section-directory-loaded-example.png",
+      "originalSha256": "d8c6211d45cbe8a84253e3b9ec3eedfe2a8277b158f162220bd67de4a363ccf5",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/designs/v1-detail-view-verified-anchor-example.png",
+      "to": "specs/legacy/governance/drep-discovery/designs/v1-detail-view-verified-anchor-example.png",
+      "originalSha256": "f4b450d881b28ace74853cabc203ad4be80d3cd0a81852c0ef3643b003bae663",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/directory-ordering.md",
+      "to": "specs/legacy/governance/drep-discovery/directory-ordering.md",
+      "originalSha256": "13f2bcff667eb361e2ede0512da00e73f5921c4758304f1a686e4179b0765fec",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/drep-discovery-pr-feedback-tasks.json",
+      "to": "specs/legacy/governance/drep-discovery/drep-discovery-pr-feedback-tasks.json",
+      "originalSha256": "739644e8b62736a112fd3699f4df54ce2068ff2ba3f4502f02f4b9e9a9ed0c97",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/drep-discovery-pr-feedback.md",
+      "to": "specs/legacy/governance/drep-discovery/drep-discovery-pr-feedback.md",
+      "originalSha256": "fe7fe43caa4d5df5eca72d769ee59f81cc748494eddb821263cdb40fb5c54f5c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/governance-drep-discovery-plan-tasks.json",
+      "to": "specs/legacy/governance/drep-discovery/governance-drep-discovery-plan-tasks.json",
+      "originalSha256": "2e9f10b8a216d363c21ef4e709137b93d1d7fce9d7882be303b4809279d1c637",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/governance-drep-discovery-plan.md",
+      "to": "specs/legacy/governance/drep-discovery/governance-drep-discovery-plan.md",
+      "originalSha256": "f9c123956e11f65b0e3b6dbbc3e710c3e8766cf3ae1a75ab0f82b7ed5d7ece4a",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Changelog",
+          "sha256": "263deaaa0d9316cef23470180031e9c99a0c8d74d52d648d98c3b59a39ea7bb6"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/metadata-field-policy.md",
+      "to": "specs/legacy/governance/drep-discovery/metadata-field-policy.md",
+      "originalSha256": "e72b7608bafac4a8a6b991d589711599b7d87b5c99f85baa608370d16d4229c2",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/navigation-handoff.md",
+      "to": "specs/legacy/governance/drep-discovery/navigation-handoff.md",
+      "originalSha256": "2368e4b3f11e9a56a67c1942a34906a74b1af24dee1ab0b5c37bcc07041b70f1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/research/external-research.md",
+      "to": "specs/legacy/governance/drep-discovery/research/external-research.md",
+      "originalSha256": "7230d0623f9c107186dc6efc256134c310d9ac44233befad76460cdbdc467675",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/routes.md",
+      "to": "specs/legacy/governance/drep-discovery/routes.md",
+      "originalSha256": "1b24728aa7a7243dd8097d0c14efb676b8f96cf762905e30616772fe21dcf47b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/search-filter-sort.md",
+      "to": "specs/legacy/governance/drep-discovery/search-filter-sort.md",
+      "originalSha256": "f9c453f264803d9ef8e0bdcc6ee04e1148dd834bfca174822599ab3329beb2ab",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/smoke-test-runbook.md",
+      "to": "specs/legacy/governance/drep-discovery/smoke-test-runbook.md",
+      "originalSha256": "15558c5e649de5333231bb047d87ac05e3785024cd7006a8662b992610134dd3",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/governance/drep-discovery/store.md",
+      "to": "specs/legacy/governance/drep-discovery/store.md",
+      "originalSha256": "f452ff29c0ed3c14f59bacdb2aa73b0d66b833518e8f733341ea25d4ca0ee659",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/ledger-flex-support/checklists/requirements.md",
+      "to": "specs/legacy/ledger-flex-support/checklists/requirements.md",
+      "originalSha256": "aa387873cea846f2387a895a96371fecfcf889eb81ecffefd3dda47b44542c14",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/ledger-flex-support/plan.md",
+      "to": "specs/legacy/ledger-flex-support/plan.md",
+      "originalSha256": "f0d2180115c050af372d5408eda79cd4b9a9d0794ea0a1e33a03f3f18b062328",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/ledger-flex-support/spec.md",
+      "to": "specs/legacy/ledger-flex-support/spec.md",
+      "originalSha256": "59ed67f20d305f8f538ce752842e4a0c1b44a68ffefd67346d3d09e42f1c714b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/ledger-flex-support/tasks.md",
+      "to": "specs/legacy/ledger-flex-support/tasks.md",
+      "originalSha256": "c9db58dfa93f2ee0addbac4bf31d8a1b1a5253328ee9096c24f1a2c8cf1eb109",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/research/08-task-108-deb-validation-handoff.md",
+      "to": "specs/legacy/linux-repackaging/research/08-task-108-deb-validation-handoff.md",
+      "originalSha256": "32517f4e890e58d2d55a8a4c391c51f2848813967d425f3e1270c9af10656fc7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/research/09-task-109-rpm-validation-handoff.md",
+      "to": "specs/legacy/linux-repackaging/research/09-task-109-rpm-validation-handoff.md",
+      "originalSha256": "5420888c7b16ac5c3cb1e9b93b8bfe68f6c7ecdd038a8c63434b7601ad600fde",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/research/task-108-ubuntu-24.04-deb-runtime-validation.sh",
+      "to": "specs/legacy/linux-repackaging/research/task-108-ubuntu-24.04-deb-runtime-validation.sh",
+      "originalSha256": "cddd71cfc429564ae0af8d702fc4f8d03f2b54ce65cb399bd404ebefedd6be99",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/task-plans/task-108-impl-review.md",
+      "to": "specs/legacy/linux-repackaging/task-plans/task-108-impl-review.md",
+      "originalSha256": "f736b939be197668be58afd285f54891a933a302701bf1793f86f27b2ae94783",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/task-plans/task-108-plan-review.md",
+      "to": "specs/legacy/linux-repackaging/task-plans/task-108-plan-review.md",
+      "originalSha256": "d0d838f6ef464faf47e5795c990995a563867888fd000083d99cf760374b29f1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/task-plans/task-108.md",
+      "to": "specs/legacy/linux-repackaging/task-plans/task-108.md",
+      "originalSha256": "96b2dba133d779e922c87c114003556c788a627f4214d91dcdf81aefc2f0f455",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/task-plans/task-109-impl-review.md",
+      "to": "specs/legacy/linux-repackaging/task-plans/task-109-impl-review.md",
+      "originalSha256": "5f6147931921ee0f0a9b84e992cc82b33f3f1ea1c54b97e2a0c3359dfc74d9b1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/task-plans/task-109-plan-review.md",
+      "to": "specs/legacy/linux-repackaging/task-plans/task-109-plan-review.md",
+      "originalSha256": "88d42fc3b48e533df91bbf048fd7ed174401f77f20cbaca1a62b3cc5f50c99b4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/task-plans/task-109.md",
+      "to": "specs/legacy/linux-repackaging/task-plans/task-109.md",
+      "originalSha256": "bbd0ca5f7f197c7acaf9dbea0ffc329f06283f39019c13e39cf501b4538b9bbf",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/watchdog-entry-point-prd.md",
+      "to": "specs/legacy/linux-repackaging/watchdog-entry-point-prd.md",
+      "originalSha256": "69704aaa54e72a992266eb2f76d1d611ded331d17c8b57bae1c54233aa1bc5c5",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repackaging/watchdog-entry-point-tasks.json",
+      "to": "specs/legacy/linux-repackaging/watchdog-entry-point-tasks.json",
+      "originalSha256": "e842a13a364b2adb2045cf4e6836ce01c2cddc0e836743a692a649ba0ff16ba3",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repo-publishing/arch-signatures-prd.md",
+      "to": "specs/legacy/linux-repo-publishing/arch-signatures-prd.md",
+      "originalSha256": "240029212faefad38daf73db404aeff222e4608a947478d4d600f808e7887e98",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repo-publishing/arch-signatures-tasks.json",
+      "to": "specs/legacy/linux-repo-publishing/arch-signatures-tasks.json",
+      "originalSha256": "dc3d25cfe4208b6408112ebb04f398a20dc41a52f45f82ebff9a63566243e415",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repo-publishing/deployment.md",
+      "to": "specs/legacy/linux-repo-publishing/deployment.md",
+      "originalSha256": "50328d07817d633ea30d996170cb7c3213d75ae5581d95585bfd6f7c7a0cd0ef",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repo-publishing/retention-plan.md",
+      "to": "specs/legacy/linux-repo-publishing/retention-plan.md",
+      "originalSha256": "a26b09e17197e5baad646be1fd1e2455c2b81b66dc3db9d4cda57482edaef8c7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repo-publishing/retention-prd.md",
+      "to": "specs/legacy/linux-repo-publishing/retention-prd.md",
+      "originalSha256": "1785e2f942a56fb66365a8ce14b32d13a28d4b81ed46de3f84d5b76a031de445",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repo-publishing/retention-tasks.json",
+      "to": "specs/legacy/linux-repo-publishing/retention-tasks.json",
+      "originalSha256": "d97546badc331139b5361430da024c4b31c89d735529b5058e8163715583af74",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repo-publishing/upload-validation-prd.md",
+      "to": "specs/legacy/linux-repo-publishing/upload-validation-prd.md",
+      "originalSha256": "9190cdc8cc0c6ad1ac19194dfd506c9184f96585831adb4fa5488c9a5249a50d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/linux-repo-publishing/upload-validation-tasks.json",
+      "to": "specs/legacy/linux-repo-publishing/upload-validation-tasks.json",
+      "originalSha256": "92328300b22e849d7b1a868cf74b9c241dd210bea39bda6785ec030393179383",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/mithril-partial-sync-ja-copy-review-round-2.md",
+      "to": "specs/legacy/mithril-partial-sync/mithril-partial-sync-ja-copy-review-round-2.md",
+      "originalSha256": "0569e77a811607d44c25208951c370df789ca404b429561ade55fba1213a1e31",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/mithril-partial-sync-ja-copy-review.md",
+      "to": "specs/legacy/mithril-partial-sync/mithril-partial-sync-ja-copy-review.md",
+      "originalSha256": "f88e2e01f4b4bf5cf89728793410bff847a873673b940d802e08d3bb63aa567e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/mithril-partial-sync-ja-copy-table.md",
+      "to": "specs/legacy/mithril-partial-sync/mithril-partial-sync-ja-copy-table.md",
+      "originalSha256": "edc7ebe5d83327a92eaf1a4052d463a92d4a1c74738bf79f7779a4217e3d1e6b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/mithril-partial-sync-prd.md",
+      "to": "specs/legacy/mithril-partial-sync/mithril-partial-sync-prd.md",
+      "originalSha256": "2c6a6df8a336ceee21857da0188f88f06d448fbc78ceb36a41ed4ebc63b565ef",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/mithril-partial-sync-smoke-test-cheat-sheet.md",
+      "to": "specs/legacy/mithril-partial-sync/mithril-partial-sync-smoke-test-cheat-sheet.md",
+      "originalSha256": "c4049bfa348b7aac6ddd560201514c27112f0cb2685bea896a11c296e330b09c",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Version history",
+          "sha256": "7f5e8420a7e22501eaae1c76ad308d41c70e1223eca7eec9de4085bfa1f78916"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/mithril-partial-sync-tasks.json",
+      "to": "specs/legacy/mithril-partial-sync/mithril-partial-sync-tasks.json",
+      "originalSha256": "2ab7e019a125e5f07692dad02829f1ce5dedcc38f53a735a548e8099b0a5b5a9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/mithril-partial-sync-ux-refinement-prd.md",
+      "to": "specs/legacy/mithril-partial-sync/mithril-partial-sync-ux-refinement-prd.md",
+      "originalSha256": "926c7b408164672abebf3a417fdb917c24c0f85424a6e5e3517bb26b56e32d10",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Decision Log",
+          "sha256": "9df0bf83909df90ecb7984a36763c7357d5d26932ede4ded905c9f1f797fae2b"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/mithril-partial-sync-ux-refinement-tasks.json",
+      "to": "specs/legacy/mithril-partial-sync/mithril-partial-sync-ux-refinement-tasks.json",
+      "originalSha256": "23ac9f17c76b12b896494a321acd8381fd70214a015688f60464e0071f25f50a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/prompt-ux-refinement.md",
+      "to": "specs/legacy/mithril-partial-sync/prompt-ux-refinement.md",
+      "originalSha256": "6d18b5e8fa5d1a9e0d8d41f0a0d3df0015883b064eac48a5597346fa0b5f54c0",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/prompt.md",
+      "to": "specs/legacy/mithril-partial-sync/prompt.md",
+      "originalSha256": "5752d6f2eacf56ff450e1c037ea8103413ccdad90da9d0122c30950aa341eb3c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/01-codebase-and-cli-findings.md",
+      "to": "specs/legacy/mithril-partial-sync/research/01-codebase-and-cli-findings.md",
+      "originalSha256": "bd2573a9e2e738fa8e2815e253498ca471d913eeea02f71cfc9a307ac0e69dae",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/02-validation-spike-results.md",
+      "to": "specs/legacy/mithril-partial-sync/research/02-validation-spike-results.md",
+      "originalSha256": "84ed3d2b4d77e9233c9e0a76b197724019b54e4d599e32ddca8905a2cb2b5bbf",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/03-task-100-shared-contract-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/03-task-100-shared-contract-notes.md",
+      "originalSha256": "1ee251834e120cdd713b31c3ed94ad918567d9ac0a6975c4b560dd17ca1e7202",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/04-task-101-ipc-wrapper-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/04-task-101-ipc-wrapper-notes.md",
+      "originalSha256": "0c063ce45a435e9dfee47f118379459174d382b3cbd0c28910dabe4ff3a5aaa7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/05-task-102-coordinator-seam-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/05-task-102-coordinator-seam-notes.md",
+      "originalSha256": "0702315ce0745aabd505627fde75e708c44685be5ee2a5109e74261837ab51c5",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/06-task-103-node-lifecycle-seam-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/06-task-103-node-lifecycle-seam-notes.md",
+      "originalSha256": "84d8166f86a2e99b6a6fe988f332d85ffc21cf8477bb0cc9f4c355f26a17608b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/07-task-200-service-skeleton-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/07-task-200-service-skeleton-notes.md",
+      "originalSha256": "a5fb9bb3ee75d3ae5c89dab388adca141d2a7024fa4b966c226f38d5ddc7fd42",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/08-task-201-range-and-staging-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/08-task-201-range-and-staging-notes.md",
+      "originalSha256": "e6647147f1bc68daf3db39c3db7be90a08b6ce315d0e7567cfdef68179a05ec6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/09-task-202-download-and-verification-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/09-task-202-download-and-verification-notes.md",
+      "originalSha256": "47898c053d1a8f1f47c0f21a28d59ccd6d59b689a5ed1046ce725a2894f1730c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/10-task-203-conversion-and-cutover-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/10-task-203-conversion-and-cutover-notes.md",
+      "originalSha256": "ed5d9a46939fb502edb965d2ca1b5fd38ba36a383e2f7e3b1e9f2e64cdc8f16a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/11-task-204-cancellation-and-recovery-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/11-task-204-cancellation-and-recovery-notes.md",
+      "originalSha256": "1221832e665873a02190a9394e2b270220aad59a824b4570633a519907a1df36",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/12-task-300-renderer-store-and-app-wiring-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/12-task-300-renderer-store-and-app-wiring-notes.md",
+      "originalSha256": "f6f1fb0eb700a8a3eb946166e076a807a8172732f7991b4dcaec4a4022424c55",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/13-task-301-diagnostics-cta-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/13-task-301-diagnostics-cta-notes.md",
+      "originalSha256": "96f3ce547f821ba2997b1bd1a6369930f22d06bc6e8a3e41744bbf6306a06b58",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/14-task-302-confirmation-acknowledgement-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/14-task-302-confirmation-acknowledgement-notes.md",
+      "originalSha256": "f508e6d907545e27abaef5fca8936d0f1871a5f30df22c7eb1253b39a867fb06",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/15-task-303-overlay-reuse-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/15-task-303-overlay-reuse-notes.md",
+      "originalSha256": "cb866064684d63ffde80430728259fe37be68472aed8ca66444f4160637f0159",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/16-task-304-storybook-coverage-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/16-task-304-storybook-coverage-notes.md",
+      "originalSha256": "b5667cd02bc2fcc180e3c8c9c68765b030d85e3b78bf8605894a409445b2c9f9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/17-task-400-automated-test-coverage-notes.md",
+      "to": "specs/legacy/mithril-partial-sync/research/17-task-400-automated-test-coverage-notes.md",
+      "originalSha256": "ed44a02b457e49c1420d50e721fce453018f2ebff2e513b179b1c874453b891f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/18-task-401-manual-qa-results.md",
+      "to": "specs/legacy/mithril-partial-sync/research/18-task-401-manual-qa-results.md",
+      "originalSha256": "198f6cd24897f03f7c205a60c9b8de961615c10ae7fbadeb5a853877d13154c7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/research/19-ux-refinement-state-and-gaps.md",
+      "to": "specs/legacy/mithril-partial-sync/research/19-ux-refinement-state-and-gaps.md",
+      "originalSha256": "5155812ea169ec6e9d43b47a71053f00fad343c41a8f3c6003753fd2087a0f5e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/README.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/README.md",
+      "originalSha256": "387258b6d6db3167f49b2e377f631b0e929127a156641307b3cce07456f0fedb",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/.gitkeep",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/.gitkeep",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-101-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-101-impl-review.md",
+      "originalSha256": "acdf99357991c9af2e0d5c15d3953a4c3d09b1e7230881059bb8cc6e4af041e2",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-101 — Implementation Review Log (append-only)",
+          "sha256": "acdf99357991c9af2e0d5c15d3953a4c3d09b1e7230881059bb8cc6e4af041e2"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-101-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-101-plan-review.md",
+      "originalSha256": "4fa0de9c972d515288c1a12336f1a73ccf38bccd08590830dc6b7be97186a95e",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-101 — Plan Review Log (append-only)",
+          "sha256": "4fa0de9c972d515288c1a12336f1a73ccf38bccd08590830dc6b7be97186a95e"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-101-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-101-research.md",
+      "originalSha256": "67277f11f32d58e053f8d506a428af71e0005470f6eb2604eb671f29e76d9c5f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-101.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-101.md",
+      "originalSha256": "baa32b9e2441210c6169e892f452cbe8f1c3035a4aaf01f500e4e2331bfc368c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-102-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-102-impl-review.md",
+      "originalSha256": "3c744aa856790590e422640d6e0bc681f3670a8a3f9adb6381ff052fefb770ad",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-102 — Implementation Review Log (append-only)",
+          "sha256": "3c744aa856790590e422640d6e0bc681f3670a8a3f9adb6381ff052fefb770ad"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-102-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-102-plan-review.md",
+      "originalSha256": "bdcb28b386c1ba2b7fa32275fda98410feb487e3d22502474e6b73f3cd28bfc9",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-102 — Plan Review Log (append-only)",
+          "sha256": "bdcb28b386c1ba2b7fa32275fda98410feb487e3d22502474e6b73f3cd28bfc9"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-102-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-102-research.md",
+      "originalSha256": "a3f88ea1efebfc02671e8a30a6caba2e0617f70cca689afd543887bcdb0b524a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-102.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-1/task-ux-102.md",
+      "originalSha256": "48d0eceaaf950510ddb00ca68665bd219af30b6bf91f1f78c73a31dd88bbd21e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/.gitkeep",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/.gitkeep",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-201-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-201-impl-review.md",
+      "originalSha256": "75d28fbb59ec579a333faf3acd13926e08e08c8ffffb1974a1c431308485ecb8",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-201 — Implementation Review Log (append-only)",
+          "sha256": "75d28fbb59ec579a333faf3acd13926e08e08c8ffffb1974a1c431308485ecb8"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-201-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-201-plan-review.md",
+      "originalSha256": "b4e7b347e727878711df1d182bedb21b8b8549c989c1f2e87fd97d4503fc86dd",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-201 — Plan Review Log (append-only)",
+          "sha256": "b4e7b347e727878711df1d182bedb21b8b8549c989c1f2e87fd97d4503fc86dd"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-201-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-201-research.md",
+      "originalSha256": "792aefe87e3e2e0c559fac78e2230eb2b8f2818b9eaeff0d8c5e887faf35ceaf",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-201.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-201.md",
+      "originalSha256": "eb559df7ca7101d304989f0de014aa62b8c21a2521c39c9e478927c78b40d106",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-202-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-202-impl-review.md",
+      "originalSha256": "8cf3b5096328ff35e4a63bdff547f1a547e7a35af2410a9914a17f3968046187",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-202 — Implementation review transcript (append-only)",
+          "sha256": "8cf3b5096328ff35e4a63bdff547f1a547e7a35af2410a9914a17f3968046187"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-202-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-202-plan-review.md",
+      "originalSha256": "8e96c3871b53a1d23dc913f4ff343dc5ac51c2a5f668210a5435ac0e03617f5e",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-202 — Plan review transcript (append-only)",
+          "sha256": "8e96c3871b53a1d23dc913f4ff343dc5ac51c2a5f668210a5435ac0e03617f5e"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-202-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-202-research.md",
+      "originalSha256": "3420950d05f2a18a3ce5eb61d931c05f0fb81e9a41563a27ab35f1c591787c45",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-202.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-202.md",
+      "originalSha256": "6d8f2b11e2338c8ad0f1a7d289ff22876bafe02117656f853c2a821e608ef316",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-203-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-203-impl-review.md",
+      "originalSha256": "7a80c9d1f863d64f125bcbc4ddf54f2e24ec2fd03247fa60ea169a33a72f38c8",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-203 — Implementation review transcript (append-only)",
+          "sha256": "7a80c9d1f863d64f125bcbc4ddf54f2e24ec2fd03247fa60ea169a33a72f38c8"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-203-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-203-plan-review.md",
+      "originalSha256": "67ab91f9a1f6d3162b48f18fdb25b550fafb28e3f004e1b15157a73c83815ec3",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-203 — Plan review transcript (append-only)",
+          "sha256": "67ab91f9a1f6d3162b48f18fdb25b550fafb28e3f004e1b15157a73c83815ec3"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-203-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-203-research.md",
+      "originalSha256": "da10ea9c892572f78d3a6160c93f090f44c454b548b2f85ef18ff480065b19d8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-203.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-203.md",
+      "originalSha256": "2e51fc7359c59e5e00c07586931f093904ffd82b539275ef50fad8a414e9b6ca",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-204-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-204-impl-review.md",
+      "originalSha256": "dc209310b2462c13058727e20a357d30719ec20213a0523b82df2f2db95db391",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-204 — Implementation review transcript (append-only)",
+          "sha256": "dc209310b2462c13058727e20a357d30719ec20213a0523b82df2f2db95db391"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-204-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-204-plan-review.md",
+      "originalSha256": "f1e84ea72708d35c4ff8429d2dddb763c5d0db51b13f1e25135ad40cb4de2a9a",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-204 — Plan review transcript (append-only)",
+          "sha256": "f1e84ea72708d35c4ff8429d2dddb763c5d0db51b13f1e25135ad40cb4de2a9a"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-204-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-204-research.md",
+      "originalSha256": "4f97e60880d42866ad0d819ae814ee2e56832c485217432dac62a8c2a85418a7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-204.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-2/task-ux-204.md",
+      "originalSha256": "4b0cb0bd33a6fd9ec7191afb80816f46e4f2e64cd225207218564597e67f7ee1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/.gitkeep",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/.gitkeep",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-301-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-301-impl-review.md",
+      "originalSha256": "8fe13b66fb1e4b6dc217533124861a52c1ce6190603afbe377c0021c132c2edb",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-301 — Implementation & Code Review Log",
+          "sha256": "8fe13b66fb1e4b6dc217533124861a52c1ce6190603afbe377c0021c132c2edb"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-301-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-301-plan-review.md",
+      "originalSha256": "58a63599715da28ce8e9c7dfe42d8b9589ffed03f4e6f3b2ddd4fbef156cd4dc",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-301 — Plan Review Log (append-only)",
+          "sha256": "58a63599715da28ce8e9c7dfe42d8b9589ffed03f4e6f3b2ddd4fbef156cd4dc"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-301-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-301-research.md",
+      "originalSha256": "86d8849ca777956b22d6934a7baf7aec74209f3496b6cff68d514c5b3066eea6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-301.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-301.md",
+      "originalSha256": "46fc75a28cacf7b21bb223b77df9b1db9993ee8b8bb0579cca7fbeed7affb682",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-302-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-302-impl-review.md",
+      "originalSha256": "d9c28fcebe46da1257262f7d24ca3177f87bb80839110c1858e7fd70611b66b4",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-302 — Implementation / Code-Review log (append-only)",
+          "sha256": "d9c28fcebe46da1257262f7d24ca3177f87bb80839110c1858e7fd70611b66b4"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-302-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-302-plan-review.md",
+      "originalSha256": "a45086dcd781e3b2174cd040784bdc5ebb78f66a7b0db5b179cd39bfa94dad10",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-302 — Plan Review Log (append-only)",
+          "sha256": "a45086dcd781e3b2174cd040784bdc5ebb78f66a7b0db5b179cd39bfa94dad10"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-302-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-302-research.md",
+      "originalSha256": "70bb5eaf70a8f62d845a09ea5de30eb159dfc1417164ee733395112064cc5a43",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-302.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-302.md",
+      "originalSha256": "71476a61dbf60cbed1571092d0bcae9f526f4f4ff685aaf52b5cf711b7190da8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-303-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-303-impl-review.md",
+      "originalSha256": "93ae6a89c1735b6e5843c63a616b5cd87a07c1a73553ac63fd2171f7e2e0f240",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-303 — Implementation review log (append-only)",
+          "sha256": "93ae6a89c1735b6e5843c63a616b5cd87a07c1a73553ac63fd2171f7e2e0f240"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-303-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-303-plan-review.md",
+      "originalSha256": "e091b5a78d3d3f81af10be97419a379e734f6e6d944af757ff85e50f02fe4d79",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-303 — Plan review log (append-only)",
+          "sha256": "e091b5a78d3d3f81af10be97419a379e734f6e6d944af757ff85e50f02fe4d79"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-303-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-303-research.md",
+      "originalSha256": "b87dbcdb635f48ea862ef73ec0a4c5c559ef89394476e0a1d3b5c654794cc4db",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-303.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-303.md",
+      "originalSha256": "9c6b3b61bc300c79b53ed63cbce60390a60c5b3d4a97bd3a90da9fc73d5bb4d7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-304-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-304-impl-review.md",
+      "originalSha256": "155d15541a1b5997c7c5c68b069358a8ad2b326a5f77a679da46bf8eca97fd98",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-304 — Implementation & Code-Review Log (append-only; Implementation/Code-Review entries appended later)",
+          "sha256": "155d15541a1b5997c7c5c68b069358a8ad2b326a5f77a679da46bf8eca97fd98"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-304-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-304-plan-review.md",
+      "originalSha256": "35df3c66f5923187cae072669492f06b4aa81af59f3eb35ea12a674bc5f22ce0",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-304 — Plan Review Log (append-only)",
+          "sha256": "35df3c66f5923187cae072669492f06b4aa81af59f3eb35ea12a674bc5f22ce0"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-304-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-304-research.md",
+      "originalSha256": "ed9db4131da70ac66d0659e16cac95f8f1bd61cba0accbc08db0089ee8f2b38a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-304.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-3/task-ux-304.md",
+      "originalSha256": "e6799384bd881c22d02dce043f0aa52030a8059c786a93b9156e647f6e0d6814",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/.gitkeep",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/.gitkeep",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-401-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-401-impl-review.md",
+      "originalSha256": "b7f7e73fd45ebba9bd3497ca2bee7c3186562470cde8d1000fbc998eb863f7ee",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-401 — Implementation & Code-Review log (append-only)",
+          "sha256": "b7f7e73fd45ebba9bd3497ca2bee7c3186562470cde8d1000fbc998eb863f7ee"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-401-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-401-plan-review.md",
+      "originalSha256": "614f618bc6f870a2341b69834761cde4e8d998a590d3afd9aeb86dac0a1d869f",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-401 — Planning review log (append-only)",
+          "sha256": "614f618bc6f870a2341b69834761cde4e8d998a590d3afd9aeb86dac0a1d869f"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-401-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-401-research.md",
+      "originalSha256": "673a89bc115af73bc32e5801ae49a1e81a1837435f4ae555518626842b678418",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-401.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-401.md",
+      "originalSha256": "c7c60080fd46c859336bac95d9de3ef9a5eb364d6e3f18f4d40047415565a335",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-402-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-402-impl-review.md",
+      "originalSha256": "67b0e49a786153484fcacab616f86ac22324943ba226dacc8ec27e073f91a30f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-402-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-402-plan-review.md",
+      "originalSha256": "4666beb9aef7a82f045802aeb0bf112c7c61b5b5e6470c89d0a7fc09e498db56",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-402 — Plan Review Log",
+          "sha256": "4666beb9aef7a82f045802aeb0bf112c7c61b5b5e6470c89d0a7fc09e498db56"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-402-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-402-research.md",
+      "originalSha256": "82d5fbf7dba503cfc470225a3ebfc98dd3cbcc833933e4b7ca279a8154476ed7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-402.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-402.md",
+      "originalSha256": "c59b6557add6b08239c8498a58c0074273940916df95a4b7b02f820b849880fb",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-403-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-403-impl-review.md",
+      "originalSha256": "383ef6108fa71a855e28db6a6766b6f06aba8bae1a6e68b91077c40ccc20d34b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-403-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-403-plan-review.md",
+      "originalSha256": "bf71b92b44bb8fa7a74b028bcc759c29063d337f9555658bcd71c23225f02dd8",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-403 — Plan Review Log",
+          "sha256": "bf71b92b44bb8fa7a74b028bcc759c29063d337f9555658bcd71c23225f02dd8"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-403-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-403-research.md",
+      "originalSha256": "8ef6fe6feebca3da12fbad2770bc6e3892883b0ac2168b3171be9d3e8b6ac545",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-403.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-403.md",
+      "originalSha256": "3ba8b9dc23eb330a932d99934ea1bf39cf2abca63bff558623f472e2fe7fdfc5",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-404-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-404-impl-review.md",
+      "originalSha256": "34eb803d8fde1444094f3fc066865e9765ead53cf9f975c9bec7d330ce33933b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-404-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-404-plan-review.md",
+      "originalSha256": "ac30b81d2db5d987b6fa71b0bdd53de4753903d0e40c1c09d939715a68d726a5",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-404 — Plan Review Log",
+          "sha256": "ac30b81d2db5d987b6fa71b0bdd53de4753903d0e40c1c09d939715a68d726a5"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-404-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-404-research.md",
+      "originalSha256": "77f8afdbba065cd8e729162aa56e766053b9eedf15406276e8b25ad748ff21b6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-404.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-4/task-ux-404.md",
+      "originalSha256": "2913911d838ef042198d646626cd96cab64942f1c422eaf2052afdec6cf562da",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/.gitkeep",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/.gitkeep",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-501-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-501-impl-review.md",
+      "originalSha256": "52a19ebe4a474fcd72967d88282b387982880889c82c3d300335db2c04e5e5df",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-501 — Implementation review log (append-only)",
+          "sha256": "52a19ebe4a474fcd72967d88282b387982880889c82c3d300335db2c04e5e5df"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-501-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-501-plan-review.md",
+      "originalSha256": "f57170081bd50ed377823bfb4bf82accde3a0a84ddccb07a4da63cad75686b92",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-501 — Planning Review Log",
+          "sha256": "f57170081bd50ed377823bfb4bf82accde3a0a84ddccb07a4da63cad75686b92"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-501-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-501-research.md",
+      "originalSha256": "bf91799ce4440117ad6c12c0f169c996dc93690c55ffe661fd7df52d185d149f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-501.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-501.md",
+      "originalSha256": "2e3c8d0d8820ca1f7eb6be9d7bc97453ce6154718083d48fad745dbf98f0d184",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-502-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-502-impl-review.md",
+      "originalSha256": "a75b57dae684f08fc7f5b030ebdb04193188e1a28913aa31ba4640215055fc18",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-502 — Implementation review log (append-only)",
+          "sha256": "a75b57dae684f08fc7f5b030ebdb04193188e1a28913aa31ba4640215055fc18"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-502-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-502-plan-review.md",
+      "originalSha256": "f10bedc28bd449adb60d9fcdb51352516cf825479e8b420e0fa1b59258b15de6",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-502 — Planning Review Log",
+          "sha256": "f10bedc28bd449adb60d9fcdb51352516cf825479e8b420e0fa1b59258b15de6"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-502-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-502-research.md",
+      "originalSha256": "56f00fc780002063fad01cccab79616ad589835060944f448c5f5bb7d2e4c587",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-502.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-502.md",
+      "originalSha256": "f4d125b6ca36a49ba22ac0c9b0d51f8699e8ed3621f3b96dfe9e3c96416e24a2",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-503-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-503-impl-review.md",
+      "originalSha256": "300b7c757276dc5babc36798a2c05820b18a58bd6ab4a8f5a29bf3c6ed765411",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-503-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-503-plan-review.md",
+      "originalSha256": "ad0a052b909b0c526781e5e66e72412e79be4ba465e1bdcc584d737af1648596",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-503-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-503-research.md",
+      "originalSha256": "9397e743a1a6dff72ab547a96654eed8b641b86c5e27dc57d7a6bf9266dfb399",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-503.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-5/task-ux-503.md",
+      "originalSha256": "d36012ea40d5d7abdfddba889052087bb08698f285f8623a0ba8b968ae2ab7a1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-6/.gitkeep",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-6/.gitkeep",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-6/task-ux-601-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-6/task-ux-601-impl-review.md",
+      "originalSha256": "ccd2afeec143e9ae28202e0bd8aef6a25cc35292f83acfbc563c5b6b7dae5482",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-601 — Implementation Review Log (append-only)",
+          "sha256": "ccd2afeec143e9ae28202e0bd8aef6a25cc35292f83acfbc563c5b6b7dae5482"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-6/task-ux-601-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-6/task-ux-601-plan-review.md",
+      "originalSha256": "dc407be44fc0ef35fd89f4d99b33db011f3419cfc1de796a789c74ae15dda76f",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-601 — Plan Review Log (append-only)",
+          "sha256": "dc407be44fc0ef35fd89f4d99b33db011f3419cfc1de796a789c74ae15dda76f"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-6/task-ux-601-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-6/task-ux-601-research.md",
+      "originalSha256": "79ef2c8f1cae5ec4ba587f2589d7791b82187a7054b62f742fa5db594b59bfd5",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-6/task-ux-601.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-6/task-ux-601.md",
+      "originalSha256": "a456405a21bd63f30c89e57c44a08360687d57d00290554e6a19ce86930dfdd6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/.gitkeep",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/.gitkeep",
+      "originalSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytePreserved": true,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-701-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-701-impl-review.md",
+      "originalSha256": "1ac94138bbe1bc07ce4f226a546bded9492e342020789cb764eb5e6875d46c4e",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-701 — Implementation Review Log (append-only)",
+          "sha256": "1ac94138bbe1bc07ce4f226a546bded9492e342020789cb764eb5e6875d46c4e"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-701-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-701-plan-review.md",
+      "originalSha256": "532a2ab57311b917272b49b8670301aa0793758f38ca7e2021cd849225541daf",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-701 — Plan Review Log (append-only)",
+          "sha256": "532a2ab57311b917272b49b8670301aa0793758f38ca7e2021cd849225541daf"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-701-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-701-research.md",
+      "originalSha256": "b0a647fdea2ba5207f78a6f32a27892055771625f34955982734078890c731a9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-701.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-701.md",
+      "originalSha256": "d2579f2565d3f80583be83c7a8df25487f18673eb2566107cde104d2d0e8a9dc",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702-impl-review.md",
+      "originalSha256": "521a12f3557343e6d698a1c49a9d33024e57ad87c19784d55156345c9f2a2ea8",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702 — Implementation Review Log (append-only)",
+          "sha256": "521a12f3557343e6d698a1c49a9d33024e57ad87c19784d55156345c9f2a2ea8"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702-manual-assessment.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702-manual-assessment.md",
+      "originalSha256": "dc3530c355dd750f9e3544979e6d863504a9b298102db1e6afb1999baced9678",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702-plan-review.md",
+      "originalSha256": "e3fcdf4459ecaa8d9f6a840422b90cff73b6a379dd811ae48c8ec0554b93b759",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702 — Plan Review Log (append-only)",
+          "sha256": "e3fcdf4459ecaa8d9f6a840422b90cff73b6a379dd811ae48c8ec0554b93b759"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702-research.md",
+      "originalSha256": "79126cfeaf5f2be8e7ea7adce095841b00bc7924d4835305e7ebe963eff793d3",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## 6. Operator-owned execution log",
+          "sha256": "3d19d14edb8155ec2a56d9d4a55ca4a5e5e1a2432efc02faab45907155eab1a6"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702.md",
+      "originalSha256": "c88c4c9f73cf9ba0fc484eb9d016571fc8d8b7508c86cfad64ccf54325b3bcb9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-copy-overview.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-copy-overview.md",
+      "originalSha256": "eaa5729bcc6799d48ad9b287f5f47092273707afc5dfca16bff2035033a9ed01",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-decisions.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-decisions.md",
+      "originalSha256": "08c3bf276111c508e4538833931511553c7b06cba53039c3cd5178a4385b386c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-impl-review.md",
+      "originalSha256": "16931bf31cbf1a5400a3cd82e5952779fb44f8476600328a98469574c7f45c0f",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702a — Implementation Review Log (append-only)",
+          "sha256": "16931bf31cbf1a5400a3cd82e5952779fb44f8476600328a98469574c7f45c0f"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-plan-review.md",
+      "originalSha256": "9052c0174394afce682b0c09b8bec718ad2a7ea263ed50a96eca65dcc55bf541",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702a — Plan Review Log (append-only)",
+          "sha256": "9052c0174394afce682b0c09b8bec718ad2a7ea263ed50a96eca65dcc55bf541"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a-research.md",
+      "originalSha256": "64cc4f966e545fca3161171649d760cda2ba63d6be473056176409bba8ee4248",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702a — Research Log (durable findings)",
+          "sha256": "64cc4f966e545fca3161171649d760cda2ba63d6be473056176409bba8ee4248"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702a.md",
+      "originalSha256": "51c1c1b37c900755cb2d35bda6de595a15417b9b2e813f126ec23bf5a32fbe21",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-a.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-a.md",
+      "originalSha256": "4aa06c75dd4cd8846690a94fb219c94bdfded101d778be10dce5e21d54ee85c7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-b.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-b.md",
+      "originalSha256": "351e4f90c8dd90d31939fb1c888a1d2f4e7e663c5e0087310ca5050622138e56",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-c.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-c.md",
+      "originalSha256": "4628317bc57099bffcd3ce56b29cfc9cae460772b229b6c2c7b8132d936c0e71",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-d.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-d.md",
+      "originalSha256": "dc037f35e9160efd3055ece6a148ff02ba7ac16ae78f060fac3dcc8eed302667",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-e.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-e.md",
+      "originalSha256": "2dce8cb689d8f0f068299cef4999e6945e94945c21b2b06d6550b59530d078c4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-f.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-f.md",
+      "originalSha256": "d53374343a52adc33a4d3141a15845960ed99b0eee02586fc345dcbe113c0b84",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-g.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-g.md",
+      "originalSha256": "05ee0cf5fa65f49ab1cd90fb5ad28bf0a0baa58fa103f5b4420186b070db01dd",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-h.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-cat-h.md",
+      "originalSha256": "663447fd079de655b1880f25ef0dc9107128ca3ce8eba1c579d57496f6248f91",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-decisions.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-decisions.md",
+      "originalSha256": "9bf4160f63a9afb5c36f3a7c56313d6fc70270a365a8d55a7162653cd0883edf",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-impl-review.md",
+      "originalSha256": "e4168f5ba306896402bb8a6e8a5c22f6909e5f00d09f5825d23a6ae84ffc3434",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-plan-review.md",
+      "originalSha256": "3ec215389be95748e76435ffceb809762a7c25b6fe1ff1166713796ac312dd1b",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702b — Plan Review Log",
+          "sha256": "3ec215389be95748e76435ffceb809762a7c25b6fe1ff1166713796ac312dd1b"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b-research.md",
+      "originalSha256": "9611a03b9a76016af913133b329a5e8ee8b425420eb95bbd24f8b5c9277a4800",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702b.md",
+      "originalSha256": "e60aedde0304995862e625b32bbfdb533f34e692a4a98e17790a1e4e08ccce85",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-code-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-code-review.md",
+      "originalSha256": "15452c3f1deed7b9abcb9ab12c13f056117be049799047dbf911b8449ce4702a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-decisions.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-decisions.md",
+      "originalSha256": "2e7fee0c8227dd339f845927fd8f2088bb96a5b3450958092ffc426456fa69b2",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-impl-review.md",
+      "originalSha256": "a063c475140dfe9230e083565e54e88a6cd2281c546d770facf8f16c2e5c09be",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-plan-review.md",
+      "originalSha256": "5bd7b95e54d1eb3533a5d8528592033e7bdb300e186b044004f9b6d221b74e02",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702c — Plan Review Log",
+          "sha256": "5bd7b95e54d1eb3533a5d8528592033e7bdb300e186b044004f9b6d221b74e02"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c-research.md",
+      "originalSha256": "8b62ac94ab5cdb91f3a1a8bc4e99c05c7dbf82974e42d9258f28538d35ef268d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702c.md",
+      "originalSha256": "8d95e9d6e92dd14edc37d7fe1fea0a2f88153fc436982dc8d236d8e4585f6996",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-a.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-a.md",
+      "originalSha256": "9d9468ecd1264dbae646885e642fb257ffa17ca98ee72b99a1f9cd6642e231c2",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-b.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-b.md",
+      "originalSha256": "bad9080982a7f2a0aac930c11d8b76a08a8275d8c7c966c0f32377e42cd14cc7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-c.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-c.md",
+      "originalSha256": "97d594d4bc9882831895533d8e4cf59a65cbc7b90a1e59c14199551de85f0506",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-d.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-d.md",
+      "originalSha256": "95508e5ceaa4acf06cb79040c1cbebd1e7d96b1b71a1871c75864f462d1dd1d7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-e.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-cat-e.md",
+      "originalSha256": "e9004756a1a613407d808c3df747420f9781ee4e9e460727cb4878abeea344f0",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702d-cat-e — cancel teardown: terminate the process group, reap on quit, and log the cancel lifecycle",
+          "sha256": "e9004756a1a613407d808c3df747420f9781ee4e9e460727cb4878abeea344f0"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-impl-review.md",
+      "originalSha256": "ac89be8c519720b5f33c3053e7e3abe65b33944f1726189bff006878849f065e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-plan-review.md",
+      "originalSha256": "8c62a5f44b3f899aee84399db7ff0421c8fc99ae9760a5d82bd22566ab780d86",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-702d — Plan Review (append-only)",
+          "sha256": "8c62a5f44b3f899aee84399db7ff0421c8fc99ae9760a5d82bd22566ab780d86"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d-research.md",
+      "originalSha256": "6d7f5c6a436a6ead2cda94118ea0606508b15121af0e6c362e2f90de987bd44c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-702d.md",
+      "originalSha256": "612bbcfe383ff660d6b33a09ac0a0b559192949e5bbd61c83d04e3c73c948d84",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-impl-review.md",
+      "originalSha256": "c3ccd261005863aa3b8278a3b60783302975df2f3263597764e9e3aa4de0beb4",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-703 — implementation review log (append-only)",
+          "sha256": "c3ccd261005863aa3b8278a3b60783302975df2f3263597764e9e3aa4de0beb4"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-a.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-a.md",
+      "originalSha256": "240109904edc3cd308ae34dd9d0bdc6866eb834162ce63f9cee7f422b6b07736",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-b.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-b.md",
+      "originalSha256": "baf297744ddb792a66ddb2ec68ca7b3b5a3a57153d911a58c318068cb3173c1e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-c.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-c.md",
+      "originalSha256": "1dea327222ba894bd4ae3691582f3d18aa9b9faa4e2597862b644f8fb04f83c8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-d.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-d.md",
+      "originalSha256": "0ace81cc359ffb2edd19f1e3c38b14b4b8dee3ecf7882b3b0794e33044a6f3f3",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## 1.4 — Types: append the error code (append-only union edit)",
+          "sha256": "7c7105ad83c1bd741dccff430be54ce759b071f6c57708f425dab1c5c18023af"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-e.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-e.md",
+      "originalSha256": "95479ba77efb188dfeb533d0df0b2090c0e79468eb820b2f9edb6dc4b358d662",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Step 1.1 — Extend the error-code union (append-only)",
+          "sha256": "3d7a8db1855929f3bd57ff56080162126116d6cb1bd3736632022a2217fd1e58"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-f.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-f.md",
+      "originalSha256": "77981f5a09037bfd54855c987f5c62f239654f43930b2149cf9948cf29476b58",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-g.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-cat-g.md",
+      "originalSha256": "569b2935cc9f5633141d4886ea9a28fb15f2a504193ace9fb5dc21cd39a4d0d3",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-plan-review.md",
+      "originalSha256": "176041135340f5b4e9368acba44b431f74ed7e252a13e30930236435c2d7bb64",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-703 — plan review log (append-only)",
+          "sha256": "176041135340f5b4e9368acba44b431f74ed7e252a13e30930236435c2d7bb64"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703-research.md",
+      "originalSha256": "d2e9fc760fead736380b5c574d8579b93ab4a144b5a31fd99af2f9adaebf724c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-703.md",
+      "originalSha256": "06101bf4e1cfe55b7d14dfe7a79d6cb8eb606e7e7eee0988074ad42165148beb",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "### DD-703-11 — T15 rejection handling: catch + resync + log; no new UI surface",
+          "sha256": "f1a469ba11323bde6860dd81708d5080c90f144a80dbe5c48eb4ec42be5331f9"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-impl-review.md",
+      "originalSha256": "520d8b96cd447b241ba75e3799e1072e25c1c3b8f37610bd8ce89ec7cc982d88",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-704 — Implementation review log",
+          "sha256": "520d8b96cd447b241ba75e3799e1072e25c1c3b8f37610bd8ce89ec7cc982d88"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-a.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-a.md",
+      "originalSha256": "74b37b1fc916f05faba48df8d2597396c7a0ced7f5bdf10cf574deb46d1b41b2",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-b.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-b.md",
+      "originalSha256": "9b373cd945dbb20f84174a4ab0dbd7706bf496fab52c1f04c2548477de63508a",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "### B-5.2 — `cancel()` double log",
+          "sha256": "f9beacc28204ccd32b67572afdcb177006fc3c44ffbe55ee769b8d1b57748985"
+        },
+        {
+          "heading": "# Step B-6 — Log-prefix hygiene in `MithrilBootstrapService` (pure log strings)",
+          "sha256": "e67571857246ccb83d875fe22fa750f2f2b3155dbe4b43c7ee203615bae0f550"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-c.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-c.md",
+      "originalSha256": "fb93bf1500ffef5a51229eec442e70a0a368847b3e3d444135d2de5a9f03416f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-d.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-d.md",
+      "originalSha256": "c520f79b8f1fddac3845274613d22c9ab81014ba934b0b64bf37becdc89d361c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-e.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-e.md",
+      "originalSha256": "7c53df31e7421c499017862dc9d0c53157ff4282df00e087179ca90e8fdea0ff",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-f.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-f.md",
+      "originalSha256": "c0046a021c4c282583ad6c6fc54a9a48a48e58b8ddb9eec87c3762a42d68b6e0",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-g.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-g.md",
+      "originalSha256": "e70cfa412f2ffbb3cacb829b6661820d6bdb80b33cf988981c53a27037ddee6f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-h.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-cat-h.md",
+      "originalSha256": "be26667d3572b7fd3814ac8122a0854d4103e81959bdde48b5f70da365b7be41",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704-plan-review.md",
+      "originalSha256": "32c3e5e195d6dab295c618f5bdfca75e3c835b0023a35da54ea3b2b3b2b0bb42",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-704 — plan review log",
+          "sha256": "32c3e5e195d6dab295c618f5bdfca75e3c835b0023a35da54ea3b2b3b2b0bb42"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-704.md",
+      "originalSha256": "d36af9c56f6471d97573104d3621a2ceb44a9a548747589f5ee0ee19a63543ed",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-705.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-705.md",
+      "originalSha256": "17357e9f6f9a7e63e9407d3422364d75e65270454b015c272f6160c533922dae",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-impl-review.md",
+      "originalSha256": "5513656be4b4acc33951529e83234f5de14abd55b21f6d144d540528f1d59e98",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# task-ux-706 — implementation review log",
+          "sha256": "5513656be4b4acc33951529e83234f5de14abd55b21f6d144d540528f1d59e98"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-a.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-a.md",
+      "originalSha256": "60b3cf52831ddde40976b8a6ab1d357072cbb0dd28e2c0502a6726aa88280ba7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-b.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-b.md",
+      "originalSha256": "84ffabe0e90e67ed68316a9945fc3fabe04dfae6dd1ae75cf4984897d57bc766",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-c.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-c.md",
+      "originalSha256": "12fdb0c5e00190674e0ac508bd99293de0092d52b0d4940cbdc12d6c7b1830aa",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-d.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-d.md",
+      "originalSha256": "b82394ae570cff11f8c88e550e9389407308e8097f4af6404750068cffc6b2de",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-e.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-e.md",
+      "originalSha256": "1494b851a138d3814208353b4a55117c228886ed3360a78e7281591556d98319",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-f.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-f.md",
+      "originalSha256": "d5c4a126d5e46574d0015d5aace9bc866883c305b0677f50dc36ce79fdd43c78",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-g.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-cat-g.md",
+      "originalSha256": "bdffb0acb9de704c4b7a2e844c98b33b904e2bc94608f8a4abf2d6bd4c03d3aa",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-plan-review.md",
+      "originalSha256": "60883d9bd4b610aefe9a524ef9c1c3629502538f3d4a6bc9c0f4173a97c140c9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-research.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706-research.md",
+      "originalSha256": "358339cc6befacb100eb3c50b16fc69c1e2e67f1b1f555cd1c6f5cf3b33f00ab",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans-ux-refinement/phase-7/task-ux-706.md",
+      "originalSha256": "8e848a60730f9feb53bb7f58bf237094296705b2a4a922be49549b149171aee8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-001-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-001-impl-review.md",
+      "originalSha256": "f502299ab9fffeb5a68b5ab3a812d013766b49961df0386cc6d4de3f3dc5434e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-001-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-001-plan-review.md",
+      "originalSha256": "074fa572fbee99ec65369e77f1cd4433243ee08e9f3940d67626f44d54b87ceb",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-001.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-001.md",
+      "originalSha256": "0df93f7a0ddccc0082eb07cef94bda8952c58400c72c9a62aba8d5c7324c3642",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-002-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-002-impl-review.md",
+      "originalSha256": "c4709284ad99d18776faa80fba9259ddfbde14ac31ad10f6968e8bb2325bbc2c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-002-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-002-plan-review.md",
+      "originalSha256": "af04eba8a10d0e8b03d5271f557f332bc145283f43210a2e01823b66dd6302a6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-002.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-002.md",
+      "originalSha256": "7aa06b6f6f69dfce000cf09009c2eebe57fa6c2af9d0babafe0dce4db362cfce",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-003-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-003-impl-review.md",
+      "originalSha256": "d770765cd70be98092d8a09cfd4e5cf6f065af7b6730f4914afced9dacb42a13",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-003-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-003-plan-review.md",
+      "originalSha256": "653af27da78c20313e3e802d51b24b43afb670b80f09fbff1fe4cd9233389e24",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-003.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-003.md",
+      "originalSha256": "8b1d8faff479416573aa047b16420c5b357f78fc9bcd4e739fc046ffd3d52520",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Review Logs",
+          "sha256": "1b436d266aa6d4f49a8bc41d19f57a6d097b56f969fefb4d1a20cf1544dc222c"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-004-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-004-impl-review.md",
+      "originalSha256": "2dbb0d3130cfd97a3bbed38dfe199290d1a103a4b76b24de89db74278b919b5e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-004-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-004-plan-review.md",
+      "originalSha256": "3c32ce66953d35160164951d1f6edbaca6bdb0752621eb6933c1b0d26dc04a77",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-004.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-004.md",
+      "originalSha256": "f80154d0649d308fd73547ea97c257d9825e9dc583cf710156607b1f7abf24d9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-100-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-100-impl-review.md",
+      "originalSha256": "bf7e6620ace2e9e27fd025d9d6c0e12c635c87e18c00f70652ce2c2bb1ce254f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-100-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-100-plan-review.md",
+      "originalSha256": "1c945931532365a775ea745b373943f65dbdbdb1c3ad64aa608ec67fafbd0173",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-100.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-100.md",
+      "originalSha256": "879a14e73edec2dfe366d0652894ed1150f2787b707be58291b881a3e0b54034",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Review Logs",
+          "sha256": "507d6fd03c7f6c971d46dd11a230ec40e3a4ddb68590a230f08833629d956631"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-101-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-101-impl-review.md",
+      "originalSha256": "27fed40a52fc9147e19cf3687cb99d7df3e156645f69fd201c8a7e5116542691",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-101-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-101-plan-review.md",
+      "originalSha256": "13da494e2220a273572543e532918c93cfd520b421fb58fee7d2a94784a83b1f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-101.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-101.md",
+      "originalSha256": "48e2b256f56c0e1f86d45863bce9dc6b880a1c4e98870ef214c0594c2165dac4",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "## Review Logs",
+          "sha256": "192d97f63f9808581fbbbd7901458cf1302b6fa907881ee58084dc7c91882d2b"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-102-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-102-impl-review.md",
+      "originalSha256": "e6ef66bae524deeb69336e86473b40b1f5f5431aca7595abe3c069f360646065",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-102-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-102-plan-review.md",
+      "originalSha256": "f0f927882c9c4f0bf8f7dfa250b07739d41de0afea6dad4bcb5bf01389320efe",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-102.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-102.md",
+      "originalSha256": "f849a512dab25330f97d5006cf0aa13aaf5acbcf092fe1a492c5ffe4cda4556b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-103-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-103-impl-review.md",
+      "originalSha256": "c7d72e15828976114ab4b6cbbb0fab767724882097ec3e3dd00ff7e52b814660",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-103-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-103-plan-review.md",
+      "originalSha256": "dbe4b28d91fed8bcfa581d06cb4739bf09e1541e4a9b76f570ab045cf622d730",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-103.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-103.md",
+      "originalSha256": "142236e0ad9ecfbc3d0031c8db93423769d881460b16d9c583fa5cb0f6145ba2",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-200-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-200-impl-review.md",
+      "originalSha256": "769c26a66c9cc9a82cb5e07de9a6658084dff6e327566cf5b63d037c2f0dc705",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-200-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-200-plan-review.md",
+      "originalSha256": "76d27a4a66b69e26067abb36719f4e508a7b9867f3a22025c4c9c9f533b43cf3",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-200.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-200.md",
+      "originalSha256": "762271fa8ab22d6cdd1b1c54eb93641de6801dbbffba96d6b5e1cb14c24eda96",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-201-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-201-impl-review.md",
+      "originalSha256": "86e27eaf16b3b51431e0a36a3b985c69e13c9810987930fc6782b81e99c002f6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-201-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-201-plan-review.md",
+      "originalSha256": "9fd4b9c18af8513a413e8ab4e23958fdaf914004a45eb3ed72b79c84e57a171e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-201.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-201.md",
+      "originalSha256": "0df49d3a11f35e909b6e53bdaf352e6bffc420c9f201008cce0a06c3315f8618",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-202-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-202-impl-review.md",
+      "originalSha256": "ceba6b795255e95bc5449df01d6e526f962c48f521cb9b5bbda26375099fc734",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-202-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-202-plan-review.md",
+      "originalSha256": "1c2681c3837842ed7c43440da9c7dc1598624245107ccb3359b66ff02022938f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-202.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-202.md",
+      "originalSha256": "1fb0e074cdb8fca40d9bdf796d97b5dec0f314cfd22d220f3f4272d02edbe5b8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-203-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-203-impl-review.md",
+      "originalSha256": "040e537ad809f71a18f11861ddaf137856fa81e30c9ce2d7bfa140a09c309bf4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-203-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-203-plan-review.md",
+      "originalSha256": "6f596b0e0b42f2c0e83d62283eb622402966c95a64f5d08148173d3ddce9f0c0",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-203.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-203.md",
+      "originalSha256": "964ccce4437ad44d644b514c7a20209b7c540f8d7ebed9ae80a45bb2d04e95fb",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-204-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-204-impl-review.md",
+      "originalSha256": "2574c2bab7c73bb44d3de7d7ce99374b68e43fa921d77a58ab149ef7f24b5e64",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-204-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-204-plan-review.md",
+      "originalSha256": "abbb79b36714349eafe954cf35ee818d4593d78dd230433acd1ede2ac019afc0",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-204.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-204.md",
+      "originalSha256": "c58624faddb0f97d33a98634abb244146ecad0d05bfe334f28cb088034a84b15",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-300-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-300-impl-review.md",
+      "originalSha256": "338f0dfb10e8f7ef574f2139c4431ff3a713d408b51b853aa8eedb868d77ebbb",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-300-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-300-plan-review.md",
+      "originalSha256": "08057a4232c41ecd34e16cca3bb51eb1b8c08e2e86279a8911d58889339ba420",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-300.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-300.md",
+      "originalSha256": "73ce278b56d4462dc0504ef6a054e8e5a9ddf67ccfb5c0770c122c90b67aae35",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-301-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-301-impl-review.md",
+      "originalSha256": "6c0f227ec2ae357269cb507eb5487f9a9acfefefc29597a993138ae1a92da34e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-301-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-301-plan-review.md",
+      "originalSha256": "e4168e1cebc4ab4cad52871cf77bede058e1913cb4034551751c9f2054bdb777",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-301.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-301.md",
+      "originalSha256": "2d90e213e97a8b9e94a152278bff104056b6e15bc266ad404b03002b692a179a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-302-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-302-impl-review.md",
+      "originalSha256": "e288a6d80979631eb0581a80a20163c1f5863b39382e760495e315e0b2b4010c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-302-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-302-plan-review.md",
+      "originalSha256": "b7517e69153a9ede8ec833834d344babf80caf584d092ad7a1c5c0770dc62721",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-302.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-302.md",
+      "originalSha256": "a611195ea22aa728724de5f10055d4f81c22455a66a8dc5ae61dc620e563cd20",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-303-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-303-impl-review.md",
+      "originalSha256": "b47e50f2cf1c9ada29cc58fe16f17ef2d096c00c7432760b1deadfafa51ca4b0",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-303-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-303-plan-review.md",
+      "originalSha256": "86daed682b0a218c6847c0beaa1db7a15fe21fab5dae4cba134a640d170d9598",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-303.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-303.md",
+      "originalSha256": "794e287f0c7c4b3a1d6795d0c549136c6e910b9ec116193e469d69a167fa27ad",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-304-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-304-impl-review.md",
+      "originalSha256": "5185905206d5ee6c5a95e1317e99e3a5e0887b1eb418275867d552524ffabfc3",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-304-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-304-plan-review.md",
+      "originalSha256": "17018a0b99bd431fe85202a6f9dca78a1d99ea03a614b3531e62af43e90e1c0b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-304.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-304.md",
+      "originalSha256": "4e031105a106764d790e4f64ef6740bb2bf94817400a83acbc3f2799b1a02e5d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-400-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-400-impl-review.md",
+      "originalSha256": "32340a79c4f7e4bee48a1962a2f89ebb5e015ce77236de1fdcd8074cb362ac0c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-400-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-400-plan-review.md",
+      "originalSha256": "90a9cb544cbd8240e1e180cea751d3b44c93382d105ccc631579ca363fd42150",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-400.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-400.md",
+      "originalSha256": "22de4151015b3812c70adc44ef2645bbc3b8a946641dbf15448466186f383111",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-401-impl-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-401-impl-review.md",
+      "originalSha256": "d4de51d3e7620f277a1219b5607bacb81bd0182d01c4067a33287af35d7375ac",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-401-plan-review.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-401-plan-review.md",
+      "originalSha256": "901b16e0d89d9cee6e9e9cafd7c761bce416d14351c97693b9482909efc38bc4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-partial-sync/task-plans/task-401.md",
+      "to": "specs/legacy/mithril-partial-sync/task-plans/task-401.md",
+      "originalSha256": "9a2f6052c958cd40c92a5cd5727d3b22a0d3b5fe4efa69b7bea73d757d781223",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-watchdog/mithril-watchdog-tasks.json",
+      "to": "specs/legacy/mithril-watchdog/mithril-watchdog-tasks.json",
+      "originalSha256": "477f390504d85c119aaad0dc5e21e446d4813bc346dc3b7bea3d0e6bc008e1a4",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril-watchdog/research/01-typescript-mithril-survey.md",
+      "to": "specs/legacy/mithril-watchdog/research/01-typescript-mithril-survey.md",
+      "originalSha256": "568ff3ffca239874e832092cd8e630b55b0848fef64dc62493d816fc90ca291f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/bootstrap-cardano-node-tasks.json",
+      "to": "specs/legacy/mithril/bootstrap-cardano-node-tasks.json",
+      "originalSha256": "0d60e32fa6e85212c5a9ce508fb990edcdfefb4a5b972f129faababf3996b2a7",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/bootstrap-cardano-node.md",
+      "to": "specs/legacy/mithril/bootstrap-cardano-node.md",
+      "originalSha256": "a1c2a20e1d01dbe16acd3623fe53a0a19286476f48ff74993b610b6edf9f86d8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/chain-storage-pr-review-fixes.md",
+      "to": "specs/legacy/mithril/chain-storage-pr-review-fixes.md",
+      "originalSha256": "167549109bee0996bb02be194b5295a77bab62d9d0949b996b959b1d6d08fc43",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/design-progress-view-composition.md",
+      "to": "specs/legacy/mithril/design-progress-view-composition.md",
+      "originalSha256": "bb05bac78ee69f5fd3b41e81ecbe62bd6aa59a3ff13b34cc23aabc576b06f674",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "### Design Changelog",
+          "sha256": "7977cf37e8841a6b6460f7bcc9b1bcc64584542f3b307dbc8145fc45a22f1268"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril/design-waterfall-step-indicator.md",
+      "to": "specs/legacy/mithril/design-waterfall-step-indicator.md",
+      "originalSha256": "4cf27d43d74bbd4260f0e32f4c297632000defe397154101dd0720c0598120ec",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "### Design Changelog",
+          "sha256": "16c8513a99021f1eca2839ed35d7eed398da8a7a001e4d54158bda20b0aa876c"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril/mithril-snapshot-ux-changelog.md",
+      "to": "specs/legacy/mithril/mithril-snapshot-ux-changelog.md",
+      "originalSha256": "09dafc947417a7440e004b90d5b9f3cd322e659e2d3e2bc3dfe42b768c2a46dc",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# Mithril Snapshot UX – Changelog",
+          "sha256": "09dafc947417a7440e004b90d5b9f3cd322e659e2d3e2bc3dfe42b768c2a46dc"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/mithril/mithril-snapshot-ux-tasks-backend.json",
+      "to": "specs/legacy/mithril/mithril-snapshot-ux-tasks-backend.json",
+      "originalSha256": "421935feb69a41a3fda38342cf5082a4ef240c3ee9aec340497a6e71dc99b12a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/mithril-snapshot-ux-tasks-component-ux.json",
+      "to": "specs/legacy/mithril/mithril-snapshot-ux-tasks-component-ux.json",
+      "originalSha256": "a63f33b5a8bb73e3fce9d899175ec828c5ecef7f30b0e1c74b60bd20bd155b38",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/mithril-snapshot-ux-tasks-polish-testing.json",
+      "to": "specs/legacy/mithril/mithril-snapshot-ux-tasks-polish-testing.json",
+      "originalSha256": "ceb127408705670381244513c4caabed2cc7e36808c3e182c7d2cb5c1fd0c833",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/mithril-snapshot-ux.md",
+      "to": "specs/legacy/mithril/mithril-snapshot-ux.md",
+      "originalSha256": "ba2add2e24ca09013685dc3bcc38e2c5b2fc1c5fa8fa319b8439bb1dee70787c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/research/mithril-bootstrap-client-notes.md",
+      "to": "specs/legacy/mithril/research/mithril-bootstrap-client-notes.md",
+      "originalSha256": "ee48d33619f374b88d7dcf917263b672ef83d3fdf887a1d90e89c374bd7881db",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/research/mithril-bootstrap-process-output.md",
+      "to": "specs/legacy/mithril/research/mithril-bootstrap-process-output.md",
+      "originalSha256": "3b61f2797891824787ec4aa17be798623eb17fc73da7cc640c63ad2f0359c15b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/research/mithril-bootstrap-ui-model.md",
+      "to": "specs/legacy/mithril/research/mithril-bootstrap-ui-model.md",
+      "originalSha256": "0e680a4bf5db141e86a9a7e59c443c6b0437a4868f231899b7b96ce738f11505",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/research/mithril-bootstrap-ux-notes.md",
+      "to": "specs/legacy/mithril/research/mithril-bootstrap-ux-notes.md",
+      "originalSha256": "5452e51c11c48ad99085ffebb0f7c0b86640f968a5c06fdce4ad50915458d438",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/research/mithril-chain-storage-hardening-summary.md",
+      "to": "specs/legacy/mithril/research/mithril-chain-storage-hardening-summary.md",
+      "originalSha256": "7209d1f1da41347394efdeffd730221fc9e80306ff3492a1a15048a4a43b5fec",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/mithril/research/mithril-windows-darwin-installer-issues.md",
+      "to": "specs/legacy/mithril/research/mithril-windows-darwin-installer-issues.md",
+      "originalSha256": "7b55e2d21097211822aecd1c23141022b080ee5edbb124f8199124ef71721732",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/nodejs-deps-update/alerts-baseline.json",
+      "to": "specs/legacy/nodejs-deps-update/alerts-baseline.json",
+      "originalSha256": "902c9c45d227c5c917436492af98eea768e626b04e958f815b08315dead79786",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/nodejs-deps-update/checklist.md",
+      "to": "specs/legacy/nodejs-deps-update/checklist.md",
+      "originalSha256": "bbc8e22fe4d1f32d09e6a51d72a6655b7c25429238d989609d182c0d6471a03d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/nodejs-deps-update/js-alert-disposition.json",
+      "to": "specs/legacy/nodejs-deps-update/js-alert-disposition.json",
+      "originalSha256": "8175f8f3c0ef9593555a50d18deb4a9942adc723a0bb52a384ae504612c9532a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/nodejs-deps-update/js-audit-final.json",
+      "to": "specs/legacy/nodejs-deps-update/js-audit-final.json",
+      "originalSha256": "bd287d759b42f17aa46c4e379a3db8203310aed3ec53371c595d3882b9db45e5",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/nodejs-deps-update/plan.md",
+      "to": "specs/legacy/nodejs-deps-update/plan.md",
+      "originalSha256": "75762db7e228c8871b1a355291cc14e9ea0ee3aeb9635bf4e5ce799657ee4579",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/nodejs-deps-update/progress.md",
+      "to": "specs/legacy/nodejs-deps-update/progress.md",
+      "originalSha256": "6302934b2d91c54197db1e222f3038ccd0f598b5ac3f56dd5b612f2a4ad68b39",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/nodejs-deps-update/spec.md",
+      "to": "specs/legacy/nodejs-deps-update/spec.md",
+      "originalSha256": "916c6569d869134974d55caf85465d0095fed5a3d854dac5beb4a6b7e8756066",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/nodejs-deps-update/tasks.md",
+      "to": "specs/legacy/nodejs-deps-update/tasks.md",
+      "originalSha256": "e5c10a5f85498944d144f6207c4261e8ea5478729ae7591cb625dd634060a16c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/readme.md",
+      "to": "specs/legacy/readme.md",
+      "originalSha256": "d8d64cdb1d2356a10bf13038f99c4a59eb0fb587f2fb4e4bf4107bef255044fd",
+      "bytePreserved": false,
+      "protectedSections": [
+        {
+          "heading": "# Plans & Implementation History",
+          "sha256": "d8d64cdb1d2356a10bf13038f99c4a59eb0fb587f2fb4e4bf4107bef255044fd"
+        }
+      ]
+    },
+    {
+      "from": ".agent/plans/shared-test-environment-packaging/checklists/requirements.md",
+      "to": "specs/legacy/shared-test-environment-packaging/checklists/requirements.md",
+      "originalSha256": "33d8a5fe6e57bce06e3f743494599be2dec72eea94890d9bf0e8435f657dc237",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/shared-test-environment-packaging/linux-acceptance.md",
+      "to": "specs/legacy/shared-test-environment-packaging/linux-acceptance.md",
+      "originalSha256": "189db734ccf85b43ce8427a16c0c14bac4c84b02f6fd5563e29d2a94184fb617",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/shared-test-environment-packaging/nixos-testing.md",
+      "to": "specs/legacy/shared-test-environment-packaging/nixos-testing.md",
+      "originalSha256": "87690eacb1291a516ef8b72dcf7820fc558c14254da0b9b1b4f1a334e5194a41",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/shared-test-environment-packaging/prompt.md",
+      "to": "specs/legacy/shared-test-environment-packaging/prompt.md",
+      "originalSha256": "4bf54060a4593ca140ccefec477a9377baf77861595d608d80e503443ecd58d6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/shared-test-environment-packaging/shared-test-environment-packaging-prd.md",
+      "to": "specs/legacy/shared-test-environment-packaging/shared-test-environment-packaging-prd.md",
+      "originalSha256": "7388de1149a10f6f2255fd8501eb9897c073112163e48cd4af7ea74e304def8f",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/shared-test-environment-packaging/shared-test-environment-packaging-tasks.json",
+      "to": "specs/legacy/shared-test-environment-packaging/shared-test-environment-packaging-tasks.json",
+      "originalSha256": "cd020beb9cb2a1bb40b154f49dd236897941e5e2f4a94ea980acfe2601e43a04",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/shared-test-environment-packaging/spec.md",
+      "to": "specs/legacy/shared-test-environment-packaging/spec.md",
+      "originalSha256": "54250e217aabbc5d37e19ee29a6ac3872d3084b53032aa0f45bfbe98296b1e8d",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/shared-test-environment-packaging/windows-macos-testing.md",
+      "to": "specs/legacy/shared-test-environment-packaging/windows-macos-testing.md",
+      "originalSha256": "078f561da24c3f01c35178153f83beec43b7127f6d14d1dffadf28ba4bd716f8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/watchdog/integration.md",
+      "to": "specs/legacy/watchdog/integration.md",
+      "originalSha256": "f908de48480ebb17ea6c820e1fcae7de70293cbc3292f372f9039da8ea64e3f5",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/watchdog/prompt.md",
+      "to": "specs/legacy/watchdog/prompt.md",
+      "originalSha256": "47eea209a40b80d4034554cc8f7cf4912459c8f3ade9390ab17e90c2908eba3e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/watchdog/test-coverage-and-security.md",
+      "to": "specs/legacy/watchdog/test-coverage-and-security.md",
+      "originalSha256": "53cf813cc78e8c91dd0453b2554132896b9c380636f1f8169aade10f0ea2ef4c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/watchdog/watchdog-prd.md",
+      "to": "specs/legacy/watchdog/watchdog-prd.md",
+      "originalSha256": "97c3cfbf4da8e15ce14080767629089c78ebb74f19548c5f2576cccb17186b48",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/plans/watchdog/watchdog-tasks.json",
+      "to": "specs/legacy/watchdog/watchdog-tasks.json",
+      "originalSha256": "0e76aa2533a81aa08ca0fe9468a39f20016b6ad3c863b6201ffe45b6c65b374b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/readme.md",
+      "to": ".specify/legacy-index.md",
+      "originalSha256": "874013499abb2e08ab7bca658791b1bd6f9d2965cf60abfba0774ddaed2de6bb",
+      "bytePreserved": true,
+      "protectedSections": [
+        {
+          "heading": "### `/plans` — Implementation History",
+          "sha256": "8ad0852d73d6b54e6edad7119ec28bbeb3f330b89f7eadc87a96dd9758710439"
+        }
+      ]
+    },
+    {
+      "from": ".agent/skills/bech32-encoding-decoding/SKILL.md",
+      "to": ".specify/skills/bech32-encoding-decoding/SKILL.md",
+      "originalSha256": "b26c8ddbed8e236019e7d8ecb13699b37a48da3e283c87dac827cd715e93a0ee",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-doctor/SKILL.md",
+      "to": ".specify/skills/cardano-cli-doctor/SKILL.md",
+      "originalSha256": "9953976b6a8f9d4ab79cbb05c3355a4f291ed6a422d98df1bebe9d01b7b18890",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-doctor/reference/doctor.md",
+      "to": ".specify/skills/cardano-cli-doctor/reference/doctor.md",
+      "originalSha256": "a0546bd806f2e51deceb5da5757d3862f35dfe888087ca787f2a61c5aec84e0a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-doctor/scripts/cardano-cli-doctor.sh",
+      "to": ".specify/skills/cardano-cli-doctor/scripts/cardano-cli-doctor.sh",
+      "originalSha256": "a5c89be0dfe5897f1cfeb40fcb75109e00c5f5ef09f0408cb335d266c45424f1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-plutus-scripts-operator/SKILL.md",
+      "to": ".specify/skills/cardano-cli-plutus-scripts-operator/SKILL.md",
+      "originalSha256": "a93102645eacdb273636ea8745ecb0e42ce7d987b3956881d05a86d9d1353d53",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-plutus-scripts/SKILL.md",
+      "to": ".specify/skills/cardano-cli-plutus-scripts/SKILL.md",
+      "originalSha256": "54264c1e5988b155c1cf71f30c7bbf07b2dccc69d9f78f2eb350d4f5a1b589d8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-plutus-scripts/reference/script-spend-template.md",
+      "to": ".specify/skills/cardano-cli-plutus-scripts/reference/script-spend-template.md",
+      "originalSha256": "e35a49c66ebcd4928c1dd24dab12663a6e02dc379c16229bd9c04f62347b7482",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-staking-operator/SKILL.md",
+      "to": ".specify/skills/cardano-cli-staking-operator/SKILL.md",
+      "originalSha256": "5f0d15a648551acefcd919b9250c0bf4e12caa24c735a1ea64ec0a0eaaa5937c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-staking/SKILL.md",
+      "to": ".specify/skills/cardano-cli-staking/SKILL.md",
+      "originalSha256": "6b8d9e1994b424c674c477eecc43f6d0f8b2f46b2e7d0e57db9483822dc69182",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-staking/reference/staking.md",
+      "to": ".specify/skills/cardano-cli-staking/reference/staking.md",
+      "originalSha256": "913757d73ec5ecf0ffc3a494fc30dad188fdd5bf012804218d95ff5dff660110",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-transactions-operator/SKILL.md",
+      "to": ".specify/skills/cardano-cli-transactions-operator/SKILL.md",
+      "originalSha256": "cc09471e59825e266cf9540434cc55d12bb6e4d0ed1ec00ffd0fe0a381f040b2",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-transactions/SKILL.md",
+      "to": ".specify/skills/cardano-cli-transactions/SKILL.md",
+      "originalSha256": "c6d5e5aa413e472915acef2fa5e2fba5b56862094ee6cd19039680c7b08e0b71",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-transactions/reference/tx-send-ada.md",
+      "to": ".specify/skills/cardano-cli-transactions/reference/tx-send-ada.md",
+      "originalSha256": "cf0196edde5916a6e59f811af73dae0734e180e68a1276498784dc69b7d0cf9b",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-wallets-operator/SKILL.md",
+      "to": ".specify/skills/cardano-cli-wallets-operator/SKILL.md",
+      "originalSha256": "e1973333aaa7d6a0c0275b7dfafe71b16ec15d375e34594297a017a7c9be4fc9",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-wallets/SKILL.md",
+      "to": ".specify/skills/cardano-cli-wallets/SKILL.md",
+      "originalSha256": "9b709fd01d9af1575f3a5e60efe68c2b1f020b801de94ac1722dcd3136ce222c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-cli-wallets/reference/wallets.md",
+      "to": ".specify/skills/cardano-cli-wallets/reference/wallets.md",
+      "originalSha256": "2d493c02703b7168709f8f5e3f2f1320fbf635577874c41211e26fe01d2d81b8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-protocol-params/SKILL.md",
+      "to": ".specify/skills/cardano-protocol-params/SKILL.md",
+      "originalSha256": "0ce846065ff56a05b593af6bc5378cd5e95e19bb814805c7474700f23c77fb4e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cardano-protocol-params/reference/pparams.md",
+      "to": ".specify/skills/cardano-protocol-params/reference/pparams.md",
+      "originalSha256": "12a44d5893eba7337c2d9d22385043b9e1f598d3299cd7411f64737e50b54b35",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/cbor-encoding-decoding/SKILL.md",
+      "to": ".specify/skills/cbor-encoding-decoding/SKILL.md",
+      "originalSha256": "b46569e2a0aa8f83dd935e5141eef1ca8f26621e68b6a8c0615e3071e57c56c5",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/e2e-test-creation/SKILL.md",
+      "to": ".specify/skills/e2e-test-creation/SKILL.md",
+      "originalSha256": "931e9cb4ca055326cc2e989269996a62d3c02959090e9da2fdc453dd92522df1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/evidence-rules/SKILL.md",
+      "to": ".specify/skills/evidence-rules/SKILL.md",
+      "originalSha256": "cfd116f63b68c47351b1b0821b075aa66206e4cf1ef03a2c50c67b07fdcee165",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/git-commit-formatter/SKILL.md",
+      "to": ".specify/skills/git-commit-formatter/SKILL.md",
+      "originalSha256": "c46c3c85a2060ee6d8b3d91860693b6cd5778996fe774dada883a725dd4c5d59",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/grill-with-docs/SKILL.md",
+      "to": ".specify/skills/grill-with-docs/SKILL.md",
+      "originalSha256": "f8cde2f3a5d9c833db09c932d0ae73a0d0d03cae635b9cf83c6511c3963a0263",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/i18n-messaging/SKILL.md",
+      "to": ".specify/skills/i18n-messaging/SKILL.md",
+      "originalSha256": "9c031a86c7205fd41e0034aa90b2316241210b60f54802c8a024f23a232774d3",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/storybook-creation/SKILL.md",
+      "to": ".specify/skills/storybook-creation/SKILL.md",
+      "originalSha256": "5d83c50d9b532dcc4d7bfd4f410a3945a51d06c50484c408cfc04b16186788f8",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/theme-management/SKILL.md",
+      "to": ".specify/skills/theme-management/SKILL.md",
+      "originalSha256": "72fa9b3e7f4da4f6c4597e02fdacff591857172c2f2f5f236a253e6284e5fd27",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/skills/thermo-nuclear-code-quality-review/SKILL.md",
+      "to": ".specify/skills/thermo-nuclear-code-quality-review/SKILL.md",
+      "originalSha256": "bbc18380601a029275026b781f68a7d3402350e17688afe817f5acc1ea94d8fd",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/system/api-endpoints.md",
+      "to": ".specify/system/api-endpoints.md",
+      "originalSha256": "ab51e75568a7f51c03f149884c4648d5ed447f027fec5e086bdb1c286985f879",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/system/architecture.md",
+      "to": ".specify/system/architecture.md",
+      "originalSha256": "e3ccb91d090049c5129c0201595a5f18e64ba351e53e915881b09a855e8e5869",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/system/state-management.md",
+      "to": ".specify/system/state-management.md",
+      "originalSha256": "7ee31b2fc43a96e71ff059bbb8edfd091c345b2ef7b624b3d78d56567a70b883",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/system/watchdog.md",
+      "to": ".specify/system/watchdog.md",
+      "originalSha256": "c822539b465593e0107bb8175cd287bb037e09bcc421f1b7e8f6be69485cd95a",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/build.md",
+      "to": ".specify/workflows/build.md",
+      "originalSha256": "fbc7c328a57e6241e32b8dee81010d913bec2266af29bbfa8a837bd7ce975611",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/electron.md",
+      "to": ".specify/workflows/electron.md",
+      "originalSha256": "ba3d39da91db548ef8a28ba6b0f98ed5b7730a1c8e57724d0565909213361dbe",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/frontend.md",
+      "to": ".specify/workflows/frontend.md",
+      "originalSha256": "cd82d2dab7028dcd42cb19bcd10568614063b2aae38918088e70f0cf0e8565ee",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/hardware-wallets.md",
+      "to": ".specify/workflows/hardware-wallets.md",
+      "originalSha256": "b0a09ffc231b4df94968b0c39482ecef9cf3d7b063914d59804058ecf609575e",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/ipc.md",
+      "to": ".specify/workflows/ipc.md",
+      "originalSha256": "2d1b8162cbd682e980ac03fc31d51627f97a06fcd6c9daf5db6d025e7e62c9dd",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/nix.md",
+      "to": ".specify/workflows/nix.md",
+      "originalSha256": "5aeb862647c2f7b6248576a405fd50c39af2433003c557b1c0a8d89f09dabff1",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/storybook.md",
+      "to": ".specify/workflows/storybook.md",
+      "originalSha256": "c22e2a863f87a323b2b2312f4d026115da6a145eba4e21196b5059ab6ea0fe5c",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/test.md",
+      "to": ".specify/workflows/test.md",
+      "originalSha256": "ac2dbe3c59cedb5577e1d1f3b570e7da283bd715c1a035a1bf9d9d218d8145d6",
+      "bytePreserved": false,
+      "protectedSections": []
+    },
+    {
+      "from": ".agent/workflows/update-doc.md",
+      "to": ".specify/workflows/update-doc.md",
+      "originalSha256": "913d8fb63613ef6baaddd591a7d3b5cb9a0fdffa8b499455523e1fa5f235eb06",
+      "bytePreserved": false,
+      "protectedSections": []
+    }
+  ]
+}
