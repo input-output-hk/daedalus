@@ -4,6 +4,7 @@ import { request as requestV0 } from './utils/requestV0';
 import { updateWallet } from './wallets/requests/updateWallet';
 import type { AdaWallet } from './wallets/types';
 import { WalletUnits } from '../domains/Wallet';
+import ApiError from '../domains/ApiError';
 
 jest.mock('./utils/request', () => ({ request: jest.fn() }));
 jest.mock('./utils/requestV0', () => ({ request: jest.fn() }));
@@ -41,11 +42,90 @@ const config = {
 };
 
 describe('upstream wallet response and request contracts', () => {
+  let previousDaedalus: PropertyDescriptor | undefined;
+  const getHardwareWalletsLocalData = jest.fn();
+
   beforeEach(() => {
     global.cip30Enabled = false;
     jest.clearAllMocks();
     (request as jest.Mock).mockResolvedValue(upstreamWallet());
     (requestV0 as jest.Mock).mockResolvedValue(upstreamWallet());
+    previousDaedalus = Object.getOwnPropertyDescriptor(global, 'daedalus');
+    getHardwareWalletsLocalData.mockResolvedValue({});
+    Object.defineProperty(global, 'daedalus', {
+      configurable: true,
+      value: { api: { localStorage: { getHardwareWalletsLocalData } } },
+    });
+  });
+
+  afterEach(() => {
+    if (previousDaedalus)
+      Object.defineProperty(global, 'daedalus', previousDaedalus);
+    else Reflect.deleteProperty(global, 'daedalus');
+  });
+
+  it.each(['fetch', 'rename'])(
+    'preserves hardware classification after %s, including disconnected devices',
+    async (operation) => {
+      getHardwareWalletsLocalData.mockResolvedValue({
+        [upstreamWallet().id]: {
+          disconnected: true,
+          device: { deviceType: 'ledger' },
+        },
+      });
+      const api = new AdaApi(false, config);
+      const wallet = await (operation === 'fetch'
+        ? api.getWallet({ walletId: upstreamWallet().id, isLegacy: false })
+        : api.updateWallet({
+            walletId: upstreamWallet().id,
+            isLegacy: false,
+            name: 'Renamed hardware wallet',
+          }));
+      expect(wallet.isHardwareWallet).toBe(true);
+      expect(wallet.hasPassword).toBe(true);
+    }
+  );
+
+  it.each([{}, { device: {} }])(
+    'keeps the password warning for unprotected software wallets: %j',
+    async (localData) => {
+      getHardwareWalletsLocalData.mockResolvedValue({
+        [upstreamWallet().id]: localData,
+      });
+      const api = new AdaApi(false, config);
+      const wallet = await api.updateWallet({
+        walletId: upstreamWallet().id,
+        isLegacy: false,
+        name: 'Software wallet',
+      });
+      expect(wallet.isHardwareWallet).toBe(false);
+      expect(wallet.hasPassword).toBe(false);
+    }
+  );
+
+  it('reads an existing extended account key without a password or derivation request', async () => {
+    (request as jest.Mock).mockResolvedValue('acct_xvk1existing');
+    await expect(
+      new AdaApi(false, config).getWalletAccountPublicKey('wallet/id')
+    ).resolves.toBe('acct_xvk1existing');
+    expect(request).toHaveBeenCalledWith(
+      {
+        ...config,
+        method: 'GET',
+        path: '/v2/wallets/wallet%2Fid/keys',
+      },
+      { format: 'extended' }
+    );
+  });
+
+  it('wraps account-key failures in the API error contract', async () => {
+    (request as jest.Mock).mockRejectedValue({
+      code: 'no_such_wallet',
+      message: 'Wallet is unavailable',
+    });
+    await expect(
+      new AdaApi(false, config).getWalletAccountPublicKey('missing')
+    ).rejects.toBeInstanceOf(ApiError);
   });
 
   it('loads upstream and ignores saved fork state rather than interpreting it', () => {

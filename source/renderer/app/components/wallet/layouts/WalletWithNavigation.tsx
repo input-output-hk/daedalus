@@ -59,6 +59,7 @@ class WalletWithNavigation extends Component<Props> {
 
         {!hasPassword && !isHardwareWallet && (
           <SetWalletPassword
+            canRepairHardwareWallet={!isLegacy}
             isSetWalletPasswordDialogOpen={isSetWalletPasswordDialogOpen}
             onSetWalletPassword={onSetWalletPassword}
           />

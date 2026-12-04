@@ -20,7 +20,6 @@ export type UnpairedHardwareWalletData = {
   deviceName?: string;
   path?: string | null | undefined;
   paired?: string | null | undefined;
-  disconnected?: boolean;
 };
 
 export type HardwareWalletLocalData = {
@@ -30,7 +29,6 @@ export type HardwareWalletLocalData = {
   /** Transport path retained by legacy connection updates. */
   path?: string | null;
   extendedPublicKey: HardwareWalletExtendedPublicKeyResponse;
-  disconnected: boolean;
 };
 
 export type HardwareWalletsLocalData = Record<string, HardwareWalletLocalData>;

@@ -27,7 +27,7 @@ const extendedPublicKey = {
 };
 
 const createStore = () => {
-  const request = jest.fn();
+  const request = jest.fn().mockResolvedValue(undefined);
   const createWallet = jest.fn().mockResolvedValue(undefined);
   const store = new HardwareWalletsStore(
     {
@@ -51,6 +51,7 @@ const createStore = () => {
     } as unknown as Api,
     {
       wallets: { createHardwareWallet: { trigger: createWallet } },
+      dialogs: { closeActiveDialog: { trigger: jest.fn() } },
     } as unknown as ActionsMap,
     {} as AnalyticsTracker
   );
@@ -173,6 +174,56 @@ describe('HardwareWalletsStore wallet pairing', () => {
       ).not.toHaveBeenCalled();
     }
   );
+
+  it('replaces a stale Trezor ID when account-key export recognizes an existing wallet', async () => {
+    const { store, createWallet, findAssociatedWallet } = createStore();
+    const associatedWallet = { id: 'existing-wallet' } as Wallet;
+    const key = { ...extendedPublicKey, deviceId: 'replacement-id' };
+    store.configure({
+      wallets: {
+        getWalletById: () => associatedWallet,
+        goToWalletRoute: jest.fn(),
+        refreshWalletsData: jest.fn(),
+      },
+    } as unknown as StoresMap);
+    store.hardwareWalletsLocalDataRequest.result = {
+      [associatedWallet.id]: {
+        id: associatedWallet.id,
+        extendedPublicKey,
+        device: {
+          deviceType: DeviceTypes.TREZOR,
+          deviceModel: DeviceModels.TREZOR_T,
+          deviceId: 'old-device-id',
+          path: 'old-path',
+        },
+      },
+    } as unknown as HardwareWalletsLocalData;
+    store.transportDevice = {
+      ...store.transportDevice,
+      deviceType: DeviceTypes.TREZOR,
+      deviceModel: DeviceModels.TREZOR_T,
+      deviceId: 'replacement-id',
+      path: 'replacement-path',
+      firmwareVersion: '2.9.4',
+    };
+    store._requestExtendedPublicKey = jest.fn().mockResolvedValue(key);
+    store._findAssociatedWalletByExtendedPublicKey = findAssociatedWallet;
+    const persist = jest.spyOn(store, '_setHardwareWalletLocalData');
+    await store._identifyAndHandleAssociatedWallet({
+      path: 'replacement-path',
+    });
+    expect(persist).toHaveBeenCalledWith({
+      walletId: associatedWallet.id,
+      data: {
+        device: expect.objectContaining({
+          deviceId: 'replacement-id',
+          path: 'replacement-path',
+          deviceType: DeviceTypes.TREZOR,
+        }),
+      },
+    });
+    expect(createWallet).not.toHaveBeenCalled();
+  });
 
   it('does not let a stale lookup change a restarted pairing', async () => {
     global.cip30Enabled = false;

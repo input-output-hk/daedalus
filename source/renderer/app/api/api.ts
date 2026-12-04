@@ -88,6 +88,7 @@ import { getWalletUtxos } from './wallets/requests/getWalletUtxos';
 import { getByronWalletUtxos } from './wallets/requests/getByronWalletUtxos';
 import { getWallet } from './wallets/requests/getWallet';
 import { getWalletPublicKey } from './wallets/requests/getWalletPublicKey';
+import { getWalletAccountPublicKey } from './wallets/requests/getWalletAccountPublicKey';
 import { getLegacyWallet } from './wallets/requests/getLegacyWallet';
 import { transferFundsCalculateFee } from './wallets/requests/transferFundsCalculateFee';
 import { transferFunds } from './wallets/requests/transferFunds';
@@ -490,6 +491,7 @@ export default class AdaApi {
         wallet = await getWallet(this.config, {
           walletId,
         });
+        wallet = await this._withHardwareWalletData(wallet);
       }
 
       logger.debug('AdaApi::getWallet success', filterLogData({ wallet }));
@@ -501,6 +503,20 @@ export default class AdaApi {
       throw new ApiError(error);
     }
   };
+  getWalletAccountPublicKey = async (walletId: string): Promise<string> => {
+    logger.debug('AdaApi::getWalletAccountPublicKey called', {
+      parameters: filterLogData({ walletId }),
+    });
+    try {
+      const key = await getWalletAccountPublicKey(this.config, walletId);
+      logger.debug('AdaApi::getWalletAccountPublicKey success');
+      return key;
+    } catch (error) {
+      logger.error('AdaApi::getWalletAccountPublicKey error', { error });
+      throw new ApiError(error);
+    }
+  };
+
   getWalletPublicKey = async (
     request: GetWalletPublicKeyRequest
   ): Promise<string> => {
@@ -2259,6 +2275,17 @@ export default class AdaApi {
         .result('walletFileImportError');
     }
   };
+  _withHardwareWalletData = async (wallet: AdaWallet): Promise<AdaWallet> => {
+    // Single-wallet responses omit the hardware flag, just like wallet lists.
+    // Keep the saved pairing even when the device is disconnected.
+    const hwLocalData =
+      await global.daedalus.api.localStorage.getHardwareWalletsLocalData();
+    const device = hwLocalData[wallet.id]?.device;
+    return {
+      ...wallet,
+      isHardwareWallet: !!device && size(device) > 0,
+    };
+  };
   updateWallet = async (request: UpdateWalletRequest): Promise<Wallet> => {
     logger.debug('AdaApi::updateWallet called', {
       parameters: filterLogData(request),
@@ -2291,6 +2318,7 @@ export default class AdaApi {
           name: request.name,
           singleAddressMode: request.singleAddressMode,
         });
+        wallet = await this._withHardwareWalletData(wallet);
       }
 
       logger.debug('AdaApi::updateWallet success', filterLogData({ wallet }));

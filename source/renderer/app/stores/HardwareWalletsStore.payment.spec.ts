@@ -6,6 +6,7 @@ import {
 import { blake2b } from 'blakejs';
 import BigNumber from 'bignumber.js';
 import { utils } from '@cardano-foundation/ledgerjs-hw-app-cardano';
+import { _getGlobalState, autorun, configure } from 'mobx';
 import {
   deriveXpubChannel,
   deriveAddressChannel,
@@ -13,6 +14,7 @@ import {
   getHardwareWalletTransportChannel,
   signExactHardwareTransactionChannel,
   showAddressChannel,
+  waitForLedgerDevicesToConnectChannel,
 } from '../ipc/getHardwareWalletChannel';
 import { getHardwareWalletsNetworkConfig } from '../config/hardwareWalletsConfig';
 import * as transactionContext from '../../../common/cardano/transactionContext';
@@ -100,6 +102,71 @@ const coinSelection = {
   fee: null,
   metadata: null,
 };
+
+describe('HardwareWalletsStore.waitForLedgerTransportDevice', () => {
+  it.each(['observed', 'always'] as const)(
+    'registers and updates a Nano X after awaiting transport under %s action enforcement',
+    async (enforceActions) => {
+      const previousEnforcement = _getGlobalState().enforceActions;
+      let restoreEnforcement: 'always' | 'observed' | 'never' = 'never';
+      if (previousEnforcement === 'strict') restoreEnforcement = 'always';
+      else if (previousEnforcement === true) restoreEnforcement = 'observed';
+      const store = new HardwareWalletsStore(
+        { ada: {}, localStorage: {} } as unknown as Api,
+        {} as ActionsMap,
+        {} as AnalyticsTracker
+      );
+      const device = {
+        path: 'nano-x-path',
+        deviceType: 'ledger' as const,
+        deviceModel: 'nanoX',
+        deviceId: null,
+        deviceName: 'Nano X',
+        product: 'nanoX',
+        disconnected: false,
+      };
+      store.hardwareWalletsLocalDataRequest.result = {
+        wallet: { id: 'wallet', device },
+      } as any;
+      const states: Array<boolean> = [];
+      const stop = autorun(() =>
+        states.push(store.isHardwareWalletConnected('wallet'))
+      );
+      const request = jest.spyOn(
+        waitForLedgerDevicesToConnectChannel,
+        'request'
+      );
+      try {
+        configure({ enforceActions });
+        request.mockResolvedValueOnce(device);
+        await expect(store.waitForLedgerTransportDevice()).resolves.toBe(
+          device
+        );
+        const updated = { ...device, deviceName: 'Reconnected Nano X' };
+        request.mockResolvedValueOnce(updated);
+        await expect(store.waitForLedgerTransportDevice()).resolves.toBe(
+          updated
+        );
+        expect(store.connectedHardwareWalletsDevices.get(device.path)).toBe(
+          updated
+        );
+        expect(store.transportDevice).toEqual(updated);
+        expect(states).toEqual([false, true, true]);
+        request.mockRejectedValueOnce(new Error('Ledger disconnected'));
+        await expect(store.waitForLedgerTransportDevice()).rejects.toThrow(
+          'Ledger disconnected'
+        );
+        expect(store.connectedHardwareWalletsDevices.get(device.path)).toBe(
+          updated
+        );
+      } finally {
+        stop();
+        configure({ enforceActions: restoreEnforcement });
+        request.mockRestore();
+      }
+    }
+  );
+});
 
 describe('HardwareWalletsStore payment construction', () => {
   const originalCip30Enabled = global.cip30Enabled;
@@ -718,7 +785,6 @@ describe('HardwareWalletsStore payment construction', () => {
 
     expect(proceed).not.toHaveBeenCalled();
     expect(request).toHaveBeenCalledWith('wallet-id', {
-      disconnected: false,
       device: {
         deviceType: 'ledger',
         deviceName: 'Ledger Flex',
@@ -814,7 +880,6 @@ describe('HardwareWalletsStore payment construction', () => {
     expect(setConnection).toHaveBeenCalledWith({
       walletId: 'wallet-id',
       data: {
-        disconnected: false,
         device: {
           deviceType: 'ledger',
           deviceName: 'Ledger Flex',
@@ -831,178 +896,240 @@ describe('HardwareWalletsStore payment construction', () => {
     });
   });
 
-  it('discovers a Ledger after restart while accepting newer compatible app versions', async () => {
-    const request = jest.fn().mockResolvedValue(null);
-    const store = new HardwareWalletsStore(
-      {
-        ada: {},
-        localStorage: {
-          getHardwareWalletsLocalData: request,
-          setHardwareWalletLocalData: request,
-          getHardwareWalletDevices: request,
-          setHardwareWalletDevice: request,
+  it.each(['europa', 'nanoX'])(
+    'discovers live Ledger model %s after restart while accepting newer compatible app versions',
+    async (liveModel) => {
+      const request = jest.fn().mockResolvedValue(null);
+      const store = new HardwareWalletsStore(
+        {
+          ada: {},
+          localStorage: {
+            getHardwareWalletsLocalData: request,
+            setHardwareWalletLocalData: request,
+            getHardwareWalletDevices: request,
+            setHardwareWalletDevice: request,
+          },
+        } as unknown as Api,
+        {} as ActionsMap,
+        {} as AnalyticsTracker
+      );
+      store.hardwareWalletsLocalDataRequest.result = {
+        wallet: {
+          id: 'wallet',
+          disconnected: true,
+          path: 'previous-ledger-path',
+          device: {
+            deviceType: 'ledger',
+            deviceModel: 'europa',
+            path: 'stale-ledger-path',
+          },
         },
-      } as unknown as Api,
-      {} as ActionsMap,
-      {} as AnalyticsTracker
-    );
-    store.hardwareWalletsLocalDataRequest.result = {
-      wallet: {
-        id: 'wallet',
-        disconnected: true,
-        path: 'previous-ledger-path',
-        device: {
-          deviceType: 'ledger',
-          deviceModel: 'europa',
-          path: 'stale-ledger-path',
-        },
-      },
-    } as any;
-    store.connectedHardwareWalletsDevices.set('ledger-path', {
-      deviceType: 'ledger',
-      deviceModel: 'europa',
-      path: 'ledger-path',
-      disconnected: false,
-    } as any);
-    store.stores = {
-      wallets: { refreshWalletsData: jest.fn() },
-    } as any;
-    const stored = store.hardwareWalletsLocalDataRequest.result;
-    request.mockImplementation(async (walletId, data) => {
-      if (walletId) Object.assign(stored[walletId], data);
-      return stored;
-    });
-    const exportKey = jest.spyOn(store, '_requestExtendedPublicKey');
-    const app = jest
-      .spyOn(getCardanoAdaAppChannel, 'request')
-      .mockResolvedValue({
-        major: '7',
-        minor: '4',
-        patch: '0',
+      } as any;
+      store.connectedHardwareWalletsDevices.set('ledger-path', {
+        deviceType: 'ledger',
+        deviceModel: liveModel,
+        path: 'ledger-path',
+        disconnected: false,
       } as any);
-    expect(store.getDappConnectorCapability('wallet')).toBeUndefined();
-    await expect(
-      store.refreshDappConnectorCapability('wallet')
-    ).resolves.toMatchObject({
-      model: 'europa',
-      appVersion: '7.4.0',
-      certifiedExtensions: [95, 104],
-      physicalCertified: true,
-    });
-    app.mockRejectedValueOnce(new Error('Cardano app unavailable'));
-    const capability = store.getDappConnectorCapability('wallet');
-    await expect(
-      Promise.all([
-        store.refreshDappConnectorCapability('wallet'),
-        store.refreshDappConnectorCapability('wallet'),
-        store.refreshDappConnectorCapability('wallet'),
-      ])
-    ).resolves.toEqual([capability, capability, capability]);
-    await store._changeHardwareWalletConnectionStatus({
-      disconnected: true,
-      deviceType: 'ledger',
-      path: 'ledger-path',
-    } as any);
-    store.connectedHardwareWalletsDevices.set('ledger-path', {
-      deviceType: 'ledger',
-      deviceModel: 'europa',
-      path: 'ledger-path',
-      disconnected: false,
-    } as any);
-    stored.wallet.disconnected = false;
-    await expect(
-      store.refreshDappConnectorCapability('wallet')
-    ).rejects.toThrow('Cardano app unavailable');
-    expect(store.getDappConnectorCapability('wallet')).toBeUndefined();
-    store.connectedHardwareWalletsDevices.clear();
-    await expect(
-      store.refreshDappConnectorCapability('wallet')
-    ).resolves.toBeUndefined();
-    expect(exportKey).not.toHaveBeenCalled();
-  });
-
-  it('refreshes the paired Ledger connection before native signing and refuses a locked app', async () => {
-    const request = jest.fn().mockResolvedValue(null);
-    const store = new HardwareWalletsStore(
-      {
-        ada: {},
-        localStorage: {
-          getHardwareWalletsLocalData: request,
-          setHardwareWalletLocalData: request,
-          getHardwareWalletDevices: request,
-          setHardwareWalletDevice: request,
-        },
-      } as unknown as Api,
-      {} as ActionsMap,
-      {} as AnalyticsTracker
-    );
-    store.hardwareWalletsLocalDataRequest.result = {
-      wallet: {
-        id: 'wallet',
-        disconnected: true,
-        device: {
-          deviceType: 'ledger',
-          deviceModel: 'europa',
-          path: 'stale-ledger-path',
-        },
-      },
-    } as any;
-    const connected = {
-      deviceType: 'ledger',
-      deviceModel: 'europa',
-      path: 'current-ledger-path',
-      disconnected: false,
-    };
-    store.connectedHardwareWalletsDevices.set(connected.path, connected as any);
-    store.stores = {
-      wallets: { refreshWalletsData: jest.fn() },
-    } as any;
-    const stored = store.hardwareWalletsLocalDataRequest.result;
-    request.mockImplementation(async (walletId, data) => {
-      if (walletId) Object.assign(stored[walletId], data);
-      return stored;
-    });
-    const app = jest
-      .spyOn(getCardanoAdaAppChannel, 'request')
-      .mockResolvedValue({
-        major: '7',
-        minor: '3',
-        patch: '1',
-      } as any);
-    const signTransaction = jest
-      .spyOn(signExactHardwareTransactionChannel, 'request')
-      .mockResolvedValue({
-        witnessSetCbor: 'a0',
-        signedTransactionCbor: '84a0a0f5f6',
+      store.stores = {
+        wallets: { refreshWalletsData: jest.fn() },
+      } as any;
+      const stored = store.hardwareWalletsLocalDataRequest.result;
+      request.mockImplementation(async (walletId, data) => {
+        if (walletId) Object.assign(stored[walletId], data);
+        return stored;
       });
-    const exportKey = jest.spyOn(store, '_requestExtendedPublicKey');
+      const exportKey = jest.spyOn(store, '_requestExtendedPublicKey');
+      const app = jest
+        .spyOn(getCardanoAdaAppChannel, 'request')
+        .mockResolvedValue({
+          major: '7',
+          minor: '4',
+          patch: '0',
+        } as any);
+      expect(store.getDappConnectorCapability('wallet')).toBeUndefined();
+      await expect(
+        store.refreshDappConnectorCapability('wallet')
+      ).resolves.toMatchObject({
+        model: liveModel,
+        appVersion: '7.4.0',
+        certifiedExtensions: [95, 104],
+        physicalCertified: true,
+      });
+      app.mockRejectedValueOnce(new Error('Cardano app unavailable'));
+      const capability = store.getDappConnectorCapability('wallet');
+      await expect(
+        Promise.all([
+          store.refreshDappConnectorCapability('wallet'),
+          store.refreshDappConnectorCapability('wallet'),
+          store.refreshDappConnectorCapability('wallet'),
+        ])
+      ).resolves.toEqual([capability, capability, capability]);
+      await store._changeHardwareWalletConnectionStatus({
+        disconnected: true,
+        deviceType: 'ledger',
+        path: 'ledger-path',
+      } as any);
+      store.connectedHardwareWalletsDevices.set('ledger-path', {
+        deviceType: 'ledger',
+        deviceModel: liveModel,
+        path: 'ledger-path',
+        disconnected: false,
+      } as any);
+      await expect(
+        store.refreshDappConnectorCapability('wallet')
+      ).rejects.toThrow('Cardano app unavailable');
+      expect(store.getDappConnectorCapability('wallet')).toBeUndefined();
+      store.connectedHardwareWalletsDevices.clear();
+      await expect(
+        store.refreshDappConnectorCapability('wallet')
+      ).resolves.toBeUndefined();
+      expect(exportKey).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['europa', 'stale-ledger-path'],
+    ['nanoX', 'current-ledger-path'],
+    ['nanoX', 'stale-ledger-path'],
+  ])(
+    'refreshes a saved Flex pairing for live %s at saved path %s and refuses a locked app',
+    async (liveModel, savedPath) => {
+      const request = jest.fn().mockResolvedValue(null);
+      const store = new HardwareWalletsStore(
+        {
+          ada: {},
+          localStorage: {
+            getHardwareWalletsLocalData: request,
+            setHardwareWalletLocalData: request,
+            getHardwareWalletDevices: request,
+            setHardwareWalletDevice: request,
+          },
+        } as unknown as Api,
+        {} as ActionsMap,
+        {} as AnalyticsTracker
+      );
+      const account = {
+        publicKeyHex: '11'.repeat(32),
+        chainCodeHex: '22'.repeat(32),
+      };
+      store.hardwareWalletsLocalDataRequest.result = {
+        wallet: {
+          id: 'wallet',
+          disconnected: true,
+          extendedPublicKey: account,
+          device: {
+            deviceType: 'ledger',
+            deviceModel: 'europa',
+            path: savedPath,
+          },
+        },
+      } as any;
+      const connected = {
+        deviceType: 'ledger',
+        deviceModel: liveModel,
+        path: 'current-ledger-path',
+        disconnected: false,
+      };
+      store.connectedHardwareWalletsDevices.set(
+        connected.path,
+        connected as any
+      );
+      store.stores = {
+        wallets: { refreshWalletsData: jest.fn() },
+      } as any;
+      const stored = store.hardwareWalletsLocalDataRequest.result;
+      request.mockImplementation(async (walletId, data) => {
+        if (walletId) Object.assign(stored[walletId], data);
+        return stored;
+      });
+      const app = jest
+        .spyOn(getCardanoAdaAppChannel, 'request')
+        .mockResolvedValue({
+          major: '7',
+          minor: '3',
+          patch: '1',
+        } as any);
+      const signTransaction = jest
+        .spyOn(signExactHardwareTransactionChannel, 'request')
+        .mockResolvedValue({
+          witnessSetCbor: 'a0',
+          signedTransactionCbor: '84a0a0f5f6',
+        });
+      const exportKey = jest.spyOn(store, '_requestExtendedPublicKey');
+      const preparation = {
+        status: 'ready',
+        exact: {
+          capability: (store as any).getNativeTransactionCapability('wallet'),
+        },
+      };
+      await (store as any).signExactTransaction('wallet', preparation);
+      expect(store.hardwareWalletsConnectionData.wallet).toMatchObject({
+        extendedPublicKey: account,
+        device: { deviceModel: liveModel, path: connected.path },
+      });
+      expect(signTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          walletId: 'wallet',
+          vendor: 'ledger',
+          ledgerPath: connected.path,
+        })
+      );
+
+      await store._changeHardwareWalletConnectionStatus({
+        disconnected: true,
+        deviceType: 'ledger',
+        path: connected.path,
+      } as any);
+      store.connectedHardwareWalletsDevices.set(
+        connected.path,
+        connected as any
+      );
+      app.mockRejectedValueOnce(new Error('Device is locked'));
+      await expect(
+        (store as any).signExactTransaction('wallet', preparation)
+      ).rejects.toThrow('Device is locked');
+      expect(signTransaction).toHaveBeenCalledTimes(1);
+      expect(exportKey).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not choose between multiple Ledger models when the saved path is absent', async () => {
+    const store = new HardwareWalletsStore(
+      { ada: {}, localStorage: {} } as unknown as Api,
+      {} as ActionsMap,
+      {} as AnalyticsTracker
+    );
+    store.hardwareWalletsLocalDataRequest.result = {
+      wallet: {
+        id: 'wallet',
+        device: {
+          deviceType: 'ledger',
+          deviceModel: 'europa',
+          path: 'old-path',
+        },
+      },
+    } as any;
+    for (const model of ['europa', 'nanoX'])
+      store.connectedHardwareWalletsDevices.set(model, {
+        deviceType: 'ledger',
+        deviceModel: model,
+        path: model,
+        disconnected: false,
+      } as any);
+    const probe = jest.spyOn(getCardanoAdaAppChannel, 'request');
+    const sign = jest.spyOn(signExactHardwareTransactionChannel, 'request');
     const preparation = {
       status: 'ready',
       exact: {
         capability: (store as any).getNativeTransactionCapability('wallet'),
       },
     };
-    await (store as any).signExactTransaction('wallet', preparation);
-    expect(signTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({
-        walletId: 'wallet',
-        vendor: 'ledger',
-        ledgerPath: connected.path,
-      })
-    );
-
-    await store._changeHardwareWalletConnectionStatus({
-      disconnected: true,
-      deviceType: 'ledger',
-      path: connected.path,
-    } as any);
-    store.connectedHardwareWalletsDevices.set(connected.path, connected as any);
-    app.mockRejectedValueOnce(new Error('Device is locked'));
     await expect(
       (store as any).signExactTransaction('wallet', preparation)
-    ).rejects.toThrow('Device is locked');
-    expect(signTransaction).toHaveBeenCalledTimes(1);
-    expect(exportKey).not.toHaveBeenCalled();
+    ).rejects.toThrow('Hardware wallet is not connected');
+    expect(probe).not.toHaveBeenCalled();
+    expect(sign).not.toHaveBeenCalled();
   });
 
   it('resumes paired transactions and address display without exporting, but keeps pairing explicit', async () => {

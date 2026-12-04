@@ -1,5 +1,5 @@
 /* eslint-disable consistent-return */
-import { get, includes, without } from 'lodash';
+import { get, includes, omit, without } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import { toJS } from '../../../../common/utils/helper';
 import { electronStoreConversation } from '../../ipc/electronStoreConversation';
@@ -40,7 +40,6 @@ export type SetHardwareWalletLocalDataRequestType = {
   data: {
     device?: TransportDevice;
     extendedPublicKey?: HardwareWalletExtendedPublicKeyResponse;
-    disconnected?: boolean;
   };
 };
 export type SetHardwareWalletDeviceRequestType = {
@@ -50,6 +49,13 @@ export type SetHardwareWalletDeviceRequestType = {
 };
 
 const SUBMISSION_RECORD_LIMIT = 100;
+const hardwareMetadataOnly = <T extends object>(value: T): T => {
+  const cleaned = omit(value, 'disconnected') as T;
+  const device = get(value, 'device');
+  if (device && typeof device === 'object')
+    Object.assign(cleaned, { device: omit(device, 'disconnected') });
+  return cleaned;
+};
 const SUBMISSION_ASSET_LIMIT = 1000;
 const submissionStates: Record<string, true> = {
   pending: true,
@@ -475,18 +481,33 @@ export default class LocalStorageApi {
   unsetStakingInfoWasOpen = (): Promise<void> =>
     LocalStorageApi.unset(keys.STAKING_INFO_WAS_OPEN);
   // Paired Hardware wallets (software <-> hardware wallet / device)
+  private readHardwareMetadata = async (key: StorageKey, id?: string) => {
+    const data = await LocalStorageApi.get(key, id ? { id } : {}, id);
+    const cleanRecord = async (record, recordId: string) => {
+      if (!record || typeof record !== 'object') return record;
+      if (Object.prototype.hasOwnProperty.call(record, 'disconnected'))
+        await LocalStorageApi.unset(key, `${recordId}.disconnected`);
+      if (
+        Object.prototype.hasOwnProperty.call(
+          record.device || {},
+          'disconnected'
+        )
+      )
+        await LocalStorageApi.unset(key, `${recordId}.device.disconnected`);
+      return hardwareMetadataOnly(record);
+    };
+    if (id) return cleanRecord(data, id);
+    const cleaned = {};
+    for (const [recordId, record] of Object.entries(data))
+      cleaned[recordId] = await cleanRecord(record, recordId);
+    return cleaned;
+  };
   getHardwareWalletsLocalData = (): Promise<HardwareWalletsLocalData> =>
-    LocalStorageApi.get(keys.HARDWARE_WALLETS, {});
+    this.readHardwareMetadata(keys.HARDWARE_WALLETS);
   getHardwareWalletLocalData = (
     walletId: string
   ): Promise<HardwareWalletLocalData> =>
-    LocalStorageApi.get(
-      keys.HARDWARE_WALLETS,
-      {
-        id: walletId,
-      },
-      walletId
-    );
+    this.readHardwareMetadata(keys.HARDWARE_WALLETS, walletId);
   setHardwareWalletLocalData = async (
     walletId: string,
     data?: Record<string, any>
@@ -495,11 +516,8 @@ export default class LocalStorageApi {
     const unmutableData = {
       id: walletId,
     };
-    const walletData = Object.assign(
-      {},
-      currentWalletData,
-      data,
-      unmutableData
+    const walletData = hardwareMetadataOnly(
+      Object.assign({}, currentWalletData, data, unmutableData)
     );
     await LocalStorageApi.set(
       keys.HARDWARE_WALLETS,
@@ -514,17 +532,11 @@ export default class LocalStorageApi {
     LocalStorageApi.unset(keys.HARDWARE_WALLETS);
   // Recognized Hardware wallet devices
   getHardwareWalletDevices = (): Promise<HardwareWalletsLocalData> =>
-    LocalStorageApi.get(keys.HARDWARE_WALLET_DEVICES, {});
+    this.readHardwareMetadata(keys.HARDWARE_WALLET_DEVICES);
   getHardwareWalletDevice = (
     deviceId: string
   ): Promise<HardwareWalletLocalData> =>
-    LocalStorageApi.get(
-      keys.HARDWARE_WALLET_DEVICES,
-      {
-        id: deviceId,
-      },
-      deviceId
-    );
+    this.readHardwareMetadata(keys.HARDWARE_WALLET_DEVICES, deviceId);
   setHardwareWalletDevice = async (
     deviceId: string,
     data?: Record<string, any>
@@ -533,11 +545,8 @@ export default class LocalStorageApi {
     const unmutableData = {
       id: deviceId,
     };
-    const deviceData = Object.assign(
-      {},
-      currentDeviceData,
-      data,
-      unmutableData
+    const deviceData = hardwareMetadataOnly(
+      Object.assign({}, currentDeviceData, data, unmutableData)
     );
     await LocalStorageApi.set(
       keys.HARDWARE_WALLET_DEVICES,
@@ -549,7 +558,17 @@ export default class LocalStorageApi {
   overrideHardwareWalletDevices = async (
     data: HardwareWalletDevicesType
   ): Promise<void> =>
-    LocalStorageApi.set(keys.HARDWARE_WALLET_DEVICES, toJS(data));
+    LocalStorageApi.set(
+      keys.HARDWARE_WALLET_DEVICES,
+      toJS(
+        Object.fromEntries(
+          Object.entries(data).map(([id, device]) => [
+            id,
+            hardwareMetadataOnly(device),
+          ])
+        )
+      )
+    );
   unsetHardwareWalletDevice = (deviceId: string): Promise<void> =>
     LocalStorageApi.unset(keys.HARDWARE_WALLET_DEVICES, deviceId);
   unsetHardwareWalletDevicesAll = async (): Promise<void> =>
