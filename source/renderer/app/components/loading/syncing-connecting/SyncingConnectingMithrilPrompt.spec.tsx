@@ -64,6 +64,15 @@ describe('SyncingConnectingMithrilPrompt', () => {
     ).toBeInTheDocument();
   });
 
+  it('renders the unknown-figure fallback instead of "0 epochs" for a zero figure', () => {
+    renderComponent({ behindByEpochs: 0 });
+
+    expect(
+      screen.getByText('Your node is behind the blockchain tip.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0 epochs/)).toBeNull();
+  });
+
   it('renders the unknown-figure fallback when no epochs figure is available', () => {
     const { container } = renderComponent({ behindByEpochs: undefined });
 

@@ -72,8 +72,12 @@ export default class MithrilPartialSyncConfirmation extends Component<Props> {
     } = this.props;
     const { intl } = this.context;
 
+    // A zero gap would read "about 0 epochs behind", so it falls back to the
+    // wording without a figure.
     const hasBehindFigure =
-      typeof behindByEpochs === 'number' && Number.isFinite(behindByEpochs);
+      typeof behindByEpochs === 'number' &&
+      Number.isFinite(behindByEpochs) &&
+      behindByEpochs > 0;
 
     // The at/past-snapshot signal wins regardless of any epochs figure: a
     // node at or past the snapshot must never read "behind".
