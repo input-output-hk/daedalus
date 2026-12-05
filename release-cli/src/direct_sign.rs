@@ -1,6 +1,6 @@
-//! Resolve one release source, obtain Nix outputs, and sign without a Hydra fetch.
+//! Resolve one release source, acquire Nix/Hydra outputs, and sign locally.
 use crate::{
-    hash,
+    fetch, hash,
     installers::{InstallerDir, Meta, Platform},
     macos, provenance, sign, windows,
 };
@@ -26,26 +26,21 @@ pub struct Options {
     pub verbose: bool,
 }
 
-fn nix_json(args: &[&str], verbose: bool, stream_logs: bool) -> Result<serde_json::Value> {
+fn nix_json(args: &[&str], verbose: bool) -> Result<serde_json::Value> {
     let mut command = Command::new("nix");
     command.args(args);
     if verbose {
         command.arg("--verbose");
     }
     let output = command
-        .stderr(if stream_logs || verbose {
-            Stdio::inherit()
-        } else {
-            Stdio::piped()
-        })
+        .stderr(Stdio::inherit())
         .output()
         .context("running Nix")?;
     ensure!(
         output.status.success(),
-        "nix {} failed ({}): {}",
+        "nix {} failed ({})",
         args.join(" "),
-        output.status,
-        String::from_utf8_lossy(&output.stderr)
+        output.status
     );
     serde_json::from_slice(&output.stdout).context("reading Nix JSON result")
 }
@@ -76,7 +71,6 @@ fn resolve(reference: &str, verbose: bool) -> Result<Source> {
             &requested,
         ],
         verbose,
-        true,
     )?;
     let locked = &data["locked"];
     let rev = locked["rev"]
@@ -222,14 +216,29 @@ fn publish(staged: &Path, directory: &Path, existing: &[PathBuf]) -> Result<Path
     Ok(destination)
 }
 
-fn build_unsigned(
+fn acquire_unsigned(
     flake_ref: &str,
     staging: &Path,
     platform: Platform,
     source: &Source,
     env: &str,
     verbose: bool,
+    hydra: &mut Option<fetch::HydraRelease>,
 ) -> Result<PathBuf> {
+    if matches!(platform, Platform::MacOsArm | Platform::MacOsX86) {
+        let runtime = tokio::runtime::Handle::current();
+        if hydra.is_none() {
+            *hydra = Some(runtime.block_on(fetch::HydraRelease::find(&source.rev))?);
+        }
+        let system = if platform == Platform::MacOsArm {
+            "aarch64-darwin"
+        } else {
+            "x86_64-darwin"
+        };
+        let path = runtime.block_on(hydra.as_ref().unwrap().download(system, env, staging))?;
+        validate_name(&path, platform, source, env)?;
+        return Ok(path);
+    }
     eprintln!(
         "{}: building {package} (using cache when available)",
         platform.display_name(),
@@ -237,13 +246,7 @@ fn build_unsigned(
             .split_once('#')
             .map_or(flake_ref, |(_, attr)| attr)
     );
-    let stream_logs = !matches!(platform, Platform::MacOsArm | Platform::MacOsX86);
-    let mut args = vec!["build", "--json", "--no-link"];
-    if stream_logs || verbose {
-        args.push("-L");
-    }
-    args.push(flake_ref);
-    let outputs = nix_json(&args, verbose, stream_logs)?;
+    let outputs = nix_json(&["build", "-L", "--json", "--no-link", flake_ref], verbose)?;
     eprintln!("{}: Nix output ready", platform.display_name());
     let outputs = outputs
         .as_array()
@@ -412,6 +415,7 @@ pub fn run(options: Options) -> Result<()> {
             "installer",
         ),
     ];
+    let mut hydra = None;
     for (platform, skip, system, package) in targets {
         if skip {
             continue;
@@ -450,13 +454,14 @@ pub fn run(options: Options) -> Result<()> {
                         env != "pilot",
                         "Pilot signing remains gated on its shared-code seal proof"
                     );
-                    let unsigned = build_unsigned(
+                    let unsigned = acquire_unsigned(
                         &attribute(&source, system, package, &env),
                         staging.path(),
                         platform,
                         &source,
                         &env,
                         options.verbose,
+                        &mut hydra,
                     )?;
                     let output_dir = staging.path().join("signed");
                     fs::create_dir(&output_dir)?;
@@ -472,13 +477,14 @@ pub fn run(options: Options) -> Result<()> {
                 }
             }
         } else {
-            build_unsigned(
+            acquire_unsigned(
                 &attribute(&source, system, package, &env),
                 staging.path(),
                 platform,
                 &source,
                 &env,
                 options.verbose,
+                &mut hydra,
             )?
         };
         validate_name(&staged, platform, &source, &env)?;
@@ -491,6 +497,17 @@ pub fn run(options: Options) -> Result<()> {
         }
         let published = publish(&staged, &directory, &existing)?;
         println!("{}: {}", platform.display_name(), published.display());
+    }
+    if let Some(hydra) = hydra {
+        let mut meta = meta;
+        meta.eval_url = Some(hydra.eval_url());
+        let mut metadata = tempfile::NamedTempFile::new_in(&directory)?;
+        serde_json::to_writer_pretty(&mut metadata, &meta)?;
+        metadata.write_all(b"\n")?;
+        metadata.as_file().sync_all()?;
+        metadata
+            .persist(directory.join("meta.json"))
+            .map_err(|e| e.error)?;
     }
     if !options.skip_gpg {
         let user = options.gpg_user.or_else(|| std::env::var("GPG_USER").ok());

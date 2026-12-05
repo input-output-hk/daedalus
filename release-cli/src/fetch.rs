@@ -17,6 +17,9 @@ use std::sync::Arc;
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Semaphore;
 
+mod hydra;
+pub use hydra::Release as HydraRelease;
+
 // ── Hydra JSON types ──────────────────────────────────────────────────────────
 
 #[derive(Deserialize)]
@@ -257,6 +260,7 @@ fn parse_eval_url(url: &str) -> Result<(String, u64)> {
 async fn fetch_build(client: &Client, base_url: &str, build_id: u64) -> Result<HydraBuild> {
     client
         .get(format!("{base_url}/build/{build_id}"))
+        .timeout(std::time::Duration::from_secs(60))
         .header("Accept", "application/json")
         .send()
         .await

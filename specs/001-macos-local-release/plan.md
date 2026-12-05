@@ -1,4 +1,4 @@
-# Implementation plan: local macOS signing from Nix outputs
+# Implementation plan: local macOS signing from unsigned CI packages
 
 The operator requested one `drt sign DIR --version REV --env CLUSTER` workflow,
 no remote signing, no required Hydra fetch, and a branch ready for their first
@@ -8,9 +8,11 @@ feature 005 owns Windows signing. Existing research remains useful evidence.
 
 ## Source and packaging
 
-Resolve one source commit/NAR hash. Obtain its unsigned native installer with
-`nix build`, substituting from configured caches where possible. Read its exact
-build-product manifest. Use its PKG as the template: preserve Installer scripts,
+Resolve one source commit/NAR hash. For both Darwin architectures, locate its
+exact revision in Hydra, wait for the requested installer job if unfinished,
+and download its unsigned native PKG with mandatory SHA-256 verification. No eval
+means an error; failed jobs stop. Do not build via Nix/SSH as a fallback.
+Use its PKG as the template: preserve Installer scripts,
 identifiers, install location, Distribution, minimum OS and unrelated metadata.
 Never execute imported scripts or application code on the release host.
 

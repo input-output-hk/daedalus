@@ -9,11 +9,20 @@
 - [x] T005 Run Rust, formatting and packaged Nix checks; document exact operator commands.
 - [x] T006 Report source resolution, acquisition, signing and notarization stages;
   stream Nix diagnostics and Windows assembly progress without buffering until exit.
+- [x] T007 Discover a matching Hydra eval from the full revision and obtain both
+  Darwin unsigned PKGs, waiting visibly for unfinished CI jobs and verifying hashes.
+- [x] T008 Cover discovery, polling, both architectures and failure preservation;
+  update operator docs and run Rust/Nix/format checks before committing.
 
-Validation: 90 Rust tests pass, one existing privileged test is ignored. The
+Validation: 96 Rust tests pass, one existing privileged test is ignored. The
 packaged Nix build passes, including its Rust tests. Clippy with denied warnings
 and targeted treefmt pass. Feature 001's local macOS assembly, signing and
 notarization/stapling are integrated for operator testing. Native/live acceptance
 remains unperformed. Local commits were explicitly requested; no live release
 signing, SSH connection, private signing-checkout access, push, tag or publication
 was performed in this completion pass.
+
+Hydra API metadata and the unsigned ARM PKG endpoint were checked against live
+CI (master eval 132573, build 15936246). Both-architecture downloads, PR/page
+discovery, CI waiting and failure preservation were exercised against local HTTP
+fixtures. No live installer signing/notarization or native acceptance was performed.

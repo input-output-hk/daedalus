@@ -93,7 +93,7 @@ pub enum Commands {
         skip_tag_check: bool,
     },
 
-    /// Obtain installers through Nix and sign a release from a Git revision/tag.
+    /// Obtain Nix/Hydra installers and sign a release from a Git revision/tag.
     /// Windows signing uses a local PKCS#11 token. No SSH signing is supported.
     /// macOS signs app/package code locally, notarizes with Apple and staples the ticket.
     ///
@@ -147,7 +147,7 @@ pub enum Commands {
         #[arg(long)]
         skip_windows: bool,
 
-        /// Show macOS Nix build logs and add extra Nix diagnostics.
+        /// Add extra Nix diagnostics to normal acquisition/signing progress.
         #[arg(short, long)]
         verbose: bool,
     },

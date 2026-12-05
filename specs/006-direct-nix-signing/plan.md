@@ -7,8 +7,8 @@ URL for all builds, and read version from the exact resolved source package.json
 Use argv-based subprocess calls; never interpolate credentials into Nix.
 Print a stage message before source resolution and each acquisition/signing
 operation. Stream Linux Nix stderr and Windows assembly stdout to operator
-stderr; macOS acquisition shows stages by default and Nix diagnostics on failure
-or live with --verbose. Retain Nix JSON and the final Windows artifact path for
+stderr; macOS acquisition reports Hydra lookup/wait/download/hash status.
+Retain Nix JSON and the final Windows artifact path for
 internal parsing.
 
 Prepare and lock the release directory before mutation. Compare existing metadata
@@ -23,8 +23,20 @@ remote signing and --skip-upload entirely. Connect macOS to feature 001's local
 app/package signing and resumable notarization/stapling. Stage output before
 publication into the installer directory. Keep local Windows operations serial
 and retain the capability check for the explicitly selected source's builder.
-Collect Linux and unsigned-mode outputs from exact nix build --json output paths,
+Collect Linux and unsigned Windows outputs from exact nix build --json output paths,
 reading only the exact output's hydra-build-products manifest and declared file.
+
+For both Darwin architectures replace Nix acquisition with revision-based Hydra
+discovery in the existing fetch module. Reuse its evaluation/build models and
+streaming SHA-256 downloader. Scan the Daedalus project's jobsets and paginated
+evals, select the newest exact full revision, and retain one eval per invocation.
+Poll only requested unfinished jobs every 30 seconds, reporting waiting for CI;
+finished failure or missing installer/product is an error. Download only one safe
+PKG filename for the exact architecture/environment and require its SHA-256.
+Validate filename version/revision/environment before signing. Resolve metadata
+and entitlements from the selected source as before. No Darwin Nix/SSH fallback.
+Use DRT_HYDRA_URL to select a Hydra server (default https://ci.iog.io); keep
+requests scoped to that server, with request timeouts and bounded discovery.
 
 Use existing release metadata fields where possible, with optional source fields
 for backwards-readable JSON. Never treat mock coverage as native acceptance.

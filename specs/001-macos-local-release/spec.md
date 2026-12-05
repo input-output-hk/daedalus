@@ -7,10 +7,11 @@
 
 The operator runs `drt sign DIR --version GITREV_OR_TAG --env CLUSTER` once for
 Windows and macOS. Feature 006 resolves one source and obtains unsigned native
-PKGs through Nix caches/builds. This replaces the original separate Hydra payload
+PKGs from matching Hydra evaluations, with CI waiting and SHA-256 verification.
+This replaces the original separate Hydra payload
 export design. DRT signs application code, rebuilds/signs the installer, notarizes
 and staples locally on Linux. No SSH signing or Mac packaging round-trip remains.
-Compilation still uses existing native Darwin builders; cross-compilation is out
+CI compilation still uses native Darwin builders; cross-compilation is out
 of scope. Existing ad-hoc/upstream signatures may be replaced by release signatures.
 
 Support both existing Darwin architectures and standalone installer clusters.

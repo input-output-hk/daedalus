@@ -10,6 +10,32 @@ struct Fixture {
     root: tempfile::TempDir,
 }
 impl Fixture {
+    async fn hydra(&self, wrong_source: bool) -> (String, tokio::task::JoinHandle<()>) {
+        use axum::{Router, extract::OriginalUri, response::IntoResponse};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let app = Router::new().fallback(move |OriginalUri(uri): OriginalUri| async move {
+            let data = match uri.path() {
+                "/project/input-output-hk-daedalus" => serde_json::json!({"jobsets":["master"]}),
+                "/jobset/input-output-hk-daedalus/master/evals" => serde_json::json!({"evals":[{"id":42,"flake":format!("github:input-output-hk/daedalus/{REV}"),"builds":[1,2]}],"next":null}),
+                "/build/1" | "/build/2" => {
+                    use sha2::{Digest, Sha256};
+                    let id = if uri.path() == "/build/1" {1} else {2};
+                    let system = if id == 1 {"aarch64-darwin"} else {"x86_64-darwin"};
+                    let rev = if wrong_source {"111111111"} else {"abcdef123"};
+                    serde_json::json!({"id":id,"job":format!("installer.{system}.preprod"),"finished":1,"buildstatus":0,"buildproducts":{"1":{"type":"file","name":format!("daedalus-11.6.4-1-preprod-{rev}-{system}.pkg"),"sha256hash":hex::encode(Sha256::digest(b"unsigned macos"))}}})
+                }
+                path if path.contains("/download/") => return b"unsigned macos".to_vec().into_response(),
+                _ => return axum::http::StatusCode::NOT_FOUND.into_response(),
+            };
+            axum::Json(data).into_response()
+        });
+        let task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        (base, task)
+    }
+
     fn new() -> Self {
         let fixture = Self {
             root: tempfile::tempdir().unwrap(),
@@ -319,9 +345,10 @@ fn wrong_environment_artifact_is_rejected_before_a_build() {
     assert!(!f.log().contains("nix run"));
 }
 
-#[test]
-fn macos_has_no_remote_fallback_and_preserves_an_unsigned_package() {
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn macos_has_no_remote_fallback_and_preserves_an_unsigned_package() {
     let f = Fixture::new();
+    let (base, server) = f.hydra(false).await;
     fs::create_dir(f.path("release")).unwrap();
     let package = f.path("release/daedalus-11.6.4-1-preprod-abcdef123-aarch64-darwin.pkg");
     fs::write(&package, b"unsigned package").unwrap();
@@ -347,15 +374,98 @@ fn macos_has_no_remote_fallback_and_preserves_an_unsigned_package() {
             "--skip-gpg",
         ])
         .env("OSX_SIGN_HOST", "must-not-be-used")
+        .env("DRT_HYDRA_URL", base)
         .env_remove("APPLE_TEAM_ID")
         .output()
         .unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("APPLE_TEAM_ID"));
-    assert!(
-        f.log()
-            .contains("packages.aarch64-darwin.installer-preprod")
-    );
+    assert!(!f.log().contains("nix build"));
     assert!(!String::from_utf8_lossy(&output.stderr).contains("UNEXPECTED SSH"));
     assert_eq!(fs::read(package).unwrap(), b"unsigned package");
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn both_darwin_architectures_come_from_hydra_and_record_the_eval() {
+    let f = Fixture::new();
+    let (base, server) = f.hydra(false).await;
+    let mut command = Command::new(env!("CARGO_BIN_EXE_drt"));
+    for (key, value) in f.command().get_envs() {
+        if let Some(value) = value {
+            command.env(key, value);
+        } else {
+            command.env_remove(key);
+        }
+    }
+    success(
+        command
+            .arg("sign")
+            .arg(f.path("release"))
+            .args([
+                "--version",
+                "11.6.4",
+                "--env",
+                "preprod",
+                "--skip-linux",
+                "--skip-windows",
+                "--skip-code-sign",
+                "--skip-gpg",
+            ])
+            .env("DRT_HYDRA_URL", &base)
+            .output()
+            .unwrap(),
+    );
+    for system in ["aarch64-darwin", "x86_64-darwin"] {
+        assert_eq!(
+            fs::read(f.path(&format!(
+                "release/daedalus-11.6.4-1-preprod-abcdef123-{system}.pkg"
+            )))
+            .unwrap(),
+            b"unsigned macos"
+        );
+    }
+    let meta: serde_json::Value =
+        serde_json::from_slice(&fs::read(f.path("release/meta.json")).unwrap()).unwrap();
+    assert_eq!(meta["eval_url"], format!("{base}/eval/42"));
+    assert!(!f.log().contains("nix build"));
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn hydra_filename_source_mismatch_preserves_existing_macos_artifact() {
+    let f = Fixture::new();
+    let (base, server) = f.hydra(true).await;
+    fs::create_dir(f.path("release")).unwrap();
+    let package = f.path("release/daedalus-11.6.4-1-preprod-abcdef123-aarch64-darwin.pkg");
+    fs::write(&package, b"existing unsigned").unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_drt"));
+    for (key, value) in f.command().get_envs() {
+        if let Some(value) = value {
+            command.env(key, value);
+        } else {
+            command.env_remove(key);
+        }
+    }
+    let output = command
+        .arg("sign")
+        .arg(f.path("release"))
+        .args([
+            "--version",
+            "11.6.4",
+            "--env",
+            "preprod",
+            "--skip-linux",
+            "--skip-windows",
+            "--skip-darwin-legacy",
+            "--skip-gpg",
+        ])
+        .env("DRT_HYDRA_URL", base)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("installer source does not match"));
+    assert_eq!(fs::read(package).unwrap(), b"existing unsigned");
+    assert!(!f.log().contains("nix build"));
+    server.abort();
 }

@@ -290,8 +290,10 @@ arch-installer.x86_64-linux.<cluster>
 ```
 
 Non-Linux Hydra artifacts continue to use
-`installer.<system>.<cluster>`. DRT can obtain release outputs directly through
-Nix without a Hydra download, then sign, test and publish:
+`installer.<system>.<cluster>`. DRT obtains Linux/Windows outputs through Nix and
+both Darwin unsigned PKGs from Hydra by exact Git revision, then signs locally.
+No separate fetch command is required. Missing Hydra evaluations fail; unfinished
+Darwin installer jobs are polled with visible CI waiting status.
 
 ```bash
 nix develop .#ops

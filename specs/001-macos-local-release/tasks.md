@@ -1,7 +1,8 @@
 # Tasks: local macOS signing
 
 Earlier Hydra-export/backend-mode tasks were superseded by the operator's direct
-Nix/no-remote-signing instructions. Current plan: [plan.md](plan.md).
+Nix/no-remote-signing instructions. Both Darwin unsigned inputs now come from
+revision-matched Hydra evaluations (feature 006). Current plan: [plan.md](plan.md).
 
 - [x] T002 Inspect and pin signing/XAR APIs; retain source/license/native-reference research.
 - [x] T030 Build operator-run native validation without agent SSH or credential access.

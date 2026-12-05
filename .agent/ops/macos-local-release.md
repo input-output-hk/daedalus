@@ -1,7 +1,7 @@
 # Local macOS signing and native acceptance
 
 `drt sign DIR --version GITREV_OR_TAG --env CLUSTER` obtains unsigned native
-installers through Nix, signs app and package code locally on Linux, notarizes
+installers from Hydra by exact Git revision, signs app and package code locally on Linux, notarizes
 with Apple and staples the accepted ticket. The same command signs Windows with
 the local token. There is no extra local mode and no SSH signing. The backend is
 ready for operator acceptance testing; native installation/Gatekeeper/launch
@@ -74,9 +74,12 @@ terminal loopback prompt. The selected commit's package.json controls the actual
 application version; `--version` selects source, not a version-label override.
 See the [Windows setup](windows-local-signing.md) for token variables.
 
-Nix uses configured trusted caches/builders. A missing Darwin cache result still
-requires a configured native Darwin builder; this is not cross-compilation. DRT
-never supplies signing keys to that builder. Network access is required for Apple
+For both ARM and Intel, DRT finds the exact source revision in Hydra's Daedalus
+evaluation history and downloads the matching unsigned installer, verifying its
+SHA-256 and filename provenance. No evaluation means an error. If the requested
+installer job is queued or running, DRT reports waiting for CI and polls every
+30 seconds; a failed build stops the command. No Darwin builder or SSH is needed
+on the release host. Network access is required for Hydra and Apple
 timestamps, the notary upload/status/log and ticket services.
 
 The unsigned PKG supplies its original scripts, Distribution, PackageInfo,

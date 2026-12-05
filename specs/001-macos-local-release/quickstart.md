@@ -14,6 +14,9 @@ This signs Windows plus ARM/Intel macOS; add `--skip-darwin-legacy` to test only
 Windows and ARM. Omit `--skip-linux` to also acquire/GPG-sign Linux packages.
 No extra local/backend mode or preceding fetch is needed. `meta.json` is created.
 The selected commit's package.json determines the actual application version.
+Both Darwin PKGs come from the matching Hydra evaluation. No matching evaluation
+is an error; unfinished requested CI jobs are polled with visible waiting status.
+No native Darwin builder is required on the release host.
 
 On the matching Mac, validate the exact resulting package:
 
