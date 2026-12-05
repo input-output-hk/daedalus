@@ -147,7 +147,7 @@ pub enum Commands {
         #[arg(long)]
         skip_windows: bool,
 
-        /// Add Nix diagnostics to the normal build logs and signing progress.
+        /// Show macOS Nix build logs and add extra Nix diagnostics.
         #[arg(short, long)]
         verbose: bool,
     },

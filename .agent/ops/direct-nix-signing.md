@@ -20,10 +20,12 @@ Every output uses that immutable source. Nix substitutes from configured trusted
 caches when available and otherwise builds through the normal Nix configuration.
 DRT does not add caches, builders or signing credentials to Nix configuration.
 Source resolution and each acquisition/signing stage print progress immediately.
-Nix diagnostics/build logs and Windows assembly output stream to stderr by
-default, while Nix JSON stays internal. Stage messages use package names rather
-than full flake URLs. `--verbose` adds Nix diagnostics. Long evaluation, downloads or Apple processing can still take
-time between stage messages.
+Linux build logs and Windows assembly output stream to stderr by default.
+macOS Nix acquisition shows stage/status messages; its Nix diagnostics appear
+on failure or live with `--verbose`. Nix JSON stays internal. Stage messages use
+package names rather than full flake URLs. `--verbose` also adds Nix diagnostics.
+Long evaluation, downloads or Apple processing can still take time between stage
+messages.
 
 The directory is created automatically and locked during signing. `meta.json`
 records the actual package.json version, full source commit, NAR hash and cluster

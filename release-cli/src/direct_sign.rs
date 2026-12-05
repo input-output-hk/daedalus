@@ -26,21 +26,26 @@ pub struct Options {
     pub verbose: bool,
 }
 
-fn nix_json(args: &[&str], verbose: bool) -> Result<serde_json::Value> {
+fn nix_json(args: &[&str], verbose: bool, stream_logs: bool) -> Result<serde_json::Value> {
     let mut command = Command::new("nix");
     command.args(args);
     if verbose {
         command.arg("--verbose");
     }
     let output = command
-        .stderr(Stdio::inherit())
+        .stderr(if stream_logs || verbose {
+            Stdio::inherit()
+        } else {
+            Stdio::piped()
+        })
         .output()
         .context("running Nix")?;
     ensure!(
         output.status.success(),
-        "nix {} failed ({})",
+        "nix {} failed ({}): {}",
         args.join(" "),
-        output.status
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
     );
     serde_json::from_slice(&output.stdout).context("reading Nix JSON result")
 }
@@ -71,6 +76,7 @@ fn resolve(reference: &str, verbose: bool) -> Result<Source> {
             &requested,
         ],
         verbose,
+        true,
     )?;
     let locked = &data["locked"];
     let rev = locked["rev"]
@@ -231,7 +237,13 @@ fn build_unsigned(
             .split_once('#')
             .map_or(flake_ref, |(_, attr)| attr)
     );
-    let outputs = nix_json(&["build", "-L", "--json", "--no-link", flake_ref], verbose)?;
+    let stream_logs = !matches!(platform, Platform::MacOsArm | Platform::MacOsX86);
+    let mut args = vec!["build", "--json", "--no-link"];
+    if stream_logs || verbose {
+        args.push("-L");
+    }
+    args.push(flake_ref);
+    let outputs = nix_json(&args, verbose, stream_logs)?;
     eprintln!("{}: Nix output ready", platform.display_name());
     let outputs = outputs
         .as_array()
