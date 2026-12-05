@@ -285,6 +285,7 @@ fn checked_xar(input: &Path) -> Result<XarReader<File>> {
 pub fn package_is_signed(input: &Path) -> Result<bool> {
     use apple_xar::table_of_contents::ChecksumType;
     let mut reader = checked_xar(input)?;
+    package::check_installer_streams(&mut reader)?;
     if !xar::verify_rsa_signature(&mut reader)? || !reader.verify_cms_signature()? {
         return Ok(false);
     }
@@ -1043,6 +1044,59 @@ mod tests {
                 original
             );
             assert!(!input.join("Contents/_CodeSignature").exists());
+        }
+    }
+
+    #[test]
+    fn in_place_signing_seals_generated_resource_template_signatures() {
+        use base64::Engine;
+        for arm in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let app = bundle(temp.path(), "Daedalus", arm);
+            let relative = "Contents/Resources/app/node_modules/node-hid/hidapi/testgui/TestGUI.app.in/Contents";
+            let template = app.join(relative);
+            fs::create_dir_all(&template).unwrap();
+            fs::write(template.join("Info.plist"), b"<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>org.daedalus.template</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>").unwrap();
+            let resource_key = format!(
+                "{}/_CodeSignature/CodeResources",
+                relative.strip_prefix("Contents/").unwrap()
+            );
+            let output = temp.path().join("Separate.app");
+            UnifiedSigner::new(SigningSettings::default())
+                .sign_path(&app, &output)
+                .unwrap();
+            let old_seal =
+                fs::read_to_string(output.join("Contents/_CodeSignature/CodeResources")).unwrap();
+            assert!(!old_seal.contains(&resource_key));
+            assert!(
+                output
+                    .join(relative)
+                    .join("_CodeSignature/CodeResources")
+                    .is_file()
+            );
+            let (certificate, key) = apple_codesign::create_self_signed_code_signing_certificate(
+                x509_certificate::KeyAlgorithm::Ecdsa(x509_certificate::EcdsaCurve::Secp256r1),
+                CertificateProfile::DeveloperIdApplication,
+                "DRTTEST123",
+                "DRT test",
+                "US",
+                chrono::Duration::hours(1),
+            )
+            .unwrap();
+            let mut settings = SigningSettings::default();
+            settings.set_signing_key(&key, certificate);
+            UnifiedSigner::new(settings)
+                .sign_path_in_place(&app)
+                .unwrap();
+            let seal =
+                fs::read_to_string(app.join("Contents/_CodeSignature/CodeResources")).unwrap();
+            assert!(seal.contains(&resource_key));
+            let nested = fs::read(template.join("_CodeSignature/CodeResources")).unwrap();
+            let digest =
+                base64::engine::general_purpose::STANDARD.encode(sha2::Sha256::digest(&nested));
+            assert!(seal.contains(&digest));
+            let mut binaries = Vec::new();
+            verify_tree(&app, &app, &mut binaries).unwrap();
         }
     }
 

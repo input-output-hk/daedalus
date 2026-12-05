@@ -258,6 +258,10 @@ fn assemble(root: &Path, output: &Path) -> Result<()> {
         Command::new("bsdtar")
             .args([
                 "--format=xar",
+                // PackageKit reads Payload/Scripts as gzip cpio streams from
+                // the heap. A second compression layer breaks BOMCopier even
+                // though generic xar/pkgutil extraction can decode it.
+                "--options=xar:compression=none",
                 "--uid",
                 "0",
                 "--gid",
@@ -276,9 +280,79 @@ fn assemble(root: &Path, output: &Path) -> Result<()> {
     )
 }
 
+pub(super) fn check_installer_streams(
+    reader: &mut apple_xar::reader::XarReader<File>,
+) -> Result<()> {
+    for (name, entry) in reader.files()? {
+        if matches!(name.rsplit('/').next(), Some("Payload" | "Scripts")) {
+            let data = entry.data.context("Installer stream has no XAR data")?;
+            ensure!(
+                data.encoding.style == "application/octet-stream" && data.length == data.size,
+                "Installer {name} has extra XAR compression, which native PackageKit cannot extract; rebuild and sign in a new release directory"
+            );
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn installer_cpio_streams_are_stored_directly_in_the_xar_heap() {
+        use std::io::{Seek, SeekFrom};
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("archive");
+        fs::create_dir(&root).unwrap();
+        let scripts = temp.path().join("scripts");
+        fs::create_dir(&scripts).unwrap();
+        fs::write(scripts.join("preinstall"), b"#!/bin/sh\nexit 0\n").unwrap();
+        let metadata = cpio::Payload {
+            owner: (0, 0),
+            mtimes: Default::default(),
+            modes: Default::default(),
+        };
+        let mut gzip = GzEncoder::new(Vec::new(), Compression::default());
+        cpio::write(&scripts, &metadata, &mut gzip).unwrap();
+        let compressed = gzip.finish().unwrap();
+        for name in ["Scripts", "Payload"] {
+            fs::write(root.join(name), &compressed).unwrap();
+        }
+        let output = temp.path().join("native.pkg");
+        assemble(&root, &output).unwrap();
+        let mut reader = checked_xar(&output).unwrap();
+        check_installer_streams(&mut reader).unwrap();
+        let heap = reader.heap_start_offset();
+        let mut file = File::open(&output).unwrap();
+        for (_, entry) in reader.files().unwrap() {
+            let data = entry.data.unwrap();
+            file.seek(SeekFrom::Start(heap + data.offset)).unwrap();
+            let mut bytes = vec![0; data.length as usize];
+            file.read_exact(&mut bytes).unwrap();
+            assert_eq!(bytes, compressed);
+        }
+        let broken = temp.path().join("broken.pkg");
+        command(
+            Command::new("bsdtar")
+                .args(["--format=xar", "-cf"])
+                .arg(&broken)
+                .arg("-C")
+                .arg(&root)
+                .args(["Scripts", "Payload"]),
+        )
+        .unwrap();
+        let error = check_installer_streams(&mut checked_xar(&broken).unwrap()).unwrap_err();
+        assert!(error.to_string().contains("extra XAR compression"));
+        // Generic extraction still works; that alone is not Installer acceptance.
+        let mut generic = checked_xar(&broken).unwrap();
+        for (_, entry) in generic.files().unwrap() {
+            let mut bytes = Vec::new();
+            generic
+                .write_file_data_decoded_from_file(&entry, &mut bytes)
+                .unwrap();
+            assert_eq!(bytes, compressed);
+        }
+    }
     #[test]
     fn preserves_native_template_scripts_and_metadata_and_rebuilds_inventory() {
         let temp = tempfile::tempdir().unwrap();
@@ -439,12 +513,9 @@ mod tests {
             let mut settings = SigningSettings::default();
             settings.set_signing_key(&key, cert);
             settings.set_for_notarization(true);
-            let signed_app = work.join("signed.app");
             UnifiedSigner::new(settings)
-                .sign_path(&template.app, &signed_app)
+                .sign_path_in_place(&template.app)
                 .unwrap();
-            fs::remove_dir_all(&template.app).unwrap();
-            fs::rename(signed_app, &template.app).unwrap();
             let built = work.join("built.pkg");
             template.rebuild(&built).unwrap();
             let (cert, key) = apple_codesign::create_self_signed_code_signing_certificate(

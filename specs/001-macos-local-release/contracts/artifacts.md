@@ -35,11 +35,13 @@ policy flags; they are not needed for the normal `sign` workflow.
 ## Attempt state
 
 The release directory is source-bound through existing `meta.json`. Private
-`.drt-macos/SYSTEM/attempt.json` additionally records schema 1, input PKG and
+`.drt-macos/SYSTEM/attempt.json` additionally records schema 2, input PKG and
 entitlement SHA-256, team, public certificate fingerprints and completed signed
 PKG SHA-256. `notary.json` records submitted SHA-256, upload intent, known ID,
 Accepted/rejected and final SHA-256. `notary-log.json` retains Apple's response.
 No secrets are serialized. Signed and final checkpoint outputs are rehashed.
+Schema 2 binds the corrected XAR member encoding and resource sealing policy;
+older attempts require a new release directory instead of reusing notarized bytes.
 
 Atomic writes and locks prevent concurrent operations and preserve checkpoints.
 Before upload, persist intent. Ambiguous upload without ID requires explicit,

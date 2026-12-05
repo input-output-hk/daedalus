@@ -27,7 +27,14 @@ Sign the standalone app with apple-codesign 0.29.0, hardened runtime and the sel
 source's entitlements for the Electron app and child apps. Backend Mach-O files
 receive hardened runtime without Electron JIT entitlements. Verify every Mach-O
 signature after signing. Regenerate Payload/Bom and payload size/count metadata.
+Sign the isolated extracted app in place: nested bundle signature files created
+under Resources must exist during the outer resource walk. Signing to a different
+tree can omit newly generated CodeResources from the outer seal.
 Use pinned open-source libarchive for XAR assembly and bomutils for native BOMs.
+Disable XAR member compression: the gzip cpio Payload and Scripts streams must
+be stored as application/octet-stream, matching native pkgbuild. Extra XAR
+compression passes generic extraction but fails PackageKit's BOMCopier.
+Validate this encoding before accepting a rebuilt/existing release package.
 The bomutils override fixes its zero-length link allocation write, hidden-file
 omission and symlink target whitespace parsing; keep compiler hardening enabled.
 Sign the outer PKG with the Installer identity and apply the independently tested

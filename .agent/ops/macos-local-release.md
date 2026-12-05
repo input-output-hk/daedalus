@@ -107,6 +107,21 @@ several package sizes of free disk during signing. Do not edit checkpoints.
 - Rejection retains `notary-log.json` and stops. Diagnose/fix the reported issue,
   retain the evidence and select a new release/attempt directory. Changed
   source/policy/identity/output hashes fail instead of reusing stale state.
+- Packages produced before the native extraction/resource-seal fixes must be
+  rebuilt in a new release directory using updated DRT and the same CI revision.
+  The old package may have a trusted signature/notarization yet fail Installer
+  with `BOMCopierFatalError: cpio read error: bad file format`. XAR must store the
+  gzip Payload/Scripts without another compression layer. Schema-1 attempts are
+  rejected; retain their evidence and do not reuse or edit their notary state.
+
+On an explicitly authorized ARM Mac, an inert native pkgbuild fixture repacked
+with the old compression failed Installer; disabling XAR compression installed
+successfully. The real release PKG failed `pkgutil --expand-full` before correction
+and expanded successfully after diagnostic repacking. Native deep/strict codesign
+also identified an unsealed, generated CodeResources in node-hid's TestGUI.app.in
+source template. Signing the isolated app in place seals newly generated nested
+signature resources. These findings do not establish final Gatekeeper acceptance:
+the corrected release still requires fresh signing/notarization and native checks.
 
 DRT verifies RSA/CMS and archived payload checksums. Its stapled-trailer check
 validates framing; Apple's native validator independently establishes ticket

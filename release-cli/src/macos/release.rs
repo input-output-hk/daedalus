@@ -51,7 +51,7 @@ pub(crate) fn sign(
         .context("another process holds this macOS attempt")?;
     let checkpoint = directory.join("attempt.json");
     let mut expected = Attempt {
-        schema_version: 1,
+        schema_version: 2,
         input_sha256: crate::hash::hash_file(input)?.sha256,
         entitlements_sha256: crate::hash::hash_file(entitlements)?.sha256,
         team_id: team.clone(),
@@ -62,7 +62,7 @@ pub(crate) fn sign(
     if checkpoint.is_file() {
         let previous: Attempt = serde_json::from_slice(&fs::read(&checkpoint)?)?;
         ensure!(
-            previous.schema_version == 1
+            previous.schema_version == 2
                 && previous.input_sha256 == expected.input_sha256
                 && previous.entitlements_sha256 == expected.entitlements_sha256
                 && previous.team_id == expected.team_id
@@ -93,21 +93,19 @@ pub(crate) fn sign(
         eprintln!("macOS: extracting unsigned Installer package");
         let template = package::extract(input, workspace.path())
             .context("extracting unsigned native Installer template")?;
-        let copy = workspace.path().join("signed-app");
-        fs::create_dir(&copy)?;
-        let app = copy.join(template.app.file_name().context("missing app name")?);
         println!(
             "Signing macOS application: {}",
             template.app.file_name().unwrap().to_string_lossy()
         );
         application.sign(
             &template.app,
-            &app,
+            // This is already an isolated extraction, never the input PKG.
+            // Signing in place lets the outer resource walk see newly created
+            // CodeResources files in resource-directory bundle templates.
+            &template.app,
             &team,
             Some(&fs::read_to_string(entitlements)?),
         )?;
-        fs::remove_dir_all(&template.app)?;
-        fs::rename(&app, &template.app)?;
         let rebuilt = workspace.path().join("rebuilt.pkg");
         eprintln!("macOS: rebuilding Installer payload and signing package");
         template.rebuild(&rebuilt)?;
