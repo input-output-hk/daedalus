@@ -15,6 +15,9 @@
   update operator docs and run Rust/Nix/format checks before committing.
 - [x] T009 Keep full Nix/eval/builder diagnostics behind --verbose; preserve
   default stage updates and diagnostics on failure, with CLI regression coverage.
+- [x] T010 Cache verified unsigned Darwin inputs across release directories;
+  test reuse, corruption recovery, failed downloads, revision isolation and
+  concurrent acquisition; update operator docs and run required checks.
 
 Validation: 96 Rust tests pass, one existing privileged test is ignored. The
 packaged Nix build passes, including its Rust tests. Clippy with denied warnings
@@ -32,3 +35,10 @@ fixtures. No live installer signing/notarization or native acceptance was perfor
 T009 validation: all 19 signing integration tests, denied-warning Clippy and
 targeted treefmt pass. Regression coverage checks quiet successful runs, verbose
 diagnostics, phase updates, and eval/build failure diagnostics.
+
+T010 validation: 104 Rust tests pass, with one existing privileged test ignored.
+Cache tests cover both architectures, reuse across directories, isolated staged
+copies, corruption recovery, failed downloads, revision/hash isolation and
+concurrent acquisition. Denied-warning Clippy and targeted formatting pass.
+The packaged Nix build and Clippy check pass; documentation validation passes
+over 94 files.

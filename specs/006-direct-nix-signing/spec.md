@@ -32,6 +32,11 @@ Existing skip switches remain.
   and mandatory Hydra SHA-256 before local signing. Never substitute another
   revision or fall back to a Darwin Nix build. Preserve existing artifacts on
   discovery/download/signing failures. Keep downloads staged until verified.
+- Retain verified unsigned Darwin PKGs in the local XDG cache across signing
+  attempts and release directories. Key entries by full revision, Hydra SHA-256
+  and product filename; rehash on every reuse. Redownload corrupt entries, and
+  publish cache files atomically only after verification. Serialize concurrent
+  acquisition of the same entry and never modify cached bytes while signing.
 - --skip-code-sign obtains unsigned installers through the same platform acquisition paths; platform skip switches
   suppress obtaining and signing those platform outputs. Add --skip-linux.
 - Reject mixed-source/environment directories. On reruns verify existing Windows

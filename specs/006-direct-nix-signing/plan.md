@@ -40,6 +40,14 @@ and entitlements from the selected source as before. No Darwin Nix/SSH fallback.
 Use DRT_HYDRA_URL to select a Hydra server (default https://ci.iog.io); keep
 requests scoped to that server, with request timeouts and bounded discovery.
 
+Cache verified unsigned Darwin products under $XDG_CACHE_HOME/drt/hydra (fallback
+$HOME/.cache/drt/hydra), partitioned by full revision, SHA-256 and filename. Keep
+per-entry filesystem locks across lookup/download/publication, rehash hits, and
+atomically replace corrupt entries after successful download verification. Copy
+from the cache to private signing staging; signing and failed attempts must not
+alter or discard the reusable unsigned input. Consult current Hydra metadata
+before reuse so absence/failure/provenance checks retain their existing behavior.
+
 Use existing release metadata fields where possible, with optional source fields
 for backwards-readable JSON. Never treat mock coverage as native acceptance.
 The new interface supersedes the proposed Windows-only source override in 005.

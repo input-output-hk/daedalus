@@ -67,6 +67,15 @@ or mismatched SHA-256 is an error. There is no Darwin Nix/SSH build fallback.
 Discovery is bounded to 100 pages per jobset and errors if that limit is exceeded.
 Successful acquisition records the eval URL in `meta.json`.
 
+Verified unsigned PKGs are cached under
+`${XDG_CACHE_HOME:-$HOME/.cache}/drt/hydra/FULL_REV/SHA256/FILENAME`.
+Reruns, including runs in a new release directory, check the current Hydra
+metadata and verify the cached file's SHA-256 before reusing it. Corrupt entries
+are downloaded again. Concurrent runs share a download lock; signing uses a
+separate copy so the cached unsigned package stays intact. Downloads made by
+older DRT versions were temporary and may require one download to populate this
+cache.
+
 DRT signs the PKG's enclosed app, rebuilds the payload/Bom,
 signs the outer package, notarizes and staples locally. It retains verified
 signed/stapled existing packages and resumes known Apple submissions after

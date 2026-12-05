@@ -179,6 +179,7 @@ printf 'gpg sign\n' >> "$TEST_LOG"
         command
             .env("PATH", path)
             .env("FIXTURE_ROOT", self.root.path())
+            .env("XDG_CACHE_HOME", self.path("cache"))
             .env("TEST_LOG", self.path("log"))
             .env("WIN_SIGN_CERT", self.path("cert"))
             .env("WIN_SIGN_PIN_FILE", self.path("pin"))
