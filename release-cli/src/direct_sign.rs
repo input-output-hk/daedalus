@@ -9,7 +9,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::Write,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
 };
 
 pub struct Options {
@@ -29,13 +29,14 @@ pub struct Options {
 fn nix_json(args: &[&str]) -> Result<serde_json::Value> {
     let output = Command::new("nix")
         .args(args)
+        .stderr(Stdio::inherit())
         .output()
         .context("running Nix")?;
     ensure!(
         output.status.success(),
-        "nix {} failed: {}",
+        "nix {} failed ({})",
         args.join(" "),
-        String::from_utf8_lossy(&output.stderr)
+        output.status
     );
     serde_json::from_slice(&output.stdout).context("reading Nix JSON result")
 }
@@ -215,7 +216,11 @@ fn build_unsigned(
     source: &Source,
     env: &str,
 ) -> Result<PathBuf> {
-    let outputs = nix_json(&["build", "--json", "--no-link", flake_ref])?;
+    eprintln!(
+        "{}: acquiring Nix output (evaluating, checking cache, building if needed): {flake_ref}",
+        platform.display_name()
+    );
+    let outputs = nix_json(&["build", "-L", "--json", "--no-link", flake_ref])?;
     let outputs = outputs
         .as_array()
         .context("Nix build did not return an output array")?;
@@ -262,6 +267,10 @@ fn build_unsigned(
 }
 
 pub fn run(options: Options) -> Result<()> {
+    eprintln!(
+        "Resolving Daedalus source with Nix: {}",
+        options.source_version
+    );
     let source = resolve(&options.source_version)?;
     fs::create_dir_all(&options.installers_dir).context("creating release directory")?;
     let directory = options.installers_dir.canonicalize()?;
@@ -391,6 +400,7 @@ pub fn run(options: Options) -> Result<()> {
             );
         if code_sign {
             if let Some(path) = existing.first() {
+                eprintln!("{}: checking existing signature", platform.display_name());
                 if is_signed(path, platform)? {
                     println!(
                         "{}: verified signed, keeping {}",
@@ -447,6 +457,7 @@ pub fn run(options: Options) -> Result<()> {
         };
         validate_name(&staged, platform, &source, &env)?;
         if code_sign {
+            eprintln!("{}: verifying signed output", platform.display_name());
             ensure!(
                 is_signed(&staged, platform)?,
                 "builder output does not have a valid release signature"
@@ -458,6 +469,7 @@ pub fn run(options: Options) -> Result<()> {
     if !options.skip_gpg {
         let user = options.gpg_user.or_else(|| std::env::var("GPG_USER").ok());
         for installer in InstallerDir::load(&directory)?.installers {
+            eprintln!("GPG: {}", installer.path.display());
             if installer.sig_path().exists() {
                 let status = Command::new("gpg2")
                     .arg("--verify")

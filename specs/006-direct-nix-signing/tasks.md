@@ -7,6 +7,8 @@
   and preserve unsigned Linux/Nix acquisition and GPG handling.
 - [x] T004 Update boundary tests for skips, all formats, mismatch, resume and failure.
 - [x] T005 Run Rust, formatting and packaged Nix checks; document exact operator commands.
+- [x] T006 Report source resolution, acquisition, signing and notarization stages;
+  stream Nix diagnostics and Windows assembly progress without buffering until exit.
 
 Validation: 90 Rust tests pass, one existing privileged test is ignored. The
 packaged Nix build passes, including its Rust tests. Clippy with denied warnings

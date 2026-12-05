@@ -31,6 +31,7 @@ pub(crate) fn sign(
         "invalid APPLE_TEAM_ID"
     );
     // Preflight both identities and notary credentials before expensive signing.
+    eprintln!("macOS: validating signing identities and authenticating notarization credentials");
     let application = Identity::load(true, &team)?;
     let installer = Identity::load(false, &team)?;
     let apple = notary::Apple::from_environment()?;
@@ -76,6 +77,7 @@ pub(crate) fn sign(
     }
     let signed = directory.join("signed.pkg");
     if let Some(hash) = &expected.signed_sha256 {
+        eprintln!("macOS: checking completed signing checkpoint");
         ensure!(
             crate::hash::hash_file(&signed)?.sha256 == *hash && super::package_is_signed(&signed)?,
             "signed macOS checkpoint package changed"
@@ -88,6 +90,7 @@ pub(crate) fn sign(
         let workspace = tempfile::Builder::new()
             .prefix("work-")
             .tempdir_in(directory)?;
+        eprintln!("macOS: extracting unsigned Installer package");
         let template = package::extract(input, workspace.path())
             .context("extracting unsigned native Installer template")?;
         let copy = workspace.path().join("signed-app");
@@ -106,6 +109,7 @@ pub(crate) fn sign(
         fs::remove_dir_all(&template.app)?;
         fs::rename(&app, &template.app)?;
         let rebuilt = workspace.path().join("rebuilt.pkg");
+        eprintln!("macOS: rebuilding Installer payload and signing package");
         template.rebuild(&rebuilt)?;
         let candidate = workspace.path().join("signed.pkg");
         installer.sign(&rebuilt, &candidate, &team, None)?;
@@ -116,6 +120,7 @@ pub(crate) fn sign(
     }
     let reconcile = std::env::var("APPLE_NOTARY_SUBMISSION_ID").ok();
     let final_path = notary::finish(directory, &signed, &apple, reconcile.as_deref())?;
+    eprintln!("macOS: verifying notarized package");
     ensure!(
         super::package_is_signed(&final_path)? && notary::has_ticket(&final_path)?,
         "final macOS package signature/ticket verification failed"

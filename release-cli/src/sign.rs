@@ -3,8 +3,8 @@
 //! * `sign_file`          — GPG detached-signature via `gpg2`
 //! * `build_windows` — Windows installer assembly via a local token
 
-use anyhow::{bail, Context, Result};
-use std::io::Write;
+use anyhow::{Context, Result, bail};
+use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -101,12 +101,14 @@ pub fn sign_file(path: &Path, gpg_user: Option<&str>) -> Result<()> {
 /// Obtain and run the selected Windows builder. Its payload comes from Nix,
 /// never from an extracted CI installer. Token operations stay sequential.
 pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<std::path::PathBuf> {
+    eprintln!("Windows: checking Nix builder signing protocol");
     let protocol = Command::new("nix")
         .args([
             "eval",
             "--json",
             &format!("{flake_ref}.localSigningProtocol"),
         ])
+        .stderr(Stdio::inherit())
         .output()
         .context("checking Windows local signing protocol")?;
     anyhow::ensure!(
@@ -114,27 +116,40 @@ pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<s
         "selected revision does not support local Windows signing protocol 1; select a commit containing this release's DRT integration"
     );
     let mut command = Command::new("nix");
+    eprintln!("Windows: acquiring Nix builder and assembling/signing installer: {flake_ref}");
     command
         .args(["run", "-L", flake_ref])
         .env("DRT_WINDOWS_SIGNER", std::env::current_exe()?)
         .env("DRT_WINDOWS_WORK_DIR", staging);
     if verbose {
-        command.stderr(Stdio::inherit());
+        command.arg("--verbose");
     }
-    let output = command
-        .output()
+    let mut child = command
+        .stderr(Stdio::inherit())
+        .stdout(Stdio::piped())
+        .spawn()
         .context("running Windows installer builder")?;
+    let mut final_path = None;
+    let stdout = child
+        .stdout
+        .take()
+        .context("missing Windows builder stdout")?;
+    for line in BufReader::new(stdout).lines() {
+        let line = line.context("reading Windows builder output")?;
+        eprintln!("{line}");
+        if let Some(path) = line.trim().strip_prefix("Final installer: ") {
+            final_path = Some(path.to_owned());
+        }
+    }
+    let status = child
+        .wait()
+        .context("waiting for Windows installer builder")?;
     anyhow::ensure!(
-        output.status.success(),
-        "Windows builder failed: {}",
-        String::from_utf8_lossy(&output.stderr)
+        status.success(),
+        "Windows builder failed ({status}); see builder output above"
     );
-    let stdout = String::from_utf8(output.stdout)?;
-    let path = stdout
-        .lines()
-        .rev()
-        .find(|line| !line.trim().is_empty())
-        .and_then(|line| line.trim().strip_prefix("Final installer: "))
+    let path = final_path
+        .as_deref()
         .context("Windows builder did not report its final installer")?;
     let path = Path::new(path);
     anyhow::ensure!(

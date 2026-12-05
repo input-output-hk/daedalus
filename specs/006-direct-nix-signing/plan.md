@@ -5,6 +5,9 @@ orchestration module; keep CLI parsing and command dispatch small. Resolve a
 GitHub Daedalus revision/tag with nix flake metadata, retain the immutable locked
 URL for all builds, and read version from the exact resolved source package.json.
 Use argv-based subprocess calls; never interpolate credentials into Nix.
+Print a stage message before source resolution and each acquisition/signing
+operation. Stream Nix stderr and Windows assembly stdout to operator stderr;
+retain Nix JSON and the final Windows artifact path for internal parsing.
 
 Prepare and lock the release directory before mutation. Compare existing metadata
 against resolved source/version/environment. Write metadata atomically. Recheck

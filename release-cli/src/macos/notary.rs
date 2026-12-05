@@ -248,6 +248,7 @@ pub(super) fn finish(
             );
             state.upload_intended = true;
             atomic_json(&checkpoint, &state)?;
+            eprintln!("macOS: uploading signed package to Apple for notarization");
             let id = service.submit(signed).context("upload did not return a recorded ID; do not delete the attempt or automatically resubmit; reconcile with Apple")?;
             valid_id(&id)?;
             state.submission_id = Some(id);
@@ -260,6 +261,9 @@ pub(super) fn finish(
         .context("missing submission ID")?;
     println!("Apple notarization submission: {id}");
     if !state.accepted {
+        eprintln!(
+            "macOS: waiting for Apple notarization (rerun the same command to resume after timeout)"
+        );
         let accepted = service.wait(id).context(
             "waiting for notarization; rerun the same command to resume this submission",
         )?;
@@ -285,6 +289,7 @@ pub(super) fn finish(
         );
     }
     // A ticket propagation error leaves Accepted intact, so reruns only retry this lookup.
+    eprintln!("macOS: retrieving and stapling Apple notarization ticket");
     let ticket = service.ticket(signed).context("notarization accepted but ticket unavailable; rerun to retry stapling without uploading again")?;
     ensure!(
         !ticket.is_empty() && ticket.len() <= 4 * 1024 * 1024,
