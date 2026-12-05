@@ -29,7 +29,7 @@ async fn main() -> Result<()> {
     let mut log_filter = tracing_subscriber::EnvFilter::from_default_env()
         .add_directive(tracing::Level::WARN.into());
     if !verbose {
-        log_filter = log_filter.add_directive("apple_codesign::bundle_signing=error".parse()?);
+        log_filter = log_filter.add_directive("apple_codesign=error".parse()?);
     }
     tracing_subscriber::fmt().with_env_filter(log_filter).init();
 

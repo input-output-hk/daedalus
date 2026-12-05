@@ -23,8 +23,8 @@ Source resolution and each acquisition/signing stage print progress immediately.
 Full Nix/build logs, evaluation warnings and detailed Windows assembly output
 are shown only with `--verbose` or when the corresponding operation fails.
 Normal output contains acquisition/signing stages and completion status.
-Repetitive `apple_codesign::bundle_signing` warnings are hidden unless
-`--verbose` is supplied; errors from that module remain visible.
+Repetitive `apple_codesign` warnings from all modules are hidden unless
+`--verbose` is supplied; library errors remain visible.
 macOS acquisition reports Hydra discovery, waiting, download and verification
 status. Nix JSON stays internal. Stage messages use
 package names rather than full flake URLs. `--verbose` also adds Nix diagnostics.
