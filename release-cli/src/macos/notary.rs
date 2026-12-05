@@ -12,6 +12,8 @@ use std::{
     time::Duration,
 };
 
+mod asp;
+
 pub(super) fn encode_key(issuer: &str, id: &str, private_key: &Path, output: &Path) -> Result<()> {
     let key = app_store_connect::UnifiedApiKey::from_ecdsa_pem_path(issuer, id, private_key)
         .context("reading App Store Connect .p8 key")?;
@@ -43,14 +45,56 @@ pub(super) trait Service {
 }
 
 pub(super) struct Apple {
-    notary: Notarizer,
+    authentication: Authentication,
     timeout: Duration,
+}
+
+enum Authentication {
+    ApiKey(Notarizer),
+    Password(asp::Client),
+}
+
+#[derive(Debug, PartialEq)]
+enum AuthenticationKind {
+    ApiKey,
+    Password,
+}
+
+fn authentication_kind(user: bool, password: bool, key: bool) -> Result<AuthenticationKind> {
+    ensure!(
+        user == password,
+        "APPLE_NOTARY_USER and APPLE_NOTARY_PASS must be supplied together"
+    );
+    if user {
+        Ok(AuthenticationKind::Password)
+    } else {
+        ensure!(
+            key,
+            "set APPLE_NOTARY_USER/APPLE_NOTARY_PASS and APPLE_TEAM_ID, or APPLE_NOTARY_KEY_FILE"
+        );
+        Ok(AuthenticationKind::ApiKey)
+    }
 }
 
 impl Apple {
     pub fn from_environment() -> Result<Self> {
-        let path = std::env::var_os("APPLE_NOTARY_KEY_FILE")
-            .context("set APPLE_NOTARY_KEY_FILE to the App Store Connect JSON API-key file")?;
+        let user = std::env::var("APPLE_NOTARY_USER").ok();
+        let password = std::env::var("APPLE_NOTARY_PASS")
+            .ok()
+            .map(zeroize::Zeroizing::new);
+        let path = std::env::var_os("APPLE_NOTARY_KEY_FILE");
+        let authentication =
+            match authentication_kind(user.is_some(), password.is_some(), path.is_some())? {
+                AuthenticationKind::Password => Authentication::Password(asp::Client::new(
+                    user.unwrap(),
+                    password.unwrap(),
+                    std::env::var("APPLE_TEAM_ID").context("set APPLE_TEAM_ID")?,
+                )?),
+                AuthenticationKind::ApiKey => Authentication::ApiKey(
+                    Notarizer::from_api_key(Path::new(&path.unwrap()))
+                        .context("opening Apple notary API key")?,
+                ),
+            };
         let seconds = std::env::var("APPLE_NOTARY_TIMEOUT_SECONDS")
             .unwrap_or_else(|_| "1800".into())
             .parse::<u64>()?;
@@ -58,9 +102,12 @@ impl Apple {
             (1..=86400).contains(&seconds),
             "invalid APPLE_NOTARY_TIMEOUT_SECONDS"
         );
+        if let Authentication::Password(client) = &authentication {
+            // Fail bad credentials before signing code or recording upload intent.
+            client.authenticate()?;
+        }
         Ok(Self {
-            notary: Notarizer::from_api_key(Path::new(&path))
-                .context("opening Apple notary API key")?,
+            authentication,
             timeout: Duration::from_secs(seconds),
         })
     }
@@ -68,17 +115,28 @@ impl Apple {
 
 impl Service for Apple {
     fn submit(&self, package: &Path) -> Result<String> {
-        match self.notary.notarize_path(package, None)? {
-            NotarizationUpload::UploadId(id) => Ok(id),
-            NotarizationUpload::NotaryResponse(response) => Ok(response.data.id),
+        match &self.authentication {
+            Authentication::Password(client) => client.submit(package),
+            Authentication::ApiKey(notary) => match notary.notarize_path(package, None)? {
+                NotarizationUpload::UploadId(id) => Ok(id),
+                NotarizationUpload::NotaryResponse(response) => Ok(response.data.id),
+            },
         }
     }
     fn wait(&self, id: &str) -> Result<bool> {
-        let response = self.notary.wait_on_notarization(id, self.timeout)?;
-        Ok(response.into_result().is_ok())
+        match &self.authentication {
+            Authentication::Password(client) => client.wait(id, self.timeout),
+            Authentication::ApiKey(notary) => Ok(notary
+                .wait_on_notarization(id, self.timeout)?
+                .into_result()
+                .is_ok()),
+        }
     }
     fn log(&self, id: &str) -> Result<serde_json::Value> {
-        Ok(self.notary.fetch_notarization_log(id)?)
+        match &self.authentication {
+            Authentication::Password(client) => client.log(id),
+            Authentication::ApiKey(notary) => Ok(notary.fetch_notarization_log(id)?),
+        }
     }
     fn ticket(&self, package: &Path) -> Result<Vec<u8>> {
         Ok(Stapler::new()?.lookup_ticket_for_xar(&mut super::checked_xar(package)?)?)
@@ -269,6 +327,24 @@ pub(super) fn has_ticket(path: &Path) -> Result<bool> {
 mod tests {
     use super::*;
     use anyhow::bail;
+    #[test]
+    fn password_authentication_is_selected_without_a_key_and_partial_pairs_fail() {
+        assert_eq!(
+            authentication_kind(true, true, false).unwrap(),
+            AuthenticationKind::Password
+        );
+        assert_eq!(
+            authentication_kind(true, true, true).unwrap(),
+            AuthenticationKind::Password
+        );
+        assert_eq!(
+            authentication_kind(false, false, true).unwrap(),
+            AuthenticationKind::ApiKey
+        );
+        assert!(authentication_kind(true, false, true).is_err());
+        assert!(authentication_kind(false, true, true).is_err());
+        assert!(authentication_kind(false, false, false).is_err());
+    }
     #[test]
     fn encoded_key_is_usable_private_and_never_overwrites() {
         use std::os::unix::fs::PermissionsExt;

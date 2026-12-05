@@ -19,7 +19,10 @@ minimum OS, scripts, modes, links and empty directories. Imported scripts never 
 - `APPLE_TEAM_ID`: expected 10-character developer team.
 - `APPLE_CODESIGN_P12`, `APPLE_CODESIGN`: Application .p12 path and export password.
 - `APPLE_SIGN_P12`, `APPLE_SIGN`: Installer .p12 path and export password.
-- `APPLE_NOTARY_KEY_FILE`: private unified App Store Connect API-key JSON.
+- `APPLE_NOTARY_USER`, `APPLE_NOTARY_PASS`: Apple ID and app-specific password,
+  used with APPLE_TEAM_ID; a complete pair takes precedence and a partial pair fails.
+- `APPLE_NOTARY_KEY_FILE`: optional private unified App Store Connect API-key JSON
+  when user/password settings are absent.
 - `APPLE_NOTARY_TIMEOUT_SECONDS`: per-invocation poll limit, default 1800.
 - `APPLE_NOTARY_SUBMISSION_ID`: explicit reconciliation of an interrupted upload
   whose ID was lost; Apple's job ID and SHA-256 log must match before adoption.

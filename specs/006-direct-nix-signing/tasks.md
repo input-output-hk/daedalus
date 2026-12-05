@@ -8,7 +8,7 @@
 - [x] T004 Update boundary tests for skips, all formats, mismatch, resume and failure.
 - [x] T005 Run Rust, formatting and packaged Nix checks; document exact operator commands.
 
-Validation: 84 Rust tests pass, one existing privileged test is ignored. The
+Validation: 90 Rust tests pass, one existing privileged test is ignored. The
 packaged Nix build passes, including its Rust tests. Clippy with denied warnings
 and targeted treefmt pass. Feature 001's local macOS assembly, signing and
 notarization/stapling are integrated for operator testing. Native/live acceptance

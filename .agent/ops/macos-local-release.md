@@ -17,7 +17,8 @@ export APPLE_CODESIGN_P12="$PWD/osx-keys/iohk-codesign.p12"
 export APPLE_SIGN_P12="$PWD/osx-keys/iohk-sign.p12"
 export APPLE_CODESIGN='your-application-p12-export-password'
 export APPLE_SIGN='your-installer-p12-export-password'
-export APPLE_NOTARY_KEY_FILE="$HOME/.config/daedalus-signing/notary-key.json"
+export APPLE_NOTARY_USER='your-apple-id'
+export APPLE_NOTARY_PASS='your-app-specific-password'
 export GPG_TTY="$(tty)"
 ```
 
@@ -32,8 +33,15 @@ openssl pkcs12 -legacy -in "$APPLE_CODESIGN_P12" -info -noout -passin env:APPLE_
 openssl pkcs12 -legacy -in "$APPLE_SIGN_P12" -info -noout -passin env:APPLE_SIGN
 ```
 
-For notarization, use an App Store Connect team API key authorized for the Notary
-API (.p8, issuer ID and key ID). Encode your existing key once:
+For notarization, DRT uses your existing `APPLE_NOTARY_USER`,
+`APPLE_NOTARY_PASS` and `APPLE_TEAM_ID`. No key file is required. It exchanges the
+Apple ID/app-specific password for a short-lived Notary API token in memory,
+then uploads the signed package using Apple's temporary upload credentials.
+Keep the password out of command arguments, Git and the Nix store. A complete
+user/password pair takes precedence; a partial pair is an error.
+
+Alternatively, DRT still accepts an App Store Connect team API key authorized
+for the Notary API (.p8, issuer ID and key ID). Encode an existing key once:
 
 ```sh
 mkdir -p -m 700 "$HOME/.config/daedalus-signing"
@@ -41,13 +49,14 @@ drt macos encode-notary-key \
   --issuer-id YOUR_ISSUER_UUID --key-id YOUR_KEY_ID \
   --private-key-file /private/path/AuthKey_YOUR_KEY_ID.p8 \
   --output "$HOME/.config/daedalus-signing/notary-key.json"
+export APPLE_NOTARY_KEY_FILE="$HOME/.config/daedalus-signing/notary-key.json"
 ```
 
 The command creates a new mode-0600 file and refuses existing destinations. The
 JSON contains `issuer_id`, `key_id`, and base64 DER `private_key`; it is itself a
 secret. Neither it nor the .p12 files/passwords belong in Git, flake inputs or the
-Nix store. An Apple ID/app-specific password is not interchangeable with this API
-key configuration. Existing export helpers/probes are optional migration tools.
+Nix store. Use this alternative when neither APPLE_NOTARY_USER nor
+APPLE_NOTARY_PASS is set. Existing export helpers/probes remain optional.
 
 ## Combined signing test
 

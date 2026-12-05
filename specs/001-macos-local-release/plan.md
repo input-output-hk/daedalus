@@ -38,7 +38,17 @@ with copies or silently sign incomplete profile shells.
 ## Credentials and state
 
 Runtime-only settings: `APPLE_TEAM_ID`, `APPLE_CODESIGN_P12`/`APPLE_CODESIGN`,
-`APPLE_SIGN_P12`/`APPLE_SIGN`, and `APPLE_NOTARY_KEY_FILE` (the library's unified
+`APPLE_SIGN_P12`/`APPLE_SIGN`, and the operator's existing
+`APPLE_NOTARY_USER`/`APPLE_NOTARY_PASS` (Apple ID/app-specific password).
+Use Apple's `/notary/v2/asp` token exchange documented in upstream
+apple-platform-rs PR 310, then the same Notary v2 submission/status/log API and
+temporary-credential S3 upload. The pinned library has no password constructor,
+so use a small Rust adapter rather than vendoring the signing libraries or
+requiring a Mac. Cache short-lived tokens in memory, never persist credentials,
+disable HTTP redirects, redact HTTP errors and never send bearer credentials to
+the separate log-download URL. Test this protocol with a local mock server.
+A partial user/password pair is an error; a complete pair takes precedence.
+`APPLE_NOTARY_KEY_FILE` remains an optional alternative (the library's unified
 App Store Connect JSON key). `drt macos encode-notary-key` converts an existing
 .p8/issuer/key ID into a new mode-0600 JSON file. Passwords are never CLI arguments,
 Nix inputs or checkpoint data. Check certificate roles, validity, Apple chain,

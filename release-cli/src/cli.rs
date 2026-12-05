@@ -100,7 +100,8 @@ pub enum Commands {
     /// Runtime credentials are read from environment variables:
     ///   WIN_PKCS11_MODULE/KEY/ENGINE, WIN_SIGN_CERT/PIN_FILE — Windows token
     ///   APPLE_TEAM_ID, APPLE_CODESIGN_P12/APPLE_CODESIGN, APPLE_SIGN_P12/APPLE_SIGN
-    ///   APPLE_NOTARY_KEY_FILE — App Store Connect JSON API key
+    ///   APPLE_NOTARY_USER/PASS — Apple ID and app-specific password
+    ///   APPLE_NOTARY_KEY_FILE — optional App Store Connect JSON API key instead
     ///
     /// GPG signs installers unless --skip-gpg is given. Select a key with
     /// --gpg-user or GPG_USER, otherwise GnuPG uses its default key.

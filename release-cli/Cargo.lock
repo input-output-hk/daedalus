@@ -1604,6 +1604,7 @@ dependencies = [
  "aws-credential-types",
  "aws-sdk-s3",
  "axum",
+ "base64 0.22.1",
  "blake2",
  "bytes",
  "chrono",

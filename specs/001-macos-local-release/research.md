@@ -208,3 +208,27 @@ dependency lock changes. Demonstrate native-valid package receipts/scripts and
 Pilot resource seals. Document any deviations between native and Rust-generated
 metadata with their behavioral impact. Failures require the working-agreement
 discussion before implementing a different approach.
+
+## Implementation update (2026-12-04)
+
+The direct-Nix design now uses the existing native unsigned PKG as its template,
+Rust odc/newc payload handling, pinned libarchive for XAR assembly, and bomutils
+0.2 with narrow fixes for its empty-link write, hidden files and link targets
+with spaces. These replace the earlier candidate writers above. Native
+acceptance is still operator-run; synthetic Intel/ARM package/signature tests
+do not establish Apple installation or Gatekeeper acceptance.
+
+The operator has APPLE_NOTARY_USER/APPLE_NOTARY_PASS, not an API key. The pinned
+apple-codesign 0.29.0 supports only API-key constructors. The local password
+adapter follows the ASP token-exchange flow in
+[upstream PR 310](https://github.com/indygreg/apple-platform-rs/pull/310)
+(open when inspected): GET `/notary/v2/asp` with team and sensitive Basic-auth
+headers, then bearer-authenticated Notary v2 requests and an upload authorized
+by Apple's temporary S3 credentials. It does not require upstream library
+vendoring or a Mac. API-key authentication remains an optional alternative.
+
+Credentials/tokens stay in memory. Authentication preflight precedes signing and
+upload intent, redirects are disabled, and log downloads carry no authentication
+headers. Mock HTTP tests cover request/digest binding, token reuse/refresh,
+failed authentication, redirects and credential-safe log errors. Live password
+authentication/notarization remains part of the operator's first full test.

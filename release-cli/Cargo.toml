@@ -34,7 +34,8 @@ aws-sdk-s3 = { version = "1", default-features = false, features = ["sigv4a", "h
 bytes = "1"
 
 # HTTP (fetch-installers)
-reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "blocking", "rustls-tls"] }
+base64 = "0.22"
 
 # HTTP server (serve command)
 axum = "0.7"

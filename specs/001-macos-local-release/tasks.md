@@ -14,13 +14,16 @@ Nix/no-remote-signing instructions. Current plan: [plan.md](plan.md).
   operator instructions; commit a branch ready for the operator's full test.
 - [ ] T034 Operator: sign an actual release using the local HSM and Apple identities,
   notarize/staple, then collect native Windows and macOS acceptance evidence.
+- [x] T035 Support the operator's existing APPLE_NOTARY_USER/PASS through Apple's
+  app-specific-password token exchange; test HTTP credential boundaries,
+  submission/status/log handling and token reuse; update checks/docs and commit.
 - [ ] T005 Follow-up: prove Pilot shared-code/profile seals and native hardlink
   reconstruction before enabling Pilot local signing.
 
 Native acceptance remains unperformed by the agent. Synthetic tickets and
 self-signed test identities never represent Apple trust or live notarization.
 
-Validation: 84 Rust tests pass, one existing privileged test is ignored. The
+Validation: 90 Rust tests pass, one existing privileged test is ignored. The
 packaged Nix build and packaged denied-warning Clippy pass; targeted treefmt and
 whitespace checks pass. Documentation checks pass over 94 files.
 The ARM Darwin DRT derivation evaluates; native execution

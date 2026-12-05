@@ -10,7 +10,7 @@ original feasibility findings rather than presenting them as native acceptance.
 | Requirements | Implementation and validation | Tasks |
 |---|---|---|
 | FR-001/002 | Native PKG template, bounded streaming cpio/XAR, links/modes/ownership/checksums; independent decoders and inventory tests | T031 |
-| FR-003/004 | Runtime identity role/team/chain/expiry/key checks; nested app/Mach-O signing; synthetic Intel/ARM crypto tests | T031 |
+| FR-003/004 | Runtime identity role/team/chain/expiry/key checks; nested app/Mach-O signing; synthetic Intel/ARM crypto tests; Apple ID/password authentication adapter and HTTP credential-boundary tests | T031/T035 |
 | FR-005 | Payload/Bom/size regeneration, preserved scripts/Distribution, native RSA correction and independent signature tests | T031 |
 | FR-006/007/008 | Bound atomic attempt/notary state, intent before upload, known-ID resume, ambiguous-ID reconciliation, rejection logs and delayed-ticket tests | T032 |
 | FR-009/010 | Staged final output, excluded intermediates, signature checks before replacement, existing metadata/GPG contract and failure-preservation tests | T032/T033 |
