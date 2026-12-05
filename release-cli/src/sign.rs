@@ -4,7 +4,7 @@
 //! * `build_windows` — Windows installer assembly via a local token
 
 use anyhow::{Context, Result, bail};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Seek, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -108,12 +108,17 @@ pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<s
             "--json",
             &format!("{flake_ref}.localSigningProtocol"),
         ])
-        .stderr(Stdio::inherit())
+        .stderr(if verbose {
+            Stdio::inherit()
+        } else {
+            Stdio::piped()
+        })
         .output()
         .context("checking Windows local signing protocol")?;
     anyhow::ensure!(
         protocol.status.success() && protocol.stdout == b"1\n",
-        "selected revision does not support local Windows signing protocol 1; select a commit containing this release's DRT integration"
+        "selected revision does not support local Windows signing protocol 1; select a commit containing this release's DRT integration: {}",
+        String::from_utf8_lossy(&protocol.stderr)
     );
     let mut command = Command::new("nix");
     eprintln!("Windows: building installer payload (using cache when available)");
@@ -121,36 +126,67 @@ pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<s
         eprintln!("Windows builder: {flake_ref}");
     }
     command
-        .args(["run", "-L", flake_ref])
+        .arg("run")
         .env("DRT_WINDOWS_SIGNER", std::env::current_exe()?)
         .env("DRT_WINDOWS_WORK_DIR", staging);
     if verbose {
-        command.arg("--verbose");
+        command.args(["-L", "--verbose"]);
     }
+    command.arg(flake_ref);
+    // A file avoids a full stderr pipe blocking the builder while stdout is
+    // consumed for phase updates. It is private and removed after the attempt.
+    let mut diagnostics = tempfile::tempfile()?;
     let mut child = command
-        .stderr(Stdio::inherit())
+        .stderr(if verbose {
+            Stdio::inherit()
+        } else {
+            Stdio::from(diagnostics.try_clone()?)
+        })
         .stdout(Stdio::piped())
         .spawn()
         .context("running Windows installer builder")?;
     let mut final_path = None;
+    let mut signing_payload = false;
+    let mut assembling = false;
+    let mut stdout_tail = std::collections::VecDeque::new();
     let stdout = child
         .stdout
         .take()
         .context("missing Windows builder stdout")?;
     for line in BufReader::new(stdout).lines() {
         let line = line.context("reading Windows builder output")?;
-        eprintln!("{line}");
+        if verbose {
+            eprintln!("{line}");
+        } else if line.starts_with("Signing:") && !signing_payload {
+            eprintln!("Windows: signing payload files");
+            signing_payload = true;
+        } else if line.starts_with("~~~ Generating installer") {
+            eprintln!("Windows: assembling NSIS installer");
+            assembling = true;
+        } else if assembling && line.starts_with("Signing:") {
+            eprintln!("Windows: signing final installer");
+            assembling = false;
+        }
         if let Some(path) = line.trim().strip_prefix("Final installer: ") {
             final_path = Some(path.to_owned());
         }
+        if stdout_tail.len() == 20 {
+            stdout_tail.pop_front();
+        }
+        stdout_tail.push_back(line);
     }
     let status = child
         .wait()
         .context("waiting for Windows installer builder")?;
-    anyhow::ensure!(
-        status.success(),
-        "Windows builder failed ({status}); see builder output above"
-    );
+    if !status.success() {
+        diagnostics.rewind()?;
+        let mut stderr = String::new();
+        diagnostics.read_to_string(&mut stderr)?;
+        bail!(
+            "Windows builder failed ({status}):\n{}\n{stderr}",
+            stdout_tail.into_iter().collect::<Vec<_>>().join("\n")
+        );
+    }
     let path = final_path
         .as_deref()
         .context("Windows builder did not report its final installer")?;

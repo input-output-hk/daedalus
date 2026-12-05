@@ -20,7 +20,9 @@ Every output uses that source revision. Linux/Windows use Nix, which substitutes
 from configured trusted caches or builds through the normal Nix configuration.
 DRT does not add caches, builders or signing credentials to Nix configuration.
 Source resolution and each acquisition/signing stage print progress immediately.
-Linux build logs and Windows assembly output stream to stderr by default.
+Full Nix/build logs, evaluation warnings and detailed Windows assembly output
+are shown only with `--verbose` or when the corresponding operation fails.
+Normal output contains acquisition/signing stages and completion status.
 macOS acquisition reports Hydra discovery, waiting, download and verification
 status. Nix JSON stays internal. Stage messages use
 package names rather than full flake URLs. `--verbose` also adds Nix diagnostics.

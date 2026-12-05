@@ -13,6 +13,8 @@
   Darwin unsigned PKGs, waiting visibly for unfinished CI jobs and verifying hashes.
 - [x] T008 Cover discovery, polling, both architectures and failure preservation;
   update operator docs and run Rust/Nix/format checks before committing.
+- [x] T009 Keep full Nix/eval/builder diagnostics behind --verbose; preserve
+  default stage updates and diagnostics on failure, with CLI regression coverage.
 
 Validation: 96 Rust tests pass, one existing privileged test is ignored. The
 packaged Nix build passes, including its Rust tests. Clippy with denied warnings
@@ -26,3 +28,7 @@ Hydra API metadata and the unsigned ARM PKG endpoint were checked against live
 CI (master eval 132573, build 15936246). Both-architecture downloads, PR/page
 discovery, CI waiting and failure preservation were exercised against local HTTP
 fixtures. No live installer signing/notarization or native acceptance was performed.
+
+T009 validation: all 19 signing integration tests, denied-warning Clippy and
+targeted treefmt pass. Regression coverage checks quiet successful runs, verbose
+diagnostics, phase updates, and eval/build failure diagnostics.

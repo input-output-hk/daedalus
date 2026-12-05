@@ -58,13 +58,17 @@ impl Fixture {
             "nix",
             r#"
 printf 'nix %s\n' "$*" >> "$TEST_LOG"
+printf 'NOISY_NIX_DIAGNOSTIC\n' >&2
 case "$1" in
   flake) cat "$FIXTURE_ROOT/metadata.json";;
   eval) test "${NO_PROTOCOL:-}" != yes; printf '1\n';;
   run)
+    printf 'NOISY_BUILDER_LOG\n'
     test -n "$DRT_WINDOWS_WORK_DIR"
+    printf 'Signing: inner.dll\n'
     file="$DRT_WINDOWS_WORK_DIR/daedalus-11.6.4-1-preprod-abcdef123-x86_64-windows.exe"
     printf MZpayload | "$DRT_WINDOWS_SIGNER" windows sign-stream > "$file"
+    printf '~~~ Generating installer\nSigning: outer.exe\n'
     printf 'Final installer: %s\n' "$file";;
   build)
     for ref do :; done
@@ -208,7 +212,16 @@ fn success(output: Output) {
 #[test]
 fn new_directory_signs_windows_from_locked_source_and_writes_release_metadata() {
     let f = Fixture::new();
-    success(f.windows().output().unwrap());
+    let output = f.windows().output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("NOISY_NIX_DIAGNOSTIC"));
+    assert!(!stderr.contains("NOISY_BUILDER_LOG"));
+    assert!(stderr.contains("Resolving Daedalus source"));
+    assert!(stderr.contains("Windows: building installer payload"));
+    assert!(stderr.contains("Windows: signing payload files"));
+    assert!(stderr.contains("Windows: assembling NSIS installer"));
+    assert!(stderr.contains("Windows: signing final installer"));
+    success(output);
     assert_eq!(fs::read(f.name()).unwrap(), b"MZpayloadSIGNATURE");
     let meta: serde_json::Value =
         serde_json::from_slice(&fs::read(f.path("release/meta.json")).unwrap()).unwrap();
@@ -218,6 +231,16 @@ fn new_directory_signs_windows_from_locked_source_and_writes_release_metadata() 
     assert_eq!(meta["nar_hash"], "sha256-test");
     assert!(f.log().contains(&format!("github:input-output-hk/daedalus/{REV}?narHash=sha256-test#packages.x86_64-linux.makeSignedInstaller-x86_64-windows-preprod")));
     assert!(!f.log().contains("fetch"));
+}
+
+#[test]
+fn verbose_shows_nix_diagnostics_and_builder_logs() {
+    let f = Fixture::new();
+    let output = f.windows().arg("--verbose").output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("NOISY_NIX_DIAGNOSTIC"));
+    assert!(stderr.contains("NOISY_BUILDER_LOG"));
+    success(output);
 }
 #[test]
 fn signed_windows_is_kept_and_unsigned_file_is_replaced_without_retagging() {
@@ -245,6 +268,7 @@ fn failed_pin_stops_once_and_preserves_unsigned_file() {
     let output = f.windows().env("FAIL_STAGE", "sign").output().unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("PIN"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("NOISY_NIX_DIAGNOSTIC"));
     assert_eq!(fs::read(f.name()).unwrap(), b"unsigned original");
     assert_eq!(
         f.log()
@@ -262,6 +286,7 @@ fn incompatible_builder_preserves_existing_artifact() {
     let output = f.windows().env("NO_PROTOCOL", "yes").output().unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("protocol 1"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("NOISY_NIX_DIAGNOSTIC"));
     assert_eq!(fs::read(f.name()).unwrap(), b"unsigned original");
     assert!(!f.log().contains("nix run"));
 }

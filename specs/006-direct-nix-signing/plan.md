@@ -6,8 +6,10 @@ GitHub Daedalus revision/tag with nix flake metadata, retain the immutable locke
 URL for all builds, and read version from the exact resolved source package.json.
 Use argv-based subprocess calls; never interpolate credentials into Nix.
 Print a stage message before source resolution and each acquisition/signing
-operation. Stream Linux Nix stderr and Windows assembly stdout to operator
-stderr; macOS acquisition reports Hydra lookup/wait/download/hash status.
+operation. Full Nix diagnostics (including eval warnings) and Windows assembly
+logs stream only with --verbose; otherwise capture them and report on failure.
+Normal output shows phase/status updates. macOS acquisition reports Hydra
+lookup/wait/download/hash status.
 Retain Nix JSON and the final Windows artifact path for
 internal parsing.
 

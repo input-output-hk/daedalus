@@ -33,14 +33,19 @@ fn nix_json(args: &[&str], verbose: bool) -> Result<serde_json::Value> {
         command.arg("--verbose");
     }
     let output = command
-        .stderr(Stdio::inherit())
+        .stderr(if verbose {
+            Stdio::inherit()
+        } else {
+            Stdio::piped()
+        })
         .output()
         .context("running Nix")?;
     ensure!(
         output.status.success(),
-        "nix {} failed ({})",
+        "nix {} failed ({}): {}",
         args.join(" "),
-        output.status
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
     );
     serde_json::from_slice(&output.stdout).context("reading Nix JSON result")
 }
@@ -246,7 +251,12 @@ fn acquire_unsigned(
             .split_once('#')
             .map_or(flake_ref, |(_, attr)| attr)
     );
-    let outputs = nix_json(&["build", "-L", "--json", "--no-link", flake_ref], verbose)?;
+    let mut args = vec!["build", "--json", "--no-link"];
+    if verbose {
+        args.push("-L");
+    }
+    args.push(flake_ref);
+    let outputs = nix_json(&args, verbose)?;
     eprintln!("{}: Nix output ready", platform.display_name());
     let outputs = outputs
         .as_array()

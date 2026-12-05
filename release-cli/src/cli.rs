@@ -147,7 +147,7 @@ pub enum Commands {
         #[arg(long)]
         skip_windows: bool,
 
-        /// Add extra Nix diagnostics to normal acquisition/signing progress.
+        /// Stream full Nix/build logs and evaluation warnings (otherwise only on failure).
         #[arg(short, long)]
         verbose: bool,
     },
