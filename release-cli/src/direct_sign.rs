@@ -26,9 +26,13 @@ pub struct Options {
     pub verbose: bool,
 }
 
-fn nix_json(args: &[&str]) -> Result<serde_json::Value> {
-    let output = Command::new("nix")
-        .args(args)
+fn nix_json(args: &[&str], verbose: bool) -> Result<serde_json::Value> {
+    let mut command = Command::new("nix");
+    command.args(args);
+    if verbose {
+        command.arg("--verbose");
+    }
+    let output = command
         .stderr(Stdio::inherit())
         .output()
         .context("running Nix")?;
@@ -49,7 +53,7 @@ struct Source {
     path: PathBuf,
 }
 
-fn resolve(reference: &str) -> Result<Source> {
+fn resolve(reference: &str, verbose: bool) -> Result<Source> {
     ensure!(
         !reference.is_empty()
             && reference
@@ -58,13 +62,16 @@ fn resolve(reference: &str) -> Result<Source> {
         "--version must be a Daedalus Git revision or tag"
     );
     let requested = format!("github:input-output-hk/daedalus/{reference}");
-    let data = nix_json(&[
-        "flake",
-        "metadata",
-        "--json",
-        "--no-write-lock-file",
-        &requested,
-    ])?;
+    let data = nix_json(
+        &[
+            "flake",
+            "metadata",
+            "--json",
+            "--no-write-lock-file",
+            &requested,
+        ],
+        verbose,
+    )?;
     let locked = &data["locked"];
     let rev = locked["rev"]
         .as_str()
@@ -215,12 +222,17 @@ fn build_unsigned(
     platform: Platform,
     source: &Source,
     env: &str,
+    verbose: bool,
 ) -> Result<PathBuf> {
     eprintln!(
-        "{}: acquiring Nix output (evaluating, checking cache, building if needed): {flake_ref}",
-        platform.display_name()
+        "{}: building {package} (using cache when available)",
+        platform.display_name(),
+        package = flake_ref
+            .split_once('#')
+            .map_or(flake_ref, |(_, attr)| attr)
     );
-    let outputs = nix_json(&["build", "-L", "--json", "--no-link", flake_ref])?;
+    let outputs = nix_json(&["build", "-L", "--json", "--no-link", flake_ref], verbose)?;
+    eprintln!("{}: Nix output ready", platform.display_name());
     let outputs = outputs
         .as_array()
         .context("Nix build did not return an output array")?;
@@ -271,7 +283,7 @@ pub fn run(options: Options) -> Result<()> {
         "Resolving Daedalus source with Nix: {}",
         options.source_version
     );
-    let source = resolve(&options.source_version)?;
+    let source = resolve(&options.source_version, options.verbose)?;
     fs::create_dir_all(&options.installers_dir).context("creating release directory")?;
     let directory = options.installers_dir.canonicalize()?;
     ensure!(
@@ -432,6 +444,7 @@ pub fn run(options: Options) -> Result<()> {
                         platform,
                         &source,
                         &env,
+                        options.verbose,
                     )?;
                     let output_dir = staging.path().join("signed");
                     fs::create_dir(&output_dir)?;
@@ -453,6 +466,7 @@ pub fn run(options: Options) -> Result<()> {
                 platform,
                 &source,
                 &env,
+                options.verbose,
             )?
         };
         validate_name(&staged, platform, &source, &env)?;

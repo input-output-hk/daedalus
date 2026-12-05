@@ -147,8 +147,7 @@ pub enum Commands {
         #[arg(long)]
         skip_windows: bool,
 
-        /// Show stderr from Nix signing processes.
-        /// By default stderr is suppressed and only shown on failure.
+        /// Add Nix diagnostics to the normal build logs and signing progress.
         #[arg(short, long)]
         verbose: bool,
     },

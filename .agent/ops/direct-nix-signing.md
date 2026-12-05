@@ -21,8 +21,8 @@ caches when available and otherwise builds through the normal Nix configuration.
 DRT does not add caches, builders or signing credentials to Nix configuration.
 Source resolution and each acquisition/signing stage print progress immediately.
 Nix diagnostics/build logs and Windows assembly output stream to stderr by
-default, while Nix JSON stays internal. `--verbose` adds Nix diagnostics for the
-Windows builder. Long evaluation, downloads or Apple processing can still take
+default, while Nix JSON stays internal. Stage messages use package names rather
+than full flake URLs. `--verbose` adds Nix diagnostics. Long evaluation, downloads or Apple processing can still take
 time between stage messages.
 
 The directory is created automatically and locked during signing. `meta.json`

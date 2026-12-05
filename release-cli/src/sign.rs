@@ -116,7 +116,10 @@ pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<s
         "selected revision does not support local Windows signing protocol 1; select a commit containing this release's DRT integration"
     );
     let mut command = Command::new("nix");
-    eprintln!("Windows: acquiring Nix builder and assembling/signing installer: {flake_ref}");
+    eprintln!("Windows: building installer payload (using cache when available)");
+    if verbose {
+        eprintln!("Windows builder: {flake_ref}");
+    }
     command
         .args(["run", "-L", flake_ref])
         .env("DRT_WINDOWS_SIGNER", std::env::current_exe()?)
