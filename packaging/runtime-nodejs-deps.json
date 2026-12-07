@@ -232,7 +232,6 @@
   "get-intrinsic",
   "get-proto",
   "get-symbol-description",
-  "glob",
   "globals",
   "gopd",
   "graceful-fs",
