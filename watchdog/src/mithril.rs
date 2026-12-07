@@ -3053,7 +3053,6 @@ mod tests {
     #[cfg(unix)]
     mod fake_client {
         use crate::config::MithrilConfig;
-        use std::os::unix::fs::PermissionsExt;
         use std::path::PathBuf;
 
         pub(super) struct TempDir(pub(super) PathBuf);
@@ -3077,8 +3076,22 @@ mod tests {
             ));
             std::fs::create_dir_all(&dir).unwrap();
             let script = dir.join("mithril-client");
-            std::fs::write(&script, format!("#!/bin/sh\n{body}\n")).unwrap();
-            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+            // The script is written by a child shell, so this process never
+            // holds a writable descriptor to a file it goes on to execute. A
+            // descriptor open here when another test thread forks stays open in
+            // that child until its exec, and executing the script meanwhile
+            // fails with ETXTBSY.
+            let written = std::process::Command::new("/bin/sh")
+                .args([
+                    "-c",
+                    r#"printf '#!/bin/sh\n%s\n' "$2" > "$1" && chmod 755 "$1""#,
+                    "sh",
+                ])
+                .arg(&script)
+                .arg(body)
+                .status()
+                .unwrap();
+            assert!(written.success(), "writing the fake client failed");
             let cfg = serde_json::from_value(serde_json::json!({
                 "mithril_bin": script.to_str().unwrap(),
                 "snapshot_converter_bin": "c",
