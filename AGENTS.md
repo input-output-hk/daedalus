@@ -8,6 +8,11 @@
 
 **Read the full documentation:** [`.agent/readme.md`](./.agent/readme.md)
 
+For new features, use the installed `$speckit` skill and read
+[the project constitution](./.specify/memory/constitution.md). Spec Kit artifacts
+live in `specs/` and are linked from `.agent/plans/`. DRT development uses
+`nix develop .#release-cli`; follow the feature plan for required checks.
+
 The `.agent/` directory contains comprehensive documentation organized for AI agents:
 
 | Folder              | Purpose                                  | When to Read                     |
