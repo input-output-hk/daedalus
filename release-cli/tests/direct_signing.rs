@@ -1,0 +1,497 @@
+//! Full direct-source orchestration, with no network, HSM login or SSH in CI.
+use std::{
+    fs,
+    os::unix::fs::PermissionsExt,
+    path::PathBuf,
+    process::{Command, Output},
+};
+const REV: &str = "abcdef1234567890abcdef1234567890abcdef12";
+struct Fixture {
+    root: tempfile::TempDir,
+}
+impl Fixture {
+    async fn hydra(&self, wrong_source: bool) -> (String, tokio::task::JoinHandle<()>) {
+        use axum::{Router, extract::OriginalUri, response::IntoResponse};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let app = Router::new().fallback(move |OriginalUri(uri): OriginalUri| async move {
+            let data = match uri.path() {
+                "/project/input-output-hk-daedalus" => serde_json::json!({"jobsets":["master"]}),
+                "/jobset/input-output-hk-daedalus/master/evals" => serde_json::json!({"evals":[{"id":42,"flake":format!("github:input-output-hk/daedalus/{REV}"),"builds":[1,2]}],"next":null}),
+                "/build/1" | "/build/2" => {
+                    use sha2::{Digest, Sha256};
+                    let id = if uri.path() == "/build/1" {1} else {2};
+                    let system = if id == 1 {"aarch64-darwin"} else {"x86_64-darwin"};
+                    let rev = if wrong_source {"111111111"} else {"abcdef123"};
+                    serde_json::json!({"id":id,"job":format!("installer.{system}.preprod"),"finished":1,"buildstatus":0,"buildproducts":{"1":{"type":"file","name":format!("daedalus-11.6.4-1-preprod-{rev}-{system}.pkg"),"sha256hash":hex::encode(Sha256::digest(b"unsigned macos"))}}})
+                }
+                path if path.contains("/download/") => return b"unsigned macos".to_vec().into_response(),
+                _ => return axum::http::StatusCode::NOT_FOUND.into_response(),
+            };
+            axum::Json(data).into_response()
+        });
+        let task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        (base, task)
+    }
+
+    fn new() -> Self {
+        let fixture = Self {
+            root: tempfile::tempdir().unwrap(),
+        };
+        fs::create_dir(fixture.path("source")).unwrap();
+        fs::write(
+            fixture.path("source/package.json"),
+            r#"{"version":"11.6.4"}"#,
+        )
+        .unwrap();
+        fs::write(
+            fixture.path("metadata.json"),
+            serde_json::to_vec(&serde_json::json!({
+                "locked":{"rev":REV,"narHash":"sha256-test"}, "path":fixture.path("source")
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        fixture.script(
+            "nix",
+            r#"
+printf 'nix %s\n' "$*" >> "$TEST_LOG"
+printf 'NOISY_NIX_DIAGNOSTIC\n' >&2
+case "$1" in
+  flake) cat "$FIXTURE_ROOT/metadata.json";;
+  eval) test "${NO_PROTOCOL:-}" != yes; printf '1\n';;
+  run)
+    printf 'NOISY_BUILDER_LOG\n'
+    test -n "$DRT_WINDOWS_WORK_DIR"
+    printf 'Signing: inner.dll\n'
+    file="$DRT_WINDOWS_WORK_DIR/daedalus-11.6.4-1-preprod-abcdef123-x86_64-windows.exe"
+    printf MZpayload | "$DRT_WINDOWS_SIGNER" windows sign-stream > "$file"
+    printf '~~~ Generating installer\nSigning: outer.exe\n'
+    printf 'Final installer: %s\n' "$file";;
+  build)
+    for ref do :; done
+    case "$ref" in
+      *deb-installer-preprod) kind=deb;;
+      *rpm-installer-preprod) kind=rpm;;
+      *arch-installer-preprod) kind=arch;;
+      *installer-x86_64-windows-preprod) kind=windows;;
+      *packages.aarch64-darwin.installer-preprod) kind=macos;;
+      *) kind=bin;;
+    esac
+    cat "$FIXTURE_ROOT/$kind.json";;
+  *) exit 90;;
+esac
+"#,
+        );
+        fixture.script("openssl", "printf 'sha256 Fingerprint=%064d\\n' 0\n");
+        fixture.script(
+            "osslsigncode",
+            r#"
+printf 'osslsigncode %s\n' "$1" >> "$TEST_LOG"
+stage=$1
+shift
+input= output=
+while [ "$#" -gt 0 ]; do
+  case "$1" in -in) input=$2; shift;; -out) output=$2; shift;; esac
+  shift
+done
+if [ "${FAIL_STAGE:-}" = "$stage" ]; then printf 'CKR_PIN_EXPIRED\n' >&2; exit 91; fi
+if [ "$stage" = sign ]; then cat "$input" > "$output"; printf SIGNATURE >> "$output";
+else case "$(cat "$input")" in *SIGNATURE) :;; *) exit 1;; esac; fi
+"#,
+        );
+        fixture.script("ssh", "printf 'UNEXPECTED SSH' >&2\nexit 92\n");
+        fixture.script(
+            "gpg2",
+            r#"
+if [ "$1" = --verify ]; then exit 0; fi
+for file do :; done
+test ! -e "$file.asc"
+printf signature > "$file.asc"
+printf 'gpg sign\n' >> "$TEST_LOG"
+"#,
+        );
+        for name in ["module", "engine", "cert", "pin"] {
+            fs::write(fixture.path(name), "test credential path").unwrap();
+        }
+        for (kind, system, extension) in [
+            ("bin", "x86_64-linux", "bin"),
+            ("deb", "x86_64-linux", "deb"),
+            ("rpm", "x86_64-linux", "rpm"),
+            ("arch", "x86_64-linux", "pkg.tar.zst"),
+            ("windows", "x86_64-windows", "exe"),
+            ("macos", "aarch64-darwin", "pkg"),
+        ] {
+            let output = fixture.path(&format!("out-{kind}"));
+            fs::create_dir_all(output.join("nix-support")).unwrap();
+            let file = output.join(format!(
+                "daedalus-11.6.4-1-preprod-abcdef123-{system}.{extension}"
+            ));
+            fs::write(&file, format!("unsigned {kind}")).unwrap();
+            fs::write(
+                output.join("nix-support/hydra-build-products"),
+                format!("file binary-dist \"{}\"\n", file.display()),
+            )
+            .unwrap();
+            fs::write(
+                fixture.path(&format!("{kind}.json")),
+                serde_json::to_vec(&serde_json::json!([
+                    {"outputs":{"out":output}}
+                ]))
+                .unwrap(),
+            )
+            .unwrap();
+        }
+        fixture
+    }
+    fn path(&self, path: &str) -> PathBuf {
+        self.root.path().join(path)
+    }
+    fn name(&self) -> PathBuf {
+        self.path("release/daedalus-11.6.4-1-preprod-abcdef123-x86_64-windows.exe")
+    }
+    fn script(&self, name: &str, body: &str) {
+        let shell = std::env::split_paths(&std::env::var_os("PATH").unwrap())
+            .map(|directory| directory.join("sh"))
+            .find(|p| p.is_file())
+            .unwrap();
+        let path = self.path(name);
+        fs::write(&path, format!("#!{}\nset -eu\n{body}", shell.display())).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    fn command(&self) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_drt"));
+        command.arg("sign").arg(self.path("release")).args([
+            "--version",
+            "11.6.4",
+            "--env",
+            "preprod",
+            "--skip-darwin",
+            "--skip-darwin-legacy",
+        ]);
+        let path = std::env::join_paths(
+            std::iter::once(self.root.path().to_owned())
+                .chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())),
+        )
+        .unwrap();
+        command
+            .env("PATH", path)
+            .env("FIXTURE_ROOT", self.root.path())
+            .env("XDG_CACHE_HOME", self.path("cache"))
+            .env("TEST_LOG", self.path("log"))
+            .env("WIN_SIGN_CERT", self.path("cert"))
+            .env("WIN_SIGN_PIN_FILE", self.path("pin"))
+            .env("WIN_PKCS11_MODULE", self.path("module"))
+            .env("WIN_PKCS11_ENGINE", self.path("engine"))
+            .env("WIN_PKCS11_KEY", "pkcs11:token=test;id=%01;type=private")
+            .env_remove("WIN_SIGN_CA_FILE")
+            .env_remove("WIN_SIGN_CHAIN")
+            .env_remove("FAIL_STAGE")
+            .env_remove("NO_PROTOCOL");
+        command
+    }
+    fn windows(&self) -> Command {
+        let mut command = self.command();
+        command.args(["--skip-linux", "--skip-gpg"]);
+        command
+    }
+    fn log(&self) -> String {
+        fs::read_to_string(self.path("log")).unwrap_or_default()
+    }
+}
+fn success(output: Output) {
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn new_directory_signs_windows_from_locked_source_and_writes_release_metadata() {
+    let f = Fixture::new();
+    let output = f.windows().output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("NOISY_NIX_DIAGNOSTIC"));
+    assert!(!stderr.contains("NOISY_BUILDER_LOG"));
+    assert!(stderr.contains("Resolving Daedalus source"));
+    assert!(stderr.contains("Windows: building installer payload"));
+    assert!(stderr.contains("Windows: signing payload files"));
+    assert!(stderr.contains("Windows: assembling NSIS installer"));
+    assert!(stderr.contains("Windows: signing final installer"));
+    success(output);
+    assert_eq!(fs::read(f.name()).unwrap(), b"MZpayloadSIGNATURE");
+    let meta: serde_json::Value =
+        serde_json::from_slice(&fs::read(f.path("release/meta.json")).unwrap()).unwrap();
+    assert_eq!(meta["version"], "11.6.4");
+    assert_eq!(meta["gitrev"], REV);
+    assert_eq!(meta["env"], "preprod");
+    assert_eq!(meta["nar_hash"], "sha256-test");
+    assert!(f.log().contains(&format!("github:input-output-hk/daedalus/{REV}?narHash=sha256-test#packages.x86_64-linux.makeSignedInstaller-x86_64-windows-preprod")));
+    assert!(!f.log().contains("fetch"));
+}
+
+#[test]
+fn verbose_shows_nix_diagnostics_and_builder_logs() {
+    let f = Fixture::new();
+    let output = f.windows().arg("--verbose").output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("NOISY_NIX_DIAGNOSTIC"));
+    assert!(stderr.contains("NOISY_BUILDER_LOG"));
+    success(output);
+}
+#[test]
+fn signed_windows_is_kept_and_unsigned_file_is_replaced_without_retagging() {
+    let f = Fixture::new();
+    fs::create_dir(f.path("release")).unwrap();
+    fs::write(f.name(), b"unsigned original").unwrap();
+    success(f.windows().output().unwrap());
+    success(f.windows().output().unwrap());
+    assert_eq!(
+        f.log().lines().filter(|l| l.starts_with("nix run")).count(),
+        1
+    );
+    fs::write(f.name(), b"unsigned again").unwrap();
+    success(f.windows().output().unwrap());
+    assert_eq!(
+        f.log().lines().filter(|l| l.starts_with("nix run")).count(),
+        2
+    );
+}
+#[test]
+fn failed_pin_stops_once_and_preserves_unsigned_file() {
+    let f = Fixture::new();
+    fs::create_dir(f.path("release")).unwrap();
+    fs::write(f.name(), b"unsigned original").unwrap();
+    let output = f.windows().env("FAIL_STAGE", "sign").output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("PIN"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("NOISY_NIX_DIAGNOSTIC"));
+    assert_eq!(fs::read(f.name()).unwrap(), b"unsigned original");
+    assert_eq!(
+        f.log()
+            .lines()
+            .filter(|l| *l == "osslsigncode sign")
+            .count(),
+        1
+    );
+}
+#[test]
+fn incompatible_builder_preserves_existing_artifact() {
+    let f = Fixture::new();
+    fs::create_dir(f.path("release")).unwrap();
+    fs::write(f.name(), b"unsigned original").unwrap();
+    let output = f.windows().env("NO_PROTOCOL", "yes").output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("protocol 1"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("NOISY_NIX_DIAGNOSTIC"));
+    assert_eq!(fs::read(f.name()).unwrap(), b"unsigned original");
+    assert!(!f.log().contains("nix run"));
+}
+#[test]
+fn all_linux_formats_are_obtained_from_nix_and_gpg_signed_once() {
+    let f = Fixture::new();
+    success(f.command().arg("--skip-windows").output().unwrap());
+    assert_ne!(
+        fs::metadata(f.path("release/daedalus-11.6.4-1-preprod-abcdef123-x86_64-linux.bin"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o111,
+        0
+    );
+    success(f.command().arg("--skip-windows").output().unwrap());
+    assert_eq!(f.log().lines().filter(|l| *l == "gpg sign").count(), 4);
+    for extension in ["bin", "deb", "rpm", "pkg.tar.zst"] {
+        assert!(
+            f.path(&format!(
+                "release/daedalus-11.6.4-1-preprod-abcdef123-x86_64-linux.{extension}.asc"
+            ))
+            .exists()
+        );
+    }
+    assert!(!f.log().contains("nix run"));
+}
+#[test]
+fn unsigned_mode_obtains_ci_equivalent_output_without_token_login() {
+    let f = Fixture::new();
+    success(f.windows().arg("--skip-code-sign").output().unwrap());
+    assert_eq!(fs::read(f.name()).unwrap(), b"unsigned windows");
+    assert!(!f.log().contains("osslsigncode"));
+    assert!(!f.log().contains("nix run"));
+}
+#[test]
+fn source_mismatch_is_rejected_before_any_artifact_is_replaced() {
+    let f = Fixture::new();
+    success(f.windows().output().unwrap());
+    let path = f.path("release/meta.json");
+    let mut meta: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    meta["gitrev"] = serde_json::json!("different source");
+    fs::write(path, serde_json::to_vec(&meta).unwrap()).unwrap();
+    let output = f.windows().output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("different source"));
+    assert_eq!(
+        f.log().lines().filter(|l| l.starts_with("nix run")).count(),
+        1
+    );
+}
+#[test]
+fn missing_version_is_a_cli_error() {
+    let output = Command::new(env!("CARGO_BIN_EXE_drt"))
+        .args(["sign", "--skip-gpg"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--version"));
+}
+#[test]
+fn all_platform_skips_perform_no_build_or_signing() {
+    let f = Fixture::new();
+    success(f.windows().arg("--skip-windows").output().unwrap());
+    assert!(!f.log().contains("nix run"));
+    assert!(!f.log().contains("nix build"));
+}
+
+#[test]
+fn wrong_environment_artifact_is_rejected_before_a_build() {
+    let f = Fixture::new();
+    fs::create_dir(f.path("release")).unwrap();
+    fs::write(
+        f.path("release/daedalus-11.6.4-1-mainnet-abcdef123-x86_64-windows.exe"),
+        b"unsigned",
+    )
+    .unwrap();
+    let output = f.windows().output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("environment"));
+    assert!(!f.log().contains("nix run"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn macos_has_no_remote_fallback_and_preserves_an_unsigned_package() {
+    let f = Fixture::new();
+    let (base, server) = f.hydra(false).await;
+    fs::create_dir(f.path("release")).unwrap();
+    let package = f.path("release/daedalus-11.6.4-1-preprod-abcdef123-aarch64-darwin.pkg");
+    fs::write(&package, b"unsigned package").unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_drt"));
+    for (key, value) in f.command().get_envs() {
+        if let Some(value) = value {
+            command.env(key, value);
+        } else {
+            command.env_remove(key);
+        }
+    }
+    let output = command
+        .arg("sign")
+        .arg(f.path("release"))
+        .args([
+            "--version",
+            "11.6.4",
+            "--env",
+            "preprod",
+            "--skip-linux",
+            "--skip-windows",
+            "--skip-darwin-legacy",
+            "--skip-gpg",
+        ])
+        .env("OSX_SIGN_HOST", "must-not-be-used")
+        .env("DRT_HYDRA_URL", base)
+        .env_remove("APPLE_TEAM_ID")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("APPLE_TEAM_ID"));
+    assert!(!f.log().contains("nix build"));
+    assert!(!String::from_utf8_lossy(&output.stderr).contains("UNEXPECTED SSH"));
+    assert_eq!(fs::read(package).unwrap(), b"unsigned package");
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn both_darwin_architectures_come_from_hydra_and_record_the_eval() {
+    let f = Fixture::new();
+    let (base, server) = f.hydra(false).await;
+    let mut command = Command::new(env!("CARGO_BIN_EXE_drt"));
+    for (key, value) in f.command().get_envs() {
+        if let Some(value) = value {
+            command.env(key, value);
+        } else {
+            command.env_remove(key);
+        }
+    }
+    success(
+        command
+            .arg("sign")
+            .arg(f.path("release"))
+            .args([
+                "--version",
+                "11.6.4",
+                "--env",
+                "preprod",
+                "--skip-linux",
+                "--skip-windows",
+                "--skip-code-sign",
+                "--skip-gpg",
+            ])
+            .env("DRT_HYDRA_URL", &base)
+            .output()
+            .unwrap(),
+    );
+    for system in ["aarch64-darwin", "x86_64-darwin"] {
+        assert_eq!(
+            fs::read(f.path(&format!(
+                "release/daedalus-11.6.4-1-preprod-abcdef123-{system}.pkg"
+            )))
+            .unwrap(),
+            b"unsigned macos"
+        );
+    }
+    let meta: serde_json::Value =
+        serde_json::from_slice(&fs::read(f.path("release/meta.json")).unwrap()).unwrap();
+    assert_eq!(meta["eval_url"], format!("{base}/eval/42"));
+    assert!(!f.log().contains("nix build"));
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn hydra_filename_source_mismatch_preserves_existing_macos_artifact() {
+    let f = Fixture::new();
+    let (base, server) = f.hydra(true).await;
+    fs::create_dir(f.path("release")).unwrap();
+    let package = f.path("release/daedalus-11.6.4-1-preprod-abcdef123-aarch64-darwin.pkg");
+    fs::write(&package, b"existing unsigned").unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_drt"));
+    for (key, value) in f.command().get_envs() {
+        if let Some(value) = value {
+            command.env(key, value);
+        } else {
+            command.env_remove(key);
+        }
+    }
+    let output = command
+        .arg("sign")
+        .arg(f.path("release"))
+        .args([
+            "--version",
+            "11.6.4",
+            "--env",
+            "preprod",
+            "--skip-linux",
+            "--skip-windows",
+            "--skip-darwin-legacy",
+            "--skip-gpg",
+        ])
+        .env("DRT_HYDRA_URL", base)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("installer source does not match"));
+    assert_eq!(fs::read(package).unwrap(), b"existing unsigned");
+    assert!(!f.log().contains("nix build"));
+    server.abort();
+}
