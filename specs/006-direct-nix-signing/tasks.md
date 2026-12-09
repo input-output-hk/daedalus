@@ -1,5 +1,19 @@
 # Tasks
 
+- [x] R001 Address Adam's review: preserve existing installers in unsigned mode
+  and fetch, verify upstream reachability, gate Pilot before signing, configure
+  Windows signature metadata, isolate binary stdout, and bound/retry Hydra IO.
+- [x] R002 Add regressions and run packaged DRT, Clippy, treefmt and ShellCheck.
+- [x] R003 Refresh the PR description to the current scope and validation.
+
+Review validation (2026-12-12): 115 packaged Rust tests pass, one existing
+privileged test is ignored. Denied-warning Clippy, treefmt and ShellCheck pass.
+Real local Git fixtures distinguish upstream ancestors and annotated tags from
+fork-only commits. CLI/HTTP regressions cover retained signed bytes/GPG sidecars,
+early Pilot rejection, configurable Authenticode metadata, stderr-only logging,
+bounded CI waits and retries. The Darwin DRT wrapper evaluates and parses;
+no native launch, live signing/notarization, push, or publication was performed.
+
 - [x] T001 Specify direct Nix signing and source/provenance/resume contract.
 - [x] T002 Require --version, add --env/--skip-linux, and implement source resolution,
   directory creation/locking, metadata checks and atomic metadata.

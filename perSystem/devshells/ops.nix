@@ -60,7 +60,7 @@
             pkgs.rpm
             pkgs.libarchive
           ]
-          ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman];
+          ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman pkgs.opensc];
         inherit shellHook;
       };
     };

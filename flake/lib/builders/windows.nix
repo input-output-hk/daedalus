@@ -814,12 +814,12 @@
             if signed
             then ''
               # We have to do it impurely:
-              cd $(mktemp -d)
+              cd "''${DRT_WINDOWS_WORK_DIR:-$(mktemp -d)}"
               echo "~~~ We're signing in $PWD:"
 
               sign_cmd() {
                 echo "Signing: '$1'..."
-                ssh "''${WIN_SIGN_HOST:-HSM}" <"$1" >"$1".signed
+                "''${DRT_WINDOWS_SIGNER:-drt}" windows sign-stream <"$1" >"$1".signed
                 mv "$1".signed "$1"
               }
             ''
@@ -846,7 +846,8 @@
           sign_cmd installers/daedalus-*-*.exe
 
           echo "Final installer: $(realpath installers/daedalus-*-*.exe)"
-        '';
+        ''
+        // {localSigningProtocol = 1;};
 
       daedalusJs = genClusters (cluster:
         pkgs.stdenv.mkDerivation {

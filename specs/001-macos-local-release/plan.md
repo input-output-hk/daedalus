@@ -24,8 +24,9 @@ Drop only the native signing script's existing `Contents/Resources/app/result`
 symlink cleanup. Mixed ownership and unsupported payload formats fail explicitly.
 
 Sign the standalone app with apple-codesign 0.29.0, hardened runtime and the selected
-source's entitlements for the Electron app and child apps. Backend Mach-O files
-receive hardened runtime without Electron JIT entitlements. Verify every Mach-O
+source's entitlements for the launcher, all Mach-O executables in Contents/MacOS
+(including Electron Frontend and the backends), and nested Electron child apps.
+This preserves installers/codesign.sh's executable policy. Verify every Mach-O
 signature after signing. Regenerate Payload/Bom and payload size/count metadata.
 Sign the isolated extracted app in place: nested bundle signature files created
 under Resources must exist during the outer resource walk. Signing to a different
@@ -68,7 +69,10 @@ Use `.drt-macos/SYSTEM/` under the locked release directory. Atomically persist
 input/policy/certificate bindings, the completed signed-package digest, upload
 intent, submission ID, Accepted/rejected result and final stapled digest. Work
 before the signed-package checkpoint can be safely rebuilt; no upload has begun.
-Validate checkpoint outputs on resume. Persist intent before upload. If a crash
+Validate checkpoint outputs on resume. Persist intent before upload and the
+public submission ID before S3 upload, for both authentication modes. A failed
+upload with a known ID requires APPLE_NOTARY_RETRY_UPLOAD=1 to authorize a new
+submission of unchanged signed bytes; retain all previous IDs. If a crash
 loses the submission ID, refuse another upload: the operator supplies
 `APPLE_NOTARY_SUBMISSION_ID` and DRT verifies Apple's log against these exact bytes.
 Timeout resumes polling the known ID. Rejection retains diagnostics and never

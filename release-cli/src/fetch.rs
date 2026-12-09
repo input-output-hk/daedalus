@@ -17,6 +17,9 @@ use std::sync::Arc;
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Semaphore;
 
+mod hydra;
+pub use hydra::Release as HydraRelease;
+
 // ── Hydra JSON types ──────────────────────────────────────────────────────────
 
 #[derive(Deserialize)]
@@ -144,31 +147,11 @@ pub async fn fetch_installers(eval_url: &str, env: &str, out_dir: &Path) -> Resu
                         }
                         continue;
                     }
-                    // Hash mismatch: check whether the file was already code-signed.
-                    // Signing renames the unsigned original to foo-unsigned.ext and
-                    // places the signed file at foo.ext, so the hash will differ from
-                    // Hydra's unsigned artifact.  If the -unsigned companion exists
-                    // AND its hash matches Hydra's expected value, the main file is
-                    // the genuine signed installer — skip re-downloading.
-                    let unsigned_name = match product.name.rsplit_once('.') {
-                        Some((stem, ext)) => format!("{stem}-unsigned.{ext}"),
-                        None => format!("{}-unsigned", product.name),
-                    };
-                    let unsigned_path = out_dir.join(&unsigned_name);
-                    if unsigned_path.exists() {
-                        let unsigned_hash = sha256_file(&unsigned_path)?;
-                        if unsigned_hash == *expected {
-                            println!("already signed ({}), skipping", unsigned_name);
-                            if version.is_none() {
-                                version = extract_version(&product.name);
-                            }
-                            continue;
-                        }
-                        println!("unsigned companion hash mismatch, re-downloading");
-                    } else {
-                        println!("hash mismatch, re-downloading");
-                    }
                 }
+                anyhow::bail!(
+                    "existing installer differs from Hydra's unsigned bytes (or Hydra has no hash): {}; use a new download directory to preserve any signed installer and detached signature",
+                    dest.display()
+                );
             }
 
             println!("  Downloading {} …", product.name);
@@ -231,7 +214,12 @@ pub async fn fetch_installers(eval_url: &str, env: &str, out_dir: &Path) -> Resu
     println!("\nVersion : {ver}");
     println!("Output  : {}", out_dir.display());
     println!("\nNext steps:");
-    println!("  drt sign {}", out_dir.display());
+    if let Some(rev) = &meta.gitrev {
+        println!(
+            "  drt sign {} --version {rev} --env {env}",
+            out_dir.display()
+        );
+    }
 
     Ok(())
 }
@@ -252,6 +240,7 @@ fn parse_eval_url(url: &str) -> Result<(String, u64)> {
 async fn fetch_build(client: &Client, base_url: &str, build_id: u64) -> Result<HydraBuild> {
     client
         .get(format!("{base_url}/build/{build_id}"))
+        .timeout(std::time::Duration::from_secs(60))
         .header("Accept", "application/json")
         .send()
         .await
@@ -303,18 +292,38 @@ async fn download_with_retry(
     filename: &str,
     dest: &Path,
 ) -> Result<String> {
+    download_with_retry_delay(
+        client,
+        base_url,
+        build_id,
+        product_nr,
+        filename,
+        dest,
+        std::time::Duration::from_secs(3),
+    )
+    .await
+}
+
+async fn download_with_retry_delay(
+    client: &Client,
+    base_url: &str,
+    build_id: u64,
+    product_nr: &str,
+    filename: &str,
+    dest: &Path,
+    mut delay: std::time::Duration,
+) -> Result<String> {
     const MAX_ATTEMPTS: u32 = 5;
-    let mut delay_secs = 3u64;
 
     for attempt in 1..=MAX_ATTEMPTS {
         match download_file(client, base_url, build_id, product_nr, filename, dest).await {
             Ok(sha) => return Ok(sha),
             Err(e) if attempt < MAX_ATTEMPTS => {
                 println!(
-                    "    attempt {attempt}/{MAX_ATTEMPTS} failed: {e:#}\n    retrying in {delay_secs}s …"
+                    "    attempt {attempt}/{MAX_ATTEMPTS} failed: {e:#}\n    retrying in {delay:?} …"
                 );
-                tokio::time::sleep(std::time::Duration::from_secs(delay_secs)).await;
-                delay_secs *= 2;
+                tokio::time::sleep(delay).await;
+                delay *= 2;
             }
             Err(e) => return Err(e),
         }

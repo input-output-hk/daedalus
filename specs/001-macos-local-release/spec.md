@@ -35,7 +35,10 @@ wallet/application changes are outside this feature.
   final XAR with the Installer identity, then verify signatures and payload hashes.
 - **FR-006** Persist source/input/policy/certificate/output bindings and atomic checkpoints.
   Retain the completed signed package for notarization retries.
-- **FR-007** Persist upload intent before contacting Apple and record submission ID promptly.
+- **FR-007** Persist upload intent before contacting Apple and record the public
+  submission ID before S3 upload, for both authentication modes. A known-ID,
+  incomplete upload may be explicitly resubmitted with APPLE_NOTARY_RETRY_UPLOAD=1
+  only for unchanged signed bytes; retain previous IDs without credentials.
   An ambiguous no-ID upload requires explicit reconciliation against Apple's log
   and the exact submitted SHA-256; never automatically resubmit it.
 - **FR-008** Resume known submissions. Retain rejection logs, refuse rejected outputs and

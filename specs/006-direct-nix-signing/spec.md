@@ -15,6 +15,9 @@ Existing skip switches remain.
 
 - Require an explicit Daedalus git revision or tag; record its resolved commit,
   NAR hash, selected source and actual package version in release metadata.
+  Before builds/signing, prove the resolved commit is reachable from an
+  advertised upstream branch or tag. Archive availability does not establish
+  this: GitHub also serves fork-only commits under the upstream archive URL.
 - Use one pinned source for all local and remote Nix operations. Never select a
   different source implicitly or edit a fetched release's provenance to bypass
   a mismatch. Require --env for a new directory; reuse recorded env when present.
@@ -32,17 +35,25 @@ Existing skip switches remain.
   and mandatory Hydra SHA-256 before local signing. Never substitute another
   revision or fall back to a Darwin Nix build. Preserve existing artifacts on
   discovery/download/signing failures. Keep downloads staged until verified.
+  Bound each platform acquisition by DRT_HYDRA_WAIT_SECONDS (default six hours,
+  allowed 1–86400 seconds), with bounded metadata and download retries.
 - Retain verified unsigned Darwin PKGs in the local XDG cache across signing
   attempts and release directories. Key entries by full revision, Hydra SHA-256
   and product filename; rehash on every reuse. Redownload corrupt entries, and
   publish cache files atomically only after verification. Serialize concurrent
   acquisition of the same entry and never modify cached bytes while signing.
-- --skip-code-sign obtains unsigned installers through the same platform acquisition paths; platform skip switches
+- --skip-code-sign obtains missing unsigned installers through the same platform acquisition paths
+  and retains existing matching artifacts and detached signatures without
+  signing credentials. fetch-installers refuses differing existing bytes;
+  use a new download directory to avoid replacing potentially signed installers.
+  Platform skip switches
   suppress obtaining and signing those platform outputs. Add --skip-linux.
 - Reject mixed-source/environment directories. On reruns verify existing Windows
   and macOS signatures; keep signed files, replace unsigned/invalid files after
   staged signing succeeds. Never infer success from an unsigned companion or
   stale checkpoint. A failed HSM operation stops without automatic retry.
+  Pilot code signing fails before any HSM operation. Windows signature
+  description/URL are runtime configuration; sign-stream stdout is binary-only.
 - Keep secrets out of Nix inputs/state/logs; never modify HSM PINs. No publication,
   tagging or push is authorized. Local commits are explicitly requested.
   Preserve fetch-installers as an optional

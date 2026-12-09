@@ -1,5 +1,18 @@
 # Tasks: local macOS signing
 
+- [x] R001 Apply the package entitlements to Electron Frontend and the backend
+  executables as well as nested Electron apps; verify signing scopes.
+- [x] R002 Persist Apple's submission ID before S3 upload and provide explicit,
+  digest-bound recovery after a failed upload, with failure-injection coverage.
+- [x] R003 Keep credential examples outside the checkout; update operator checks.
+
+Review validation (2026-12-12): packaged DRT passes 115 tests; one existing
+privileged test is ignored. Denied-warning Clippy, treefmt and ShellCheck pass.
+Signed synthetic Intel/ARM executables retain JIT entitlements. Both notary
+authentication modes checkpoint the public ID before the shared S3 uploader;
+mock failures prove checkpoint ordering and explicit digest-bound retry.
+Actual Intel/Apple silicon launch with node/wallet running remains operator-run.
+
 Earlier Hydra-export/backend-mode tasks were superseded by the operator's direct
 Nix/no-remote-signing instructions. Both Darwin unsigned inputs now come from
 revision-matched Hydra evaluations (feature 006). Current plan: [plan.md](plan.md).

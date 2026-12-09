@@ -26,6 +26,8 @@ minimum OS, scripts, modes, links and empty directories. Imported scripts never 
 - `APPLE_NOTARY_TIMEOUT_SECONDS`: per-invocation poll limit, default 1800.
 - `APPLE_NOTARY_SUBMISSION_ID`: explicit reconciliation of an interrupted upload
   whose ID was lost; Apple's job ID and SHA-256 log must match before adoption.
+- `APPLE_NOTARY_RETRY_UPLOAD=1`: explicitly authorize a new submission after a
+  failed known-ID upload; signed bytes must match the original checkpoint.
 
 `macos encode-notary-key --issuer-id ID --key-id ID --private-key-file FILE
 --output NEWFILE` converts an existing .p8 into the required private JSON. It
@@ -35,16 +37,17 @@ policy flags; they are not needed for the normal `sign` workflow.
 ## Attempt state
 
 The release directory is source-bound through existing `meta.json`. Private
-`.drt-macos/SYSTEM/attempt.json` additionally records schema 2, input PKG and
+`.drt-macos/SYSTEM/attempt.json` additionally records schema 3, input PKG and
 entitlement SHA-256, team, public certificate fingerprints and completed signed
-PKG SHA-256. `notary.json` records submitted SHA-256, upload intent, known ID,
+PKG SHA-256. `notary.json` records submitted SHA-256, upload intent/completion,
+known and previous IDs,
 Accepted/rejected and final SHA-256. `notary-log.json` retains Apple's response.
 No secrets are serialized. Signed and final checkpoint outputs are rehashed.
-Schema 2 binds the corrected XAR member encoding and resource sealing policy;
+Schema 3 binds the corrected XAR encoding, resource seals and executable entitlements;
 older attempts require a new release directory instead of reusing notarized bytes.
 
 Atomic writes and locks prevent concurrent operations and preserve checkpoints.
-Before upload, persist intent. Ambiguous upload without ID requires explicit,
+Before S3 upload, persist intent and the public submission ID. Ambiguous upload without ID requires explicit,
 digest-bound reconciliation; never automatically upload again. Resume known IDs,
 retain rejection logs, and retry accepted ticket retrieval without resubmission.
 Interrupted work before the signed-package checkpoint is safe to rebuild.
