@@ -1,0 +1,89 @@
+# Acquire and sign release installers
+
+From the release host's ops shell, no installer download is required:
+
+```sh
+drt sign ./installers/preprod \
+  --version <daedalus-gitrev-or-tag> --env preprod
+```
+
+For Windows/macOS only, add `--skip-linux`. For Windows only, also add
+`--skip-darwin --skip-darwin-legacy`. For Linux only, skip Windows and both Darwin targets.
+`--skip-gpg` omits detached signatures; `--skip-code-sign` obtains unsigned
+installers from Nix instead of doing code signing. Platform skips suppress both
+acquisition and signing. A commit on GitHub is sufficient before tagging.
+The selected source must contain the new Windows local signing builder.
+
+`--version` is required and names a Daedalus Git revision or tag, not necessarily
+the package's version string. Nix resolves it once to a commit and source hash.
+Every output uses that source revision. Linux/Windows use Nix, which substitutes
+from configured trusted caches or builds through the normal Nix configuration.
+DRT does not add caches, builders or signing credentials to Nix configuration.
+Source resolution and each acquisition/signing stage print progress immediately.
+Full Nix/build logs, evaluation warnings and detailed Windows assembly output
+are shown only with `--verbose` or when the corresponding operation fails.
+Normal output contains acquisition/signing stages and completion status.
+Repetitive `apple_codesign` warnings from all modules are hidden unless
+`--verbose` is supplied; library errors remain visible.
+macOS acquisition reports Hydra discovery, waiting, download and verification
+status. Nix JSON stays internal. Stage messages use
+package names rather than full flake URLs. `--verbose` also adds Nix diagnostics.
+Long evaluation, downloads or Apple processing can still take time between stage
+messages.
+
+The directory is created automatically and locked during signing. `meta.json`
+records the actual package.json version, full source commit, NAR hash and cluster
+for `drt release`. `--env` is required for a new directory; subsequent runs can
+reuse its recorded environment. Existing metadata and artifact names must match
+the selected source/version/environment, or DRT asks you to use a new directory.
+No tag is created and nothing is uploaded.
+
+Linux obtains `.bin`, `.deb`, `.rpm` and `.pkg.tar.zst` through exact Nix package
+outputs. DRT reads each output's known `nix-support/hydra-build-products` manifest;
+it does not search the Nix store. Files are copied byte for byte.
+
+Windows obtains pre-signing payloads through the source's Nix builder, signs
+all bundled EXEs/DLLs/NODEs and the uninstaller, assembles NSIS, then signs the
+outer EXE. It passes its current executable to the builder. Token operations are
+sequential; an error stops without automatically retrying a PIN. Credentials
+remain runtime environment/file references; see [token setup](windows-local-signing.md).
+
+On reruns, an existing Windows installer is checked with osslsigncode against
+WIN_SIGN_CERT and the configured trust roots. A valid signed file is retained
+without loading the HSM. An unsigned/invalid installer is replaced only after
+successful construction and verification of a staged candidate. Its stale `.asc`
+is removed when bytes change. GPG signs missing signatures using a terminal
+loopback prompt and verifies existing detached signatures before reusing them.
+
+Remote signing and `--skip-upload` have been removed. Both macOS architectures
+obtain unsigned native PKGs from Hydra's Daedalus project. DRT searches its
+jobsets (including PRs) and paginated evaluation history for the exact full Git
+revision. No matching eval is an error. For the matching eval, DRT waits for
+unfinished `installer.aarch64-darwin.CLUSTER` or
+`installer.x86_64-darwin.CLUSTER` jobs, reporting "waiting for CI" every 30
+seconds. Build failure, missing job/product, wrong filename provenance or missing
+or mismatched SHA-256 is an error. There is no Darwin Nix/SSH build fallback.
+`DRT_HYDRA_URL` selects a Hydra server; its default is `https://ci.iog.io`.
+Discovery is bounded to 100 pages per jobset and errors if that limit is exceeded.
+Successful acquisition records the eval URL in `meta.json`.
+
+Verified unsigned PKGs are cached under
+`${XDG_CACHE_HOME:-$HOME/.cache}/drt/hydra/FULL_REV/SHA256/FILENAME`.
+Reruns, including runs in a new release directory, check the current Hydra
+metadata and verify the cached file's SHA-256 before reusing it. Corrupt entries
+are downloaded again. Concurrent runs share a download lock; signing uses a
+separate copy so the cached unsigned package stays intact. Downloads made by
+older DRT versions were temporary and may require one download to populate this
+cache.
+
+DRT signs the PKG's enclosed app, rebuilds the payload/Bom,
+signs the outer package, notarizes and staples locally. It retains verified
+signed/stapled existing packages and resumes known Apple submissions after
+interruptions. See [Apple credentials, recovery and native acceptance](macos-local-release.md).
+The branch is ready for operator testing; actual native acceptance is still
+required before publishing. Pilot remains gated on its shared-code seal proof.
+
+The old `fetch-installers` command remains useful for downloading CI artifacts,
+but it is optional. `release` still performs its existing source/tag checks and
+requires the release tag before normal publication. Signing before tagging and
+publishing after tagging are separate actions.
