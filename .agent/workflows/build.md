@@ -18,7 +18,7 @@ sh <(curl -L https://nixos.org/nix/install) --daemon
 
 # Configure IOHK binary cache (add to ~/.config/nix/nix.conf)
 substituters = https://cache.nixos.org https://cache.iog.io
-trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ=
+trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA=
 ```
 
 ### Node.js
