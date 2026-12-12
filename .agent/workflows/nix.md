@@ -295,6 +295,26 @@ system-package-disabled` and omits `updateRunnerBin`; the application cannot
 execute a downloaded Linux artifact. New versions are announced through
 ordinary news and installed manually with the package manager.
 
+Hydra's `required` and `nonrequired` aggregates refer to jobs by name so its
+evaluator can reuse each job's evaluation. Only Hydra resolves those names and
+gates the aggregate on their results. A local `nix build .#hydraJobs.required`
+or `.#hydraJobs.nonrequired` does not validate their constituents; build the
+individual checks or installer outputs directly. Linux checks remain required;
+Darwin checks, installers, development shells, and the Windows archive check
+remain nonrequired. Both aggregates include a source revision marker for Hydra
+notifications.
+
+Linux bridge and Electron bundling use the known `bin/` output layout instead
+of probing build outputs during evaluation. Keep the upstream bundler command
+lazy when overriding it; reading its original `buildCommand` forces the
+`pathExists` probe and can turn a backend build failure into a fatal Hydra
+evaluation error. Electron's script patch is a build dependency, not an imported
+Nix expression. Check both the evaluation boundary and bundled fixture launch:
+
+```bash
+nix build --no-accept-flake-config --option allow-import-from-derivation false .#checks.x86_64-linux.linux-bundler
+```
+
 Build and archive checks are not installed-host certification. Run the focused
 flake contracts when changing Linux packaging or release exposure:
 
