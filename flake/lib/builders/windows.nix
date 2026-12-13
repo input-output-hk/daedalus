@@ -163,13 +163,20 @@
 
       msvc-cache = let
         version = "16";
+        # The major-version channel moves on every servicing release. Pin its
+        # installer manifest so the fixed-output cache remains reproducible.
+        manifest = pkgs.fetchurl {
+          name = "msvc-16.11.64.manifest";
+          url = "https://download.visualstudio.microsoft.com/download/pr/9dfa6103-935a-41ed-96c8-2c46a53e6e9b/058a4ec1f0743bccc871b17b3a13e2fe35c2182a5f7dc0efc7cee8bc05e9245d/VisualStudio.vsman";
+          hash = "sha256-GDLYWiNIfihHVscdQKqTPHpPznkr28QFNbHmDl4jpZM=";
+        };
       in
         pkgs.stdenv.mkDerivation {
           name = "msvc-cache-${version}";
           inherit version;
           outputHashMode = "recursive";
           outputHashAlgo = "sha256";
-          outputHash = "sha256-6RVneGKjsEMYGfZSYg5mMafjl0itdZQXtzLPRdrawII=";
+          outputHash = "sha256-alyfdR+QnPiaA7xFundXZhq6ybCZfGwn5VR+kcgIrhI=";
           buildInputs = [];
           dontUnpack = true;
           dontConfigure = true;
@@ -177,6 +184,7 @@
           buildPhase = ''
             mkdir -p $out
             ${msvc-wine}/libexec/vsdownload.py --accept-license --major ${version} \
+              --manifest ${manifest} \
               --save-manifest \
               --only-download --cache $out --dest ./
             cp -v *.manifest $out/.
@@ -949,6 +957,7 @@
 
       windowsBuild = {
         inherit daedalus-bridge;
+        inherit msvc-cache;
 
         package = preSigning;
 

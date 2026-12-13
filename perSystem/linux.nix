@@ -1087,6 +1087,7 @@
           arch-dev-installer-pilot = mkArchInstaller (pilotPackagingArgs // {zstdLevel = 1;});
           default = newPackage.mainnet;
           nativeModules-x86_64-windows = windowsBuild.nativeModulesZip;
+          windows-msvc-cache = windowsBuild.msvc-cache;
         };
     });
 }

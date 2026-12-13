@@ -352,6 +352,15 @@ packaged helper path.
 
 ### Windows (WSL2)
 
+Windows cross builds use a VS 2019 installer manifest pinned by URL and hash in
+`flake/lib/builders/windows.nix`. Do not use the moving major-version channel
+for this fixed-output cache. When updating the toolchain, verify the manifest
+version, update its hash and the cache hash, then build the cache independently:
+
+```bash
+nix build --no-link -L .#windows-msvc-cache
+```
+
 ```bash
 # Install Nix in WSL2
 sh <(curl -L https://nixos.org/nix/install) --no-daemon
