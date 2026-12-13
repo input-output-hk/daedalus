@@ -73,6 +73,7 @@
 
       walletBackends = let
         fixMuslWallet = import ../packaging/linux/wallet-musl.nix {inherit lib;};
+        fixDarwinWallet = import ../packaging/darwin/wallet.nix {inherit lib;};
         mkBackend = input: rec {
           flake = (flake-compat {src = input;}).defaultNix;
           originalPackages =
@@ -88,6 +89,9 @@
             originalPackages
             // lib.optionalAttrs (targetSystem == "x86_64-linux") {
               cardano-wallet = fixMuslWallet flake originalPackages.cardano-wallet;
+            }
+            // lib.optionalAttrs (lib.hasSuffix "-darwin" targetSystem) {
+              cardano-wallet = fixDarwinWallet flake targetSystem originalPackages.cardano-wallet;
             };
           sourceRevision = input.rev;
           version = packages.cardano-wallet.version + "-" + builtins.substring 0 9 sourceRevision;

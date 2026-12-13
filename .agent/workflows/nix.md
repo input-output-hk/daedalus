@@ -262,6 +262,21 @@ xcode-select --install
 softwareupdate --install-rosetta
 ```
 
+Wallet dylib bundling uses a patched upstream `rewrite-libs` that reads declared
+build dependencies directly. Calling `nix-store -r` from that build step can
+disconnect from the recursive Nix daemon even when the dylib already exists.
+`packaging/darwin/wallet.nix` substitutes only this tool in the wallet executable
+and preserves the release wrapper's revision stamping. On the matching macOS
+host, validate the wallet builds independently of Electron and the installer:
+
+```bash
+nix build --no-link -L .#cardano-wallet-backend .#cardano-wallet-cip30-backend
+```
+
+The Linux `checks.x86_64-linux.wallet-rewrite-libs` fixture compiles the patched
+tool and checks copying/path rewriting with a failing `nix-store` stub. It does
+not replace native macOS wallet or installer validation.
+
 ### Linux
 
 Linux has three native shipping outputs for each cluster and no generic
