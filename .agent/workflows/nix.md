@@ -315,6 +315,19 @@ Nix expression. Check both the evaluation boundary and bundled fixture launch:
 nix build --no-accept-flake-config --option allow-import-from-derivation false .#checks.x86_64-linux.linux-bundler
 ```
 
+The Linux wallet executables use a targeted OpenSSL override that excludes
+`test_afalg`, whose kernel crypto socket is unavailable on the Hydra builder.
+The other OpenSSL tests remain enabled. `packaging/linux/wallet-musl.nix`
+replaces only the executable's OpenSSL linker reference and the release
+wrapper's executable reference, preserving cached Haskell libraries and revision
+stamping. The replacement also removes the old Nix dependency context; replacing
+only the visible path would still require the failing derivation. Validate both
+wallet variants independently of installer packaging:
+
+```bash
+nix build --no-link -L .#cardano-wallet-musl .#cardano-wallet-cip30-musl
+```
+
 Build and archive checks are not installed-host certification. Run the focused
 flake contracts when changing Linux packaging or release exposure:
 

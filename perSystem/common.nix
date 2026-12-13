@@ -72,9 +72,10 @@
       flake-compat = import inputs.flake-compat;
 
       walletBackends = let
+        fixMuslWallet = import ../packaging/linux/wallet-musl.nix {inherit lib;};
         mkBackend = input: rec {
           flake = (flake-compat {src = input;}).defaultNix;
-          packages =
+          originalPackages =
             {
               x86_64-windows = flake.packages.x86_64-linux.windowsPackages;
               x86_64-linux = flake.packages.x86_64-linux.staticPackages;
@@ -82,6 +83,11 @@
               aarch64-darwin = flake.packages.aarch64-darwin;
             }.${
               targetSystem
+            };
+          packages =
+            originalPackages
+            // lib.optionalAttrs (targetSystem == "x86_64-linux") {
+              cardano-wallet = fixMuslWallet flake originalPackages.cardano-wallet;
             };
           sourceRevision = input.rev;
           version = packages.cardano-wallet.version + "-" + builtins.substring 0 9 sourceRevision;

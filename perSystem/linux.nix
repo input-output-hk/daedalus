@@ -1088,6 +1088,8 @@
           default = newPackage.mainnet;
           nativeModules-x86_64-windows = windowsBuild.nativeModulesZip;
           windows-msvc-cache = windowsBuild.msvc-cache;
+          cardano-wallet-musl = common.walletBackends.upstream.packages.cardano-wallet;
+          cardano-wallet-cip30-musl = common.walletBackends.cip30.packages.cardano-wallet;
         };
     });
 }
