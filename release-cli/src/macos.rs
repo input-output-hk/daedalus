@@ -25,7 +25,7 @@ mod package;
 mod release;
 mod xar;
 
-pub(crate) use release::sign as sign_release;
+pub(crate) use release::{Signer as ReleaseSigner, sign as sign_release};
 
 pub(crate) fn package_is_release_ready(path: &Path) -> Result<bool> {
     Ok(package_is_signed(path)? && notary::has_ticket(path)?)

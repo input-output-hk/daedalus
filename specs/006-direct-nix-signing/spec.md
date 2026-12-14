@@ -61,6 +61,15 @@ Existing skip switches remain.
 
 ## Acceptance
 
+December 14 review follow-up: run the DRT test suite as a named Hydra check;
+validate Apple identities and notary authentication before acquiring or building
+any installers when a selected macOS target needs signing. Verified existing
+macOS packages and unsigned-only runs must not require Apple credentials. Keep
+the ops banner and operator paths consistent with this workflow. Explicitly
+document the MSVC servicing/toolset selection and rebuilt wallet outputs.
+Master releases require a Hydra jobset evaluating upstream master. Document a
+post-merge check for automatic jobset creation and exact merge-revision evaluation.
+
 Mock Nix and signing boundaries to prove new-directory operation, tag resolution,
 exact source selection, all Linux formats, Windows inner/outer signer routing,
 platform skips, unsigned mode, existing-source mismatch, changed signed output,

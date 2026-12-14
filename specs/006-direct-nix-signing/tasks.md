@@ -1,5 +1,20 @@
 # Tasks
 
+- [x] R004 Add a named DRT cargoTest check to Hydra with the same fixtures/tools
+  as package tests; validate its inclusion in the CI aggregates.
+- [x] R005 Preflight and reuse Apple credentials before platform acquisition,
+  retaining credential-free unsigned/existing-signed runs; add regressions.
+- [x] R006 Refresh the banner, portable paths, MSVC/wallet build documentation
+  and PR description; document post-merge master Hydra jobset verification.
+
+December 14 follow-up validation: named Linux `drt-test` passes 116 tests (one
+existing privileged test ignored), and denied-warning Clippy passes. Both Darwin
+test derivations evaluate. Hydra's required aggregate includes the Linux test;
+its nonrequired aggregate includes both Darwin tests. Documentation validation
+passes over 94 files. Master jobset creation is a post-merge verification step,
+not a pre-merge infrastructure change. No native signing, launch, push or release
+publication was performed in this review pass.
+
 - [x] R001 Address Adam's review: preserve existing installers in unsigned mode
   and fetch, verify upstream reachability, gate Pilot before signing, configure
   Windows signature metadata, isolate binary stdout, and bound/retry Hydra IO.

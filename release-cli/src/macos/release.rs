@@ -19,22 +19,49 @@ struct Attempt {
     signed_sha256: Option<String>,
 }
 
+pub(crate) struct Signer {
+    team: String,
+    application: Identity,
+    installer: Identity,
+    apple: notary::Apple,
+}
+
+impl Signer {
+    pub(crate) fn from_environment() -> Result<Self> {
+        let team = std::env::var("APPLE_TEAM_ID").context("set APPLE_TEAM_ID")?;
+        ensure!(
+            team.len() == 10 && team.bytes().all(|b| b.is_ascii_alphanumeric()),
+            "invalid APPLE_TEAM_ID"
+        );
+        // Preflight both identities and notary credentials before expensive signing.
+        eprintln!(
+            "macOS: validating signing identities and authenticating notarization credentials"
+        );
+        let application = Identity::load(true, &team)?;
+        let installer = Identity::load(false, &team)?;
+        let apple = notary::Apple::from_environment()?;
+        Ok(Self {
+            team,
+            application,
+            installer,
+            apple,
+        })
+    }
+}
+
 pub(crate) fn sign(
+    signer: &Signer,
     input: &Path,
     output: &Path,
     directory: &Path,
     entitlements: &Path,
 ) -> Result<()> {
-    let team = std::env::var("APPLE_TEAM_ID").context("set APPLE_TEAM_ID")?;
-    ensure!(
-        team.len() == 10 && team.bytes().all(|b| b.is_ascii_alphanumeric()),
-        "invalid APPLE_TEAM_ID"
-    );
-    // Preflight both identities and notary credentials before expensive signing.
-    eprintln!("macOS: validating signing identities and authenticating notarization credentials");
-    let application = Identity::load(true, &team)?;
-    let installer = Identity::load(false, &team)?;
-    let apple = notary::Apple::from_environment()?;
+    let Signer {
+        team,
+        application,
+        installer,
+        apple,
+    } = signer;
     fs::create_dir_all(directory)?;
     #[cfg(unix)]
     {
@@ -103,14 +130,14 @@ pub(crate) fn sign(
             // Signing in place lets the outer resource walk see newly created
             // CodeResources files in resource-directory bundle templates.
             &template.app,
-            &team,
+            team,
             Some(&fs::read_to_string(entitlements)?),
         )?;
         let rebuilt = workspace.path().join("rebuilt.pkg");
         eprintln!("macOS: rebuilding Installer payload and signing package");
         template.rebuild(&rebuilt)?;
         let candidate = workspace.path().join("signed.pkg");
-        installer.sign(&rebuilt, &candidate, &team, None)?;
+        installer.sign(&rebuilt, &candidate, team, None)?;
         File::open(&candidate)?.sync_all()?;
         fs::rename(candidate, &signed)?;
         expected.signed_sha256 = Some(crate::hash::hash_file(&signed)?.sha256);
@@ -125,7 +152,7 @@ pub(crate) fn sign(
     let final_path = notary::finish_recovery(
         directory,
         &signed,
-        &apple,
+        apple,
         reconcile.as_deref(),
         retry_upload == "1",
     )?;

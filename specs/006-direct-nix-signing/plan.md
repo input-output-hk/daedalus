@@ -51,3 +51,12 @@ before reuse so absence/failure/provenance checks retain their existing behavior
 Use existing release metadata fields where possible, with optional source fields
 for backwards-readable JSON. Never treat mock coverage as native acceptance.
 The new interface supersedes the proposed Windows-only source override in 005.
+
+For the December 14 review, share package-test fixtures and native tools with a
+new crane cargoTest check, automatically collected by hydraJobs.checks and its
+required/nonrequired aggregates. Prepare and reuse one Apple signing context
+before the platform acquisition loop, only if an enabled macOS target is not
+already release-ready. Cover missing credentials before Linux/Windows builds
+or Hydra traffic. Refresh the operator banner, remove personal paths and the
+ineffective MSVC --major argument alongside --manifest, and document the actual
+MSVC and wallet derivation changes. Record the external master-jobset prerequisite.

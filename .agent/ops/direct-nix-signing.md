@@ -22,6 +22,11 @@ Every output uses that source revision. Linux/Windows use Nix, which substitutes
 from configured trusted caches or builds through the normal Nix configuration.
 DRT does not add caches, builders or signing credentials to Nix configuration.
 Source resolution and each acquisition/signing stage print progress immediately.
+If an enabled macOS target needs signing, DRT validates both Apple identities
+and loads notarization credentials before any platform builds or Hydra downloads.
+Apple ID credentials are authenticated at this point. DRT reuses the signing
+context for both architectures. Unsigned-only runs and
+verified existing macOS packages do not require Apple credentials.
 Full Nix/build logs, evaluation warnings and detailed Windows assembly output
 are shown only with `--verbose` or when the corresponding operation fails.
 Normal output contains acquisition/signing stages and completion status.
@@ -72,6 +77,20 @@ three times, downloads up to five with backoff. Deadline/failure leaves existing
 installers and verified cache entries intact; rerun to resume.
 Discovery is bounded to 100 pages per jobset and errors if that limit is exceeded.
 Successful acquisition records the eval URL in `meta.json`.
+
+The Hydra project must have a jobset evaluating the requested upstream revision.
+Its automation may create `master` on the first master push after merge. Before
+signing that release, confirm the jobset appears and its eval resolves the merge
+revision with both Darwin installer jobs. The current PR jobset alone cannot
+supply a new merge commit's installers. If automation does not create `master`,
+ask the CI administrator to add a flake jobset following
+`git+https://github.com/input-output-hk/daedalus?ref=master&submodules=1`.
+An absent eval still fails rather than substituting PR artifacts.
+
+`checks.<system>.drt-test` runs the Rust unit and integration tests independently
+of building the ops shell. Hydra collects it as `checks.<system>.drt-test`;
+Linux gates the required aggregate and Darwin checks are nonrequired. It uses
+the same native tools and exact Windows-builder fixture as packaged DRT tests.
 
 Verified unsigned PKGs are cached under
 `${XDG_CACHE_HOME:-$HOME/.cache}/drt/hydra/FULL_REV/SHA256/FILENAME`.

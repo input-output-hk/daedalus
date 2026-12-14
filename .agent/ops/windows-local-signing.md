@@ -33,10 +33,10 @@ The unfree opt-in below applies to this build; the legacy OpenSSL exception is
 scoped to the optional module's dependency package set.
 
 ```sh
-export SAFENET_LIB_DIR="$HOME/work/se7en/safeclient-nix/new-token"
+export SAFENET_LIB_DIR=/absolute/path/to/vendor-library-directory
 NIXPKGS_ALLOW_UNFREE=1 nix build --impure .#safenet-pkcs11 \
-  --out-link "$HOME/work/se7en/daedalus-signing/safenet-pkcs11"
-export WIN_PKCS11_MODULE="$HOME/work/se7en/daedalus-signing/safenet-pkcs11/lib/libeToken.so.10.7.77"
+  --out-link ./safenet-pkcs11
+export WIN_PKCS11_MODULE="$PWD/safenet-pkcs11/lib/libeToken.so.10.7.77"
 nix develop .#release-cli
 cargo build --manifest-path release-cli/Cargo.toml
 export PATH="$PWD/release-cli/target/debug:$PATH"
@@ -123,8 +123,8 @@ terminal. Keep its passphrase separate from the HSM PIN.
 - Full Rust suite and Nix-packaged DRT checks passed: 62 tests, one existing
   ignored test. Clippy passed with warnings denied. Nix tests receive the exact
   Windows builder source explicitly, outside the filtered Rust source tree.
-- The companion flake at `~/work/se7en/daedalus-signing` uses this local worktree
-  as a path input and re-exports its ops shell. Validated the default shell,
+- A private companion flake uses this local worktree
+  as a path input and re-exports its ops shell. Validated its default shell,
   packaged Windows commands and ops tool availability. Private operator files
   remain ignored; the Daedalus path input itself includes ignored build caches.
 - Isolated tests cover output preservation, verification failure, expired-PIN
@@ -136,7 +136,7 @@ terminal. Keep its passphrase separate from the HSM PIN.
   existing PIN file. Verified signer fingerprint, certificate chain and DigiCert
   RFC3161 timestamp with osslsigncode. The input still matched the repository
   DLL byte for byte. No PIN change was attempted; no expired PIN was reported.
-- Smoke artifact: `/tmp/drt-windows-smoke.128abs/signed.dll` (ephemeral).
+- The smoke artifact was a disposable signed DLL, outside the source checkout.
 - Complete Daedalus installer reconstruction and native Windows trust/UI
   acceptance were not exercised. No release artifacts were uploaded/published.
 

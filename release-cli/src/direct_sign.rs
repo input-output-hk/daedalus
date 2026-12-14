@@ -6,6 +6,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use std::{
+    collections::HashSet,
     fs::{self, File, OpenOptions},
     io::Write,
     path::{Path, PathBuf},
@@ -479,6 +480,28 @@ pub fn run(options: Options) -> Result<()> {
             "installer",
         ),
     ];
+    // Fail missing/invalid Apple credentials before Linux/Windows builds or
+    // Hydra downloads, but keep completed and unsigned-only reruns credential-free.
+    let mut ready_macos = HashSet::new();
+    let mut macos_signer = None;
+    if !options.skip_code_sign {
+        for (platform, skip, _, _) in targets {
+            if skip || !matches!(platform, Platform::MacOsArm | Platform::MacOsX86) {
+                continue;
+            }
+            let existing = artifacts(&directory, platform)?;
+            if existing
+                .first()
+                .map(|path| is_signed(path, platform))
+                .transpose()?
+                .unwrap_or(false)
+            {
+                ready_macos.insert(platform);
+            } else if macos_signer.is_none() {
+                macos_signer = Some(macos::ReleaseSigner::from_environment()?);
+            }
+        }
+    }
     let mut hydra = None;
     for (platform, skip, system, package) in targets {
         if skip {
@@ -501,7 +524,7 @@ pub fn run(options: Options) -> Result<()> {
         if code_sign {
             if let Some(path) = existing.first() {
                 eprintln!("{}: checking existing signature", platform.display_name());
-                if is_signed(path, platform)? {
+                if ready_macos.contains(&platform) || is_signed(path, platform)? {
                     println!(
                         "{}: verified signed, keeping {}",
                         platform.display_name(),
@@ -540,6 +563,9 @@ pub fn run(options: Options) -> Result<()> {
                     let output =
                         output_dir.join(unsigned.file_name().context("missing package filename")?);
                     macos::sign_release(
+                        macos_signer
+                            .as_ref()
+                            .context("macOS signing preflight missing")?,
                         &unsigned,
                         &output,
                         &directory.join(".drt-macos").join(system),

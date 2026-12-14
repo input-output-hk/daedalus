@@ -432,7 +432,7 @@ fn wrong_environment_artifact_is_rejected_before_a_build() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn macos_has_no_remote_fallback_and_preserves_an_unsigned_package() {
+async fn missing_apple_credentials_fail_before_any_platform_build_or_hydra_download() {
     let f = Fixture::new();
     let (base, server) = f.hydra(false).await;
     fs::create_dir(f.path("release")).unwrap();
@@ -454,8 +454,6 @@ async fn macos_has_no_remote_fallback_and_preserves_an_unsigned_package() {
             "11.6.4",
             "--env",
             "preprod",
-            "--skip-linux",
-            "--skip-windows",
             "--skip-darwin-legacy",
             "--skip-gpg",
         ])
@@ -467,6 +465,9 @@ async fn macos_has_no_remote_fallback_and_preserves_an_unsigned_package() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("APPLE_TEAM_ID"));
     assert!(!f.log().contains("nix build"));
+    assert!(!f.log().contains("nix run"));
+    assert!(!f.log().contains("osslsigncode sign"));
+    assert!(!String::from_utf8_lossy(&output.stderr).contains("Hydra:"));
     assert!(!String::from_utf8_lossy(&output.stderr).contains("UNEXPECTED SSH"));
     assert_eq!(fs::read(package).unwrap(), b"unsigned package");
     server.abort();
@@ -547,11 +548,11 @@ async fn fetch_never_overwrites_a_signed_installer_without_an_unsigned_companion
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn hydra_filename_source_mismatch_preserves_existing_macos_artifact() {
+async fn hydra_filename_source_mismatch_preserves_existing_release_artifacts() {
     let f = Fixture::new();
     let (base, server) = f.hydra(true).await;
     fs::create_dir(f.path("release")).unwrap();
-    let package = f.path("release/daedalus-11.6.4-1-preprod-abcdef123-aarch64-darwin.pkg");
+    let package = f.path("release/daedalus-11.6.4-1-preprod-abcdef123-x86_64-linux.bin");
     fs::write(&package, b"existing unsigned").unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_drt"));
     for (key, value) in f.command().get_envs() {
@@ -569,6 +570,7 @@ async fn hydra_filename_source_mismatch_preserves_existing_macos_artifact() {
             "11.6.4",
             "--env",
             "preprod",
+            "--skip-code-sign",
             "--skip-linux",
             "--skip-windows",
             "--skip-darwin-legacy",

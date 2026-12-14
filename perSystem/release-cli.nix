@@ -8,7 +8,7 @@
 #   devShells.ops         — minimal shell: just drt + gpg, no Yarn/Node
 #   packages.drt          — the release-cli binary  \  only once
 #   checks.drt-clippy     — workspace clippy          |  Cargo.lock
-#   checks.drt-fmt        — rustfmt check            /   exists
+#   checks.drt-test       — unit/integration tests   /   exists
 {inputs, ...}: {
   perSystem = {
     inputs',
@@ -67,25 +67,24 @@
         version = "0.1.0";
       };
       cargoArtifacts = craneLib.buildDepsOnly commonArgs;
+      # Keep test fixtures/tools out of shared dependency artifacts and Clippy.
+      testArgs = {
+        DRT_WINDOWS_BUILDER_SOURCE = ./../flake/lib/builders/windows.nix;
+        nativeCheckInputs =
+          [pkgs.gitMinimal pkgs.gnupg pkgs.libarchive pkgs.dpkg pkgs.rpm pkgs.openssl bomutils]
+          ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman];
+      };
     in {
       packages.drt = craneLib.buildPackage (commonArgs
+        // testArgs
         // {
           inherit cargoArtifacts;
-          # Only package tests need this fixture; keep it out of buildDepsOnly
-          # so builder edits do not invalidate the Rust dependency cache.
-          DRT_WINDOWS_BUILDER_SOURCE = ./../flake/lib/builders/windows.nix;
           nativeBuildInputs = [pkgs.makeWrapper];
           postInstall = ''
             wrapProgram "$out/bin/drt" \
               --prefix PATH : ${lib.makeBinPath ([pkgs.gitMinimal] ++ lib.optionals pkgs.stdenv.isLinux [pkgs.osslsigncode pkgs.opensc pkgs.openssl pkgs.libarchive bomutils])} \
               ${lib.optionalString pkgs.stdenv.isLinux "--set-default WIN_PKCS11_ENGINE ${pkgs.libp11}/lib/engines/pkcs11.so"}
           '';
-          # These commands run the repository integration tests. Clippy only
-          # compiles test targets and must not pull Linux-only pacman into the
-          # Darwin checks or the shared dependency artifacts.
-          nativeCheckInputs =
-            [pkgs.gitMinimal pkgs.gnupg pkgs.libarchive pkgs.dpkg pkgs.rpm pkgs.openssl bomutils]
-            ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman];
           meta = {
             description = "Daedalus release tool — hash, sign, upload, serve";
             mainProgram = "drt";
@@ -94,6 +93,9 @@
         });
 
       checks = {
+        drt-test = craneLib.cargoTest (commonArgs
+          // testArgs
+          // {inherit cargoArtifacts;});
         drt-clippy = craneLib.cargoClippy (commonArgs
           // {
             inherit cargoArtifacts;

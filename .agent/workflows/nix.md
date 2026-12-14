@@ -266,7 +266,10 @@ Wallet dylib bundling uses a patched upstream `rewrite-libs` that reads declared
 build dependencies directly. Calling `nix-store -r` from that build step can
 disconnect from the recursive Nix daemon even when the dylib already exists.
 `packaging/darwin/wallet.nix` substitutes only this tool in the wallet executable
-and preserves the release wrapper's revision stamping. On the matching macOS
+and preserves the release wrapper's revision stamping. Both upstream and CIP-30
+wallet packages are rebuilt by Daedalus rather than reused byte for byte from
+the wallet flake; their bundled dylibs/output hashes change despite unchanged
+wallet source revisions. On the matching macOS
 host, validate the wallet builds independently of Electron and the installer:
 
 ```bash
@@ -343,6 +346,11 @@ wallet variants independently of installer packaging:
 nix build --no-link -L .#cardano-wallet-musl .#cardano-wallet-cip30-musl
 ```
 
+Both Linux wallet variants are Daedalus-owned derivations of the pinned upstream
+packages. Rebuilding the linked executable/release wrapper changes their output
+bytes; source revisions and cached Haskell libraries are retained. Treat these
+as installer build changes, alongside the macOS dylib-bundling override above.
+
 Build and archive checks are not installed-host certification. Run the focused
 flake contracts when changing Linux packaging or release exposure:
 
@@ -379,6 +387,13 @@ SELinux is enforcing and the stock Chrome sandbox policy can label the exact
 packaged helper path.
 
 ### Windows (WSL2)
+
+The pinned Visual Studio manifest selects VS 2019 servicing release **16.11.64**
+and MSVC toolset **14.29.30159**. This toolchain compiles the Windows installer's
+native modules, so pinning it changes the compiler inputs and can change bundled
+PE bytes; it is more than a download/cache repair. The manifest and fixed-output
+hash define the selection. `vsdownload.py --major` is omitted when `--manifest`
+is supplied because the manifest takes precedence.
 
 Windows cross builds use a VS 2019 installer manifest pinned by URL and hash in
 `flake/lib/builders/windows.nix`. Do not use the moving major-version channel

@@ -165,6 +165,7 @@
         version = "16";
         # The major-version channel moves on every servicing release. Pin its
         # installer manifest so the fixed-output cache remains reproducible.
+        # This selects VS 2019 16.11.64 and MSVC toolset 14.29.30159 for native modules.
         manifest = pkgs.fetchurl {
           name = "msvc-16.11.64.manifest";
           url = "https://download.visualstudio.microsoft.com/download/pr/9dfa6103-935a-41ed-96c8-2c46a53e6e9b/058a4ec1f0743bccc871b17b3a13e2fe35c2182a5f7dc0efc7cee8bc05e9245d/VisualStudio.vsman";
@@ -183,7 +184,7 @@
           NIX_SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
           buildPhase = ''
             mkdir -p $out
-            ${msvc-wine}/libexec/vsdownload.py --accept-license --major ${version} \
+            ${msvc-wine}/libexec/vsdownload.py --accept-license \
               --manifest ${manifest} \
               --save-manifest \
               --only-download --cache $out --dest ./
@@ -199,7 +200,7 @@
         dontConfigure = true;
         buildPhase = ''
           mkdir -p $out
-          ${msvc-wine}/libexec/vsdownload.py --accept-license --major ${msvc-cache.version} \
+          ${msvc-wine}/libexec/vsdownload.py --accept-license \
             --manifest ${msvc-cache}/*.manifest \
             --keep-unpack --cache ${msvc-cache} --dest $out/
           mv $out/unpack/MSBuild $out/

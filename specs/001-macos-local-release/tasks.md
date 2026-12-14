@@ -1,5 +1,13 @@
 # Tasks: local macOS signing
 
+- [x] R004 Normalize new signature-directory/file modes independently of umask;
+  preserve original payload modes and verify archive round trips.
+
+December 14 validation: the restrictive-mode archive regression passes in the
+named Nix `drt-test` check; new signature paths are 0755/0644 and original 0555/0600
+payload modes survive rebuilding. Apple preflight is shared across architectures
+and occurs before Linux/Windows builds or Hydra downloads when signing is needed.
+
 - [x] R001 Apply the package entitlements to Electron Frontend and the backend
   executables as well as nested Electron apps; verify signing scopes.
 - [x] R002 Persist Apple's submission ID before S3 upload and provide explicit,

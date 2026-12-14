@@ -301,10 +301,17 @@ pub(super) fn restore_modes(root: &Path, payload: &Payload) -> Result<()> {
     // Restore read-only directories last, after inspecting all descendants.
     for path in paths.into_iter().rev() {
         let full = root.join(&path);
-        if !fs::symlink_metadata(&full)?.file_type().is_symlink() {
-            if let Some(mode) = payload.modes.get(&path) {
-                fs::set_permissions(full, fs::Permissions::from_mode(mode & 0o777))?;
-            }
+        let metadata = fs::symlink_metadata(&full)?;
+        if !metadata.file_type().is_symlink() {
+            // Signing creates _CodeSignature/CodeResources paths that were not
+            // in the payload. They must be accessible to installed users even
+            // when the release operator uses umask 077.
+            let mode = payload
+                .modes
+                .get(&path)
+                .copied()
+                .unwrap_or_else(|| if metadata.is_dir() { 0o755 } else { 0o644 });
+            fs::set_permissions(full, fs::Permissions::from_mode(mode & 0o777))?;
         }
     }
     Ok(())
@@ -451,6 +458,48 @@ mod tests {
     }
     fn finish(bytes: &mut Vec<u8>) {
         entry(bytes, "TRAILER!!!", 0, b"", 0, 1);
+    }
+    #[test]
+    fn new_signature_resources_are_readable_after_rebuild_with_restrictive_modes() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("payload");
+        let mut bytes = Vec::new();
+        entry(&mut bytes, ".", 0o040755, b"", 1, 1);
+        entry(&mut bytes, "A.app/Contents", 0o040755, b"", 2, 1);
+        entry(&mut bytes, "A.app/Contents/main", 0o100555, b"binary", 3, 1);
+        entry(
+            &mut bytes,
+            "A.app/Contents/private",
+            0o100600,
+            b"original",
+            4,
+            1,
+        );
+        finish(&mut bytes);
+        let payload = extract(&bytes[..], &root).unwrap();
+        let signature = root.join("A.app/Contents/_CodeSignature");
+        fs::create_dir(&signature).unwrap();
+        fs::write(signature.join("CodeResources"), b"seal").unwrap();
+        // Simulate umask 077 without mutating global process state in parallel tests.
+        fs::set_permissions(&signature, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::set_permissions(
+            signature.join("CodeResources"),
+            fs::Permissions::from_mode(0o600),
+        )
+        .unwrap();
+        restore_modes(&root, &payload).unwrap();
+        let mut encoded = Vec::new();
+        write(&root, &payload, &mut encoded).unwrap();
+        let unpacked = temp.path().join("unpacked");
+        let roundtrip = extract(&encoded[..], &unpacked).unwrap();
+        for (path, mode) in [
+            ("A.app/Contents/_CodeSignature", 0o755),
+            ("A.app/Contents/_CodeSignature/CodeResources", 0o644),
+            ("A.app/Contents/main", 0o555),
+            ("A.app/Contents/private", 0o600),
+        ] {
+            assert_eq!(roundtrip.modes[Path::new(path)] & 0o777, mode, "{path}");
+        }
     }
     #[test]
     fn roundtrip_links_empty_dirs_modes_and_hardlinks() {

@@ -20,6 +20,10 @@ Never execute imported scripts or application code on the release host.
 `macos/cpio.rs` handles bounded odc/newc payload extraction and odc emission,
 rejecting traversal, colliding paths, external links and special files. Preserve
 modes, empty directories, safe links, hardlinks, timestamps and uniform ownership.
+Restore original payload permissions and explicitly normalize newly generated
+signature directories/files to 0755/0644 so restrictive operator umasks do not
+make installed CodeResources unreadable. Test the emitted archive after simulating
+restrictive workspace modes, without changing the test process's global umask.
 Drop only the native signing script's existing `Contents/Resources/app/result`
 symlink cleanup. Mixed ownership and unsupported payload formats fail explicitly.
 
