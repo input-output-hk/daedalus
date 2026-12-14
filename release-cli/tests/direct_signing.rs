@@ -12,9 +12,16 @@ struct Fixture {
 impl Fixture {
     async fn hydra(&self, wrong_source: bool) -> (String, tokio::task::JoinHandle<()>) {
         use axum::{Router, extract::OriginalUri, response::IntoResponse};
+        let root = self.root.path().to_owned();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
-        let app = Router::new().fallback(move |OriginalUri(uri): OriginalUri| async move {
+        let app = Router::new().fallback(move |OriginalUri(uri): OriginalUri| {
+            let root = root.clone();
+            async move {
+            if uri.path() == "/project/input-output-hk-daedalus" {
+                use std::io::Write;
+                writeln!(fs::OpenOptions::new().create(true).append(true).open(root.join("hydra-lookups")).unwrap(), "lookup").unwrap();
+            }
             let data = match uri.path() {
                 "/project/input-output-hk-daedalus" => serde_json::json!({"jobsets":["master"]}),
                 "/eval/42" => serde_json::json!({"flake":format!("github:input-output-hk/daedalus/{REV}"),"builds":[1,2]}),
@@ -26,11 +33,24 @@ impl Fixture {
                     let rev = if wrong_source {"111111111"} else {"abcdef123"};
                     serde_json::json!({"id":id,"job":format!("installer.{system}.preprod"),"finished":1,"buildstatus":0,"buildproducts":{"1":{"type":"file","name":format!("daedalus-11.6.4-1-preprod-{rev}-{system}.pkg"),"sha256hash":hex::encode(Sha256::digest(b"unsigned macos"))}}})
                 }
-                path if path.contains("/download/") => return b"unsigned macos".to_vec().into_response(),
+                path if path.contains("/download/") => {
+                    let lane = if path.contains("/build/1/") {"arm"} else {"intel"};
+                    fs::write(root.join(format!("{lane}-started")), b"").unwrap();
+                    if root.join("parallel-test").exists() {
+                        let ready = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+                            while !["windows", "linux", "arm", "intel"].iter().all(|lane| root.join(format!("{lane}-started")).exists()) {
+                                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                            }
+                        }).await;
+                        if ready.is_err() { return axum::http::StatusCode::GATEWAY_TIMEOUT.into_response(); }
+                    }
+                    fs::write(root.join(format!("{lane}-done")), b"").unwrap();
+                    return b"unsigned macos".to_vec().into_response();
+                },
                 _ => return axum::http::StatusCode::NOT_FOUND.into_response(),
             };
             axum::Json(data).into_response()
-        });
+        }});
         let task = tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
@@ -56,6 +76,33 @@ impl Fixture {
         )
         .unwrap();
         fixture.script(
+            "wait-for-workers",
+            r#"
+lane=$1
+touch "$FIXTURE_ROOT/$lane-started"
+if [ "${PARALLEL_LANES:-}" != '' ]; then
+  remaining=500
+  for other in $PARALLEL_LANES; do
+    until test -e "$FIXTURE_ROOT/$other-started"; do
+      remaining=$((remaining - 1))
+      if [ "$remaining" -le 0 ]; then printf 'workers did not overlap\n' >&2; exit 93; fi
+      sleep 0.01
+    done
+  done
+fi
+"#,
+        );
+        fixture.script(
+            "worker-diagnostics",
+            r#"
+i=0
+while [ "$i" -lt "${DIAGNOSTIC_STRESS:-0}" ]; do
+  printf 'DIAG-%s-%04d %0200d END\n' "$1" "$i" 0 >&2
+  i=$((i + 1))
+done
+"#,
+        );
+        fixture.script(
             "nix",
             r#"
 printf 'nix %s\n' "$*" >> "$TEST_LOG"
@@ -64,15 +111,22 @@ case "$1" in
   flake) cat "$FIXTURE_ROOT/metadata.json";;
   eval) test "${NO_PROTOCOL:-}" != yes; printf '1\n';;
   run)
+    wait-for-workers windows
+    worker-diagnostics windows
     printf 'NOISY_BUILDER_LOG\n'
     test -n "$DRT_WINDOWS_WORK_DIR"
     printf 'Signing: inner.dll\n'
     file="$DRT_WINDOWS_WORK_DIR/daedalus-11.6.4-1-preprod-abcdef123-x86_64-windows.exe"
     printf MZpayload | "$DRT_WINDOWS_SIGNER" windows sign-stream > "$file"
     printf '~~~ Generating installer\nSigning: outer.exe\n'
-    printf 'Final installer: %s\n' "$file";;
+    printf 'Final installer: %s\n' "$file"
+    touch "$FIXTURE_ROOT/windows-done";;
   build)
-    for ref do :; done
+    ref=
+    for arg do
+      case "$arg" in *'#packages.'*) ref=$arg;; esac
+    done
+    test -n "$ref"
     case "$ref" in
       *deb-installer-preprod) kind=deb;;
       *rpm-installer-preprod) kind=rpm;;
@@ -81,7 +135,11 @@ case "$1" in
       *packages.aarch64-darwin.installer-preprod) kind=macos;;
       *) kind=bin;;
     esac
-    cat "$FIXTURE_ROOT/$kind.json";;
+    if [ "$kind" = windows ]; then wait-for-workers windows; fi
+    if [ "$kind" = bin ]; then wait-for-workers linux; worker-diagnostics linux; fi
+    cat "$FIXTURE_ROOT/$kind.json"
+    if [ "$kind" = windows ]; then touch "$FIXTURE_ROOT/windows-done"; fi
+    if [ "$kind" = arch ]; then touch "$FIXTURE_ROOT/linux-done"; fi;;
   *) exit 90;;
 esac
 "#,
@@ -114,6 +172,9 @@ else case "$(cat "$input")" in *SIGNATURE) :;; *) exit 1;; esac; fi
             "gpg2",
             r#"
 if [ "$1" = --verify ]; then exit 0; fi
+for lane in ${PARALLEL_LANES:-}; do
+  test -e "$FIXTURE_ROOT/$lane-done" || { printf 'GPG started before %s completed\n' "$lane" >&2; exit 94; }
+done
 for file do :; done
 test ! -e "$file.asc"
 printf signature > "$file.asc"
@@ -171,6 +232,25 @@ printf 'gpg sign\n' >> "$TEST_LOG"
     fn command(&self) -> Command {
         self.command_for("preprod")
     }
+    fn command_without(&self, removed: &[&str]) -> Command {
+        let base = self.command();
+        let mut command = Command::new(base.get_program());
+        command.args(
+            base.get_args()
+                .filter(|arg| !removed.contains(&arg.to_str().unwrap_or(""))),
+        );
+        for (key, value) in base.get_envs() {
+            match value {
+                Some(value) => {
+                    command.env(key, value);
+                }
+                None => {
+                    command.env_remove(key);
+                }
+            }
+        }
+        command
+    }
     fn command_for(&self, environment: &str) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_drt"));
         command.arg("sign").arg(self.path("release")).args([
@@ -178,6 +258,7 @@ printf 'gpg sign\n' >> "$TEST_LOG"
             "11.6.4",
             "--env",
             environment,
+            "--no-gpg-pause",
             "--skip-darwin",
             "--skip-darwin-legacy",
         ]);
@@ -199,7 +280,9 @@ printf 'gpg sign\n' >> "$TEST_LOG"
             .env_remove("WIN_SIGN_CA_FILE")
             .env_remove("WIN_SIGN_CHAIN")
             .env_remove("FAIL_STAGE")
-            .env_remove("NO_PROTOCOL");
+            .env_remove("NO_PROTOCOL")
+            .env_remove("DIAGNOSTIC_STRESS")
+            .env_remove("PARALLEL_LANES");
         command.env_remove("NOT_UPSTREAM");
         command
     }
@@ -225,14 +308,15 @@ fn success(output: Output) {
 fn new_directory_signs_windows_from_locked_source_and_writes_release_metadata() {
     let f = Fixture::new();
     let output = f.windows().output().unwrap();
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(!stderr.contains("NOISY_NIX_DIAGNOSTIC"));
-    assert!(!stderr.contains("NOISY_BUILDER_LOG"));
-    assert!(stderr.contains("Resolving Daedalus source"));
-    assert!(stderr.contains("Windows: building installer payload"));
-    assert!(stderr.contains("Windows: signing payload files"));
-    assert!(stderr.contains("Windows: assembling NSIS installer"));
-    assert!(stderr.contains("Windows: signing final installer"));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(!stdout.contains("NOISY_NIX_DIAGNOSTIC"));
+    assert!(!stdout.contains("NOISY_BUILDER_LOG"));
+    assert!(stdout.contains("Resolving Daedalus source"));
+    assert!(stdout.contains("Windows: building installer payload"));
+    assert!(stdout.contains("Windows: signing payload files"));
+    assert!(stdout.contains("Windows: assembling NSIS installer"));
+    assert!(stdout.contains("Windows: signing final installer"));
+    assert!(output.stderr.is_empty());
     success(output);
     assert_eq!(fs::read(f.name()).unwrap(), b"MZpayloadSIGNATURE");
     let meta: serde_json::Value =
@@ -249,9 +333,10 @@ fn new_directory_signs_windows_from_locked_source_and_writes_release_metadata() 
 fn verbose_shows_nix_diagnostics_and_builder_logs() {
     let f = Fixture::new();
     let output = f.windows().arg("--verbose").output().unwrap();
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("NOISY_NIX_DIAGNOSTIC"));
-    assert!(stderr.contains("NOISY_BUILDER_LOG"));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("NOISY_NIX_DIAGNOSTIC"));
+    assert!(stdout.contains("NOISY_BUILDER_LOG"));
+    assert!(output.stderr.is_empty());
     success(output);
 }
 #[test]
@@ -584,4 +669,122 @@ async fn hydra_filename_source_mismatch_preserves_existing_release_artifacts() {
     assert_eq!(fs::read(package).unwrap(), b"existing unsigned");
     assert!(!f.log().contains("nix build"));
     server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn platform_workers_overlap_share_hydra_and_join_before_gpg() {
+    let f = Fixture::new();
+    fs::write(f.path("parallel-test"), b"").unwrap();
+    let (base, server) = f.hydra(false).await;
+    let output = f
+        .command_without(&["--skip-darwin", "--skip-darwin-legacy"])
+        .arg("--skip-code-sign")
+        .env("PARALLEL_LANES", "windows arm intel linux")
+        .env("DRT_HYDRA_URL", base)
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let starts: Vec<_> = stdout
+        .lines()
+        .filter(|line| line.starts_with("Starting "))
+        .collect();
+    assert_eq!(
+        starts,
+        [
+            "Starting Windows worker",
+            "Starting macOS ARM worker",
+            "Starting macOS Intel worker",
+            "Starting Linux worker"
+        ]
+    );
+    assert!(
+        output.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let gpg = stdout.find("GPG:").unwrap();
+    assert_eq!(stdout[..gpg].matches("Worker complete").count(), 4);
+    success(output);
+    assert_eq!(
+        fs::read_to_string(f.path("hydra-lookups"))
+            .unwrap()
+            .lines()
+            .count(),
+        1
+    );
+    assert_eq!(f.log().matches("gpg sign").count(), 7);
+    server.abort();
+}
+
+#[test]
+fn windows_failure_joins_linux_keeps_its_outputs_and_prevents_all_gpg() {
+    let f = Fixture::new();
+    let output = f
+        .command()
+        .env("PARALLEL_LANES", "windows linux")
+        .env("FAIL_STAGE", "sign")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("PIN"));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("[Linux] Worker complete"));
+    assert!(
+        f.path("release/daedalus-11.6.4-1-preprod-abcdef123-x86_64-linux.deb")
+            .exists()
+    );
+    assert!(!f.name().exists());
+    assert_eq!(f.log().matches("osslsigncode sign").count(), 1);
+    assert!(!f.log().contains("gpg sign"));
+}
+
+#[test]
+fn gpg_confirmation_is_required_after_workers_and_not_for_verification_only_reruns() {
+    let f = Fixture::new();
+    let output = f.command_without(&["--no-gpg-pause"]).output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--no-gpg-pause"));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout)
+            .matches("Worker complete")
+            .count(),
+        2
+    );
+    assert!(f.name().exists());
+    assert!(!f.log().contains("gpg sign"));
+    success(f.command().output().unwrap());
+    let signatures = f.log().matches("gpg sign").count();
+    success(f.command_without(&["--no-gpg-pause"]).output().unwrap());
+    assert_eq!(f.log().matches("gpg sign").count(), signatures);
+}
+
+#[test]
+fn verbose_concurrent_diagnostics_are_whole_stdout_messages_and_do_not_block_pipes() {
+    let f = Fixture::new();
+    let output = f
+        .command()
+        .args(["--verbose", "--skip-gpg"])
+        .env("PARALLEL_LANES", "windows linux")
+        .env("DIAGNOSTIC_STRESS", "1024")
+        .output()
+        .unwrap();
+    assert!(
+        output.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let diagnostics: Vec<_> = stdout
+        .lines()
+        .filter(|line| line.contains("DIAG-"))
+        .collect();
+    assert_eq!(diagnostics.len(), 2048);
+    for line in diagnostics {
+        assert!(
+            line.starts_with("[Windows] DIAG-windows-") || line.starts_with("[Linux] DIAG-linux-"),
+            "{line}"
+        );
+        assert!(line.ends_with(" END"), "{line}");
+        assert_eq!(line.matches("DIAG-").count(), 1);
+    }
+    success(output);
 }

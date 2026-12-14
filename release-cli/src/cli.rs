@@ -130,6 +130,9 @@ pub enum Commands {
         /// Skip GPG signing entirely.
         #[arg(long)]
         skip_gpg: bool,
+        /// Begin GPG signing without the interactive confirmation checkpoint.
+        #[arg(long)]
+        no_gpg_pause: bool,
 
         /// Obtain unsigned macOS / Windows installers instead of code signing.
         #[arg(long)]
