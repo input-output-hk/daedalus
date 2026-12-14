@@ -37,6 +37,8 @@ node_modules
 
 # OSX
 .DS_Store
+/osx-keys/
+/.envrc.local
 
 # TLS output
 installers/tls/ca

@@ -163,20 +163,29 @@
 
       msvc-cache = let
         version = "16";
+        # The major-version channel moves on every servicing release. Pin its
+        # installer manifest so the fixed-output cache remains reproducible.
+        # This selects VS 2019 16.11.64 and MSVC toolset 14.29.30159 for native modules.
+        manifest = pkgs.fetchurl {
+          name = "msvc-16.11.64.manifest";
+          url = "https://download.visualstudio.microsoft.com/download/pr/9dfa6103-935a-41ed-96c8-2c46a53e6e9b/058a4ec1f0743bccc871b17b3a13e2fe35c2182a5f7dc0efc7cee8bc05e9245d/VisualStudio.vsman";
+          hash = "sha256-GDLYWiNIfihHVscdQKqTPHpPznkr28QFNbHmDl4jpZM=";
+        };
       in
         pkgs.stdenv.mkDerivation {
           name = "msvc-cache-${version}";
           inherit version;
           outputHashMode = "recursive";
           outputHashAlgo = "sha256";
-          outputHash = "sha256-6RVneGKjsEMYGfZSYg5mMafjl0itdZQXtzLPRdrawII=";
+          outputHash = "sha256-alyfdR+QnPiaA7xFundXZhq6ybCZfGwn5VR+kcgIrhI=";
           buildInputs = [];
           dontUnpack = true;
           dontConfigure = true;
           NIX_SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
           buildPhase = ''
             mkdir -p $out
-            ${msvc-wine}/libexec/vsdownload.py --accept-license --major ${version} \
+            ${msvc-wine}/libexec/vsdownload.py --accept-license \
+              --manifest ${manifest} \
               --save-manifest \
               --only-download --cache $out --dest ./
             cp -v *.manifest $out/.
@@ -191,7 +200,7 @@
         dontConfigure = true;
         buildPhase = ''
           mkdir -p $out
-          ${msvc-wine}/libexec/vsdownload.py --accept-license --major ${msvc-cache.version} \
+          ${msvc-wine}/libexec/vsdownload.py --accept-license \
             --manifest ${msvc-cache}/*.manifest \
             --keep-unpack --cache ${msvc-cache} --dest $out/
           mv $out/unpack/MSBuild $out/
@@ -814,12 +823,12 @@
             if signed
             then ''
               # We have to do it impurely:
-              cd $(mktemp -d)
+              cd "''${DRT_WINDOWS_WORK_DIR:-$(mktemp -d)}"
               echo "~~~ We're signing in $PWD:"
 
               sign_cmd() {
                 echo "Signing: '$1'..."
-                ssh "''${WIN_SIGN_HOST:-HSM}" <"$1" >"$1".signed
+                "''${DRT_WINDOWS_SIGNER:-drt}" windows sign-stream <"$1" >"$1".signed
                 mv "$1".signed "$1"
               }
             ''
@@ -846,7 +855,8 @@
           sign_cmd installers/daedalus-*-*.exe
 
           echo "Final installer: $(realpath installers/daedalus-*-*.exe)"
-        '';
+        ''
+        // {localSigningProtocol = 1;};
 
       daedalusJs = genClusters (cluster:
         pkgs.stdenv.mkDerivation {
@@ -948,6 +958,7 @@
 
       windowsBuild = {
         inherit daedalus-bridge;
+        inherit msvc-cache;
 
         package = preSigning;
 

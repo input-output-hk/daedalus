@@ -81,7 +81,17 @@
         devShell = __mapAttrs (_: a: a.default) self.outputs.devShells;
 
         # Hydra jobs
-        hydraJobs = {
+        hydraJobs = let
+          pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+          # Inspect attribute names only; forcing job values here duplicates
+          # their evaluation in a single GC-disabled nix-eval-jobs worker.
+          jobNames = prefix: jobs: map (name: "${prefix}.${name}") (builtins.attrNames jobs);
+          systemJobNames = prefix: jobs:
+            lib.concatMap (system: jobNames "${prefix}.${system}" jobs.${system}) (builtins.attrNames jobs);
+        in {
+          # Hydra resolves this named constituent per evaluation, ensuring
+          # aggregate notifications follow the current source revision.
+          gitrev = pkgs.writeText "gitrev" (self.rev or self.narHash);
           installer = {
             x86_64-linux = lib.genAttrs installerClusters (cluster: self.packages.x86_64-linux."installer-${cluster}");
             x86_64-darwin = lib.genAttrs (installerClusters ++ ["pilot"]) (cluster: self.packages.x86_64-darwin."installer-${cluster}");
@@ -113,25 +123,29 @@
           # reported on every commit, so a failure is visible on the pull
           # request, but a scarce or flaky mac builder does not hold up work —
           # the same posture the darwin installers already have.
-          required = inputs.nixpkgs.legacyPackages.x86_64-linux.releaseTools.aggregate {
+          # Named constituents reuse Hydra's separately evaluated jobs. Outside
+          # Hydra these aggregates do not build/check their constituents; build
+          # checks.<system>.<name> or the individual installer job instead.
+          required = pkgs.releaseTools.aggregate {
             name = "github-required";
             meta.description = "All jobs required to pass CI";
             constituents =
               # Full cross-built installer inspection remains nonrequired.
-              lib.collect lib.isDerivation self.checks.x86_64-linux;
+              jobNames "checks.x86_64-linux" self.checks.x86_64-linux
+              ++ ["gitrev"];
           };
-          nonrequired = inputs.nixpkgs.legacyPackages.x86_64-linux.releaseTools.aggregate {
+          nonrequired = pkgs.releaseTools.aggregate {
             name = "github-nonrequired";
             meta.description = "Jobs built by Hydra but not required to pass CI";
             constituents =
-              lib.collect lib.isDerivation self.hydraJobs.installer
-              ++ lib.collect lib.isDerivation self.hydraJobs.deb-installer
-              ++ lib.collect lib.isDerivation self.hydraJobs.rpm-installer
-              ++ lib.collect lib.isDerivation self.hydraJobs.arch-installer
-              ++ [self.hydraJobs.checks.x86_64-linux.pilot-windows-archive]
-              ++ lib.collect lib.isDerivation self.hydraJobs.devshell
-              ++ lib.collect lib.isDerivation
-              (removeAttrs self.hydraJobs.checks ["x86_64-linux"]);
+              systemJobNames "installer" self.hydraJobs.installer
+              ++ systemJobNames "deb-installer" self.hydraJobs.deb-installer
+              ++ systemJobNames "rpm-installer" self.hydraJobs.rpm-installer
+              ++ systemJobNames "arch-installer" self.hydraJobs.arch-installer
+              ++ ["checks.x86_64-linux.pilot-windows-archive"]
+              ++ jobNames "devshell" self.hydraJobs.devshell
+              ++ systemJobNames "checks" (removeAttrs self.hydraJobs.checks ["x86_64-linux"])
+              ++ ["gitrev"];
           };
         };
       };
@@ -142,7 +156,7 @@
 
   nixConfig = {
     extra-substituters = ["https://cache.iog.io"];
-    extra-trusted-public-keys = ["hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ="];
+    extra-trusted-public-keys = ["cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA="];
     allow-import-from-derivation = "true";
   };
 }

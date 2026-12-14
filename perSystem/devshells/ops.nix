@@ -37,13 +37,13 @@
       printf "  ''${bold}$(drt --version)''${reset}\n"
       printf "\n"
       printf "  ''${yellow}Workflow''${reset}\n"
-      printf "  ''${green}1. fetch''${reset}    drt fetch-installers --url https://ci.iog.io/eval/<ID> --env <cluster> -o installers/<cluster>/\n"
-      printf "  ''${green}2. sign''${reset}     drt sign installers/<cluster>/\n"
-      printf "  ''${dim}            OSX_SIGN_HOST  WIN_SIGN_HOST  GPG_USER from .envrc.local''${reset}\n"
-      printf "  ''${green}3. serve''${reset}    drt serve --installers installers/<cluster>/\n"
+      printf "  ''${green}1. sign''${reset}     drt sign installers/<cluster>/ --version <gitrev-or-tag> --env <cluster>\n"
+      printf "  ''${dim}            Builds/fetches unsigned inputs, signs locally, notarizes and staples macOS. No fetch step required.''${reset}\n"
+      printf "  ''${dim}            APPLE_*  WIN_PKCS11_*  WIN_SIGN_*  GPG_USER from .envrc.local''${reset}\n"
+      printf "  ''${green}2. serve''${reset}    drt serve --installers installers/<cluster>/\n"
       printf "  ''${dim}            test locally before releasing''${reset}\n"
-      printf "  ''${green}4. release''${reset}  drt release installers/<cluster>/ --bucket <bucket> --bucket-url <url>\n"
-      printf "  ''${green}5. linux''${reset}    drt publish-linux-repos <incoming-directory>/ --state-dir <persistent-state> --bucket <bucket> --bucket-url <url> --no-acl\n"
+      printf "  ''${green}3. release''${reset}  drt release installers/<cluster>/ --bucket <bucket> --bucket-url <url>\n"
+      printf "  ''${green}4. linux''${reset}    drt publish-linux-repos <incoming-directory>/ --state-dir <persistent-state> --bucket <bucket> --bucket-url <url> --no-acl\n"
       printf "  ''${dim}            REPO_ACCESS_KEY_ID  REPO_SECRET_ACCESS_KEY  REPO_ENDPOINT_URL (R2)''${reset}\n"
       printf "  ''${dim}            First use: --initialize with all existing packages. Preview: --dry-run. Automatic GC keeps current + previous per product.''${reset}\n"
       printf "\n"
@@ -60,7 +60,7 @@
             pkgs.rpm
             pkgs.libarchive
           ]
-          ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman];
+          ++ lib.optionals pkgs.stdenv.isLinux [pkgs.pacman pkgs.opensc];
         inherit shellHook;
       };
     };

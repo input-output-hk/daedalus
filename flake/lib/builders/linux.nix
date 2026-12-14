@@ -14,6 +14,11 @@
 
       genClusters = lib.genAttrs installerClusters;
 
+      bundleDirectory = import ../../../packaging/linux/bundle-directory.nix {
+        inherit pkgs;
+        source = inputs.nix-bundle-exe;
+      };
+
       inherit (common) nodejs yarn yarn2nix offlineCache srcLockfiles srcWithoutNix electronVersion originalPackageJson;
 
       package = newPackage;
@@ -195,24 +200,22 @@
             $(find ${pkgs.glibc}/lib -type l)
           )
         '';
+        patchedBundleSource = pkgs.runCommand "nix-bundle-exe-patched" {} ''
+          cp -r ${inputs.nix-bundle-exe} $out
+          chmod -R +w $out
+          ${additionalLibs}
+          for additionalLib in "''${additionalLibs[@]}" ; do
+            sed -r '/bundleExe "\$binary"/a\  bundleLib "'"$additionalLib"'" "lib"' -i $out/bundle-linux.sh
+          done
+        '';
       in
-        (import (pkgs.runCommand "nix-bundle-exe-patched" {} ''
-            cp -r ${inputs.nix-bundle-exe} $out
-            chmod -R +w $out
-            ${additionalLibs}
-            for additionalLib in "''${additionalLibs[@]}" ; do
-              sed -r '/bundleExe "\$binary"/a\  bundleLib "'"$additionalLib"'" "lib"' -i $out/bundle-linux.sh
-            done
-          '') {
-            exe_dir = "lib/electron";
-            lib_dir = "lib/electron/lib";
-            inherit pkgs;
-          }
-          electronBin).overrideAttrs (drv: {
-          buildCommand =
-            additionalLibs
-            + (builtins.replaceStrings ["find '"] ["find -L '"] drv.buildCommand);
-        });
+        bundleDirectory {
+          exe_dir = "lib/electron";
+          lib_dir = "lib/electron/lib";
+          script = "${patchedBundleSource}/bundle-linux.sh";
+          followSymlinks = true;
+        }
+        electronBin;
 
       relocatableElectron = pkgs.stdenv.mkDerivation {
         name = "relocatable-electron";
@@ -323,7 +326,7 @@
 
             cp -r ${common.daedalusConfigs.${cluster}.configFiles}/. $out/config/
 
-            ln -sf ${import inputs.nix-bundle-exe {inherit pkgs;} common.daedalus-bridge.${cluster}} $out/libexec/bundle-daedalus-bridge
+            ln -sf ${bundleDirectory {} common.daedalus-bridge.${cluster}} $out/libexec/bundle-daedalus-bridge
             ( cd $out/libexec/ && ln -sf bundle-daedalus-bridge/bin/* ./ ; )
 
             ln -sf ${daedalusJs.${cluster}}/share/daedalus $out/libexec/daedalus-js

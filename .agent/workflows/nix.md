@@ -72,7 +72,7 @@ Add to `~/.config/nix/nix.conf`:
 
 ```
 substituters = https://cache.nixos.org https://cache.iog.io
-trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ=
+trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA=
 ```
 
 **Important:** Without the IOHK cache, cardano-node will build from source (hours).
@@ -215,7 +215,7 @@ nix config show | grep substituters
 If not configured, add to `~/.config/nix/nix.conf`:
 ```
 substituters = https://cache.nixos.org https://cache.iog.io
-trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ=
+trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA=
 ```
 
 ### Permission Denied
@@ -262,6 +262,24 @@ xcode-select --install
 softwareupdate --install-rosetta
 ```
 
+Wallet dylib bundling uses a patched upstream `rewrite-libs` that reads declared
+build dependencies directly. Calling `nix-store -r` from that build step can
+disconnect from the recursive Nix daemon even when the dylib already exists.
+`packaging/darwin/wallet.nix` substitutes only this tool in the wallet executable
+and preserves the release wrapper's revision stamping. Both upstream and CIP-30
+wallet packages are rebuilt by Daedalus rather than reused byte for byte from
+the wallet flake; their bundled dylibs/output hashes change despite unchanged
+wallet source revisions. On the matching macOS
+host, validate the wallet builds independently of Electron and the installer:
+
+```bash
+nix build --no-link -L .#cardano-wallet-backend .#cardano-wallet-cip30-backend
+```
+
+The Linux `checks.x86_64-linux.wallet-rewrite-libs` fixture compiles the patched
+tool and checks copying/path rewriting with a failing `nix-store` stub. It does
+not replace native macOS wallet or installer validation.
+
 ### Linux
 
 Linux has three native shipping outputs for each cluster and no generic
@@ -294,6 +312,44 @@ The system-package launcher config sets `applicationUpdateMode:
 system-package-disabled` and omits `updateRunnerBin`; the application cannot
 execute a downloaded Linux artifact. New versions are announced through
 ordinary news and installed manually with the package manager.
+
+Hydra's `required` and `nonrequired` aggregates refer to jobs by name so its
+evaluator can reuse each job's evaluation. Only Hydra resolves those names and
+gates the aggregate on their results. A local `nix build .#hydraJobs.required`
+or `.#hydraJobs.nonrequired` does not validate their constituents; build the
+individual checks or installer outputs directly. Linux checks remain required;
+Darwin checks, installers, development shells, and the Windows archive check
+remain nonrequired. Both aggregates include a source revision marker for Hydra
+notifications.
+
+Linux bridge and Electron bundling use the known `bin/` output layout instead
+of probing build outputs during evaluation. Keep the upstream bundler command
+lazy when overriding it; reading its original `buildCommand` forces the
+`pathExists` probe and can turn a backend build failure into a fatal Hydra
+evaluation error. Electron's script patch is a build dependency, not an imported
+Nix expression. Check both the evaluation boundary and bundled fixture launch:
+
+```bash
+nix build --no-accept-flake-config --option allow-import-from-derivation false .#checks.x86_64-linux.linux-bundler
+```
+
+The Linux wallet executables use a targeted OpenSSL override that excludes
+`test_afalg`, whose kernel crypto socket is unavailable on the Hydra builder.
+The other OpenSSL tests remain enabled. `packaging/linux/wallet-musl.nix`
+replaces only the executable's OpenSSL linker reference and the release
+wrapper's executable reference, preserving cached Haskell libraries and revision
+stamping. The replacement also removes the old Nix dependency context; replacing
+only the visible path would still require the failing derivation. Validate both
+wallet variants independently of installer packaging:
+
+```bash
+nix build --no-link -L .#cardano-wallet-musl .#cardano-wallet-cip30-musl
+```
+
+Both Linux wallet variants are Daedalus-owned derivations of the pinned upstream
+packages. Rebuilding the linked executable/release wrapper changes their output
+bytes; source revisions and cached Haskell libraries are retained. Treat these
+as installer build changes, alongside the macOS dylib-bundling override above.
 
 Build and archive checks are not installed-host certification. Run the focused
 flake contracts when changing Linux packaging or release exposure:
@@ -331,6 +387,22 @@ SELinux is enforcing and the stock Chrome sandbox policy can label the exact
 packaged helper path.
 
 ### Windows (WSL2)
+
+The pinned Visual Studio manifest selects VS 2019 servicing release **16.11.64**
+and MSVC toolset **14.29.30159**. This toolchain compiles the Windows installer's
+native modules, so pinning it changes the compiler inputs and can change bundled
+PE bytes; it is more than a download/cache repair. The manifest and fixed-output
+hash define the selection. `vsdownload.py --major` is omitted when `--manifest`
+is supplied because the manifest takes precedence.
+
+Windows cross builds use a VS 2019 installer manifest pinned by URL and hash in
+`flake/lib/builders/windows.nix`. Do not use the moving major-version channel
+for this fixed-output cache. When updating the toolchain, verify the manifest
+version, update its hash and the cache hash, then build the cache independently:
+
+```bash
+nix build --no-link -L .#windows-msvc-cache
+```
 
 ```bash
 # Install Nix in WSL2

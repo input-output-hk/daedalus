@@ -50,6 +50,11 @@ Before implementing a feature:
 
 This folder uses subdirectories per major feature/task. Subdirectories may also include companion design specs and research notes when a task needed deeper implementation detail or source-of-truth investigation.
 
+- [macOS releases from Linux](./plans/macos-local-release/README.md) — Spec Kit
+  specification, plan and tasks for direct Nix PKG acquisition and local DRT
+  signing/packaging/notarization. Native acceptance is operator-run; Pilot and
+  cross-compilation remain follow-ups.
+
 ---
 
 ### `/SOPs` — Standard Operating Procedures
@@ -72,6 +77,9 @@ When an issue is resolved or a complex integration succeeds:
 
 Use these runbooks to preserve release evidence and security boundaries during incidents and staged rollout:
 - `dapp-browser-cip30-recovery-runbook.md` — dApp launcher controls, catalog governance, teardown, rollback, and submission recovery
+- [Windows local signing](./ops/windows-local-signing.md) — DRT, local PKCS#11 token setup and signing checks
+- [macOS local signing](./ops/macos-local-release.md) — Apple credentials, package signing/notarization, recovery and operator-run native validation
+- [Direct Nix signing](./ops/direct-nix-signing.md) — build/cache acquisition, required revision/tag, metadata and reruns
 
 ---
 

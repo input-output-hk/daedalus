@@ -29,6 +29,10 @@
             }
           ])
           clusters)
-        // {default = darwinBuild.package.mainnet;};
+        // {
+          default = darwinBuild.package.mainnet;
+          cardano-wallet-backend = darwinBuild.common.walletBackends.upstream.packages.cardano-wallet;
+          cardano-wallet-cip30-backend = darwinBuild.common.walletBackends.cip30.packages.cardano-wallet;
+        };
     });
 }
