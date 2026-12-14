@@ -319,7 +319,7 @@ async fn download_with_retry_delay(
         match download_file(client, base_url, build_id, product_nr, filename, dest).await {
             Ok(sha) => return Ok(sha),
             Err(e) if attempt < MAX_ATTEMPTS => {
-                println!(
+                crate::progress!(
                     "    attempt {attempt}/{MAX_ATTEMPTS} failed: {e:#}\n    retrying in {delay:?} …"
                 );
                 tokio::time::sleep(delay).await;

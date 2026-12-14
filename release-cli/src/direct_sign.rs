@@ -10,8 +10,11 @@ use std::{
     fs::{self, File, OpenOptions},
     io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
+    sync::OnceLock,
 };
+
+mod parallel;
 
 pub struct Options {
     pub installers_dir: PathBuf,
@@ -20,6 +23,7 @@ pub struct Options {
     pub skip_linux: bool,
     pub gpg_user: Option<String>,
     pub skip_gpg: bool,
+    pub no_gpg_pause: bool,
     pub skip_code_sign: bool,
     pub skip_darwin: bool,
     pub skip_darwin_legacy: bool,
@@ -33,14 +37,7 @@ fn nix_json(args: &[&str], verbose: bool) -> Result<serde_json::Value> {
     if verbose {
         command.arg("--verbose");
     }
-    let output = command
-        .stderr(if verbose {
-            Stdio::inherit()
-        } else {
-            Stdio::piped()
-        })
-        .output()
-        .context("running Nix")?;
+    let output = crate::progress::command_output(&mut command, verbose).context("running Nix")?;
     ensure!(
         output.status.success(),
         "nix {} failed ({}): {}",
@@ -194,7 +191,7 @@ fn is_signed(path: &Path, platform: Platform) -> Result<bool> {
         Platform::MacOsArm | Platform::MacOsX86 => match macos::package_is_release_ready(path) {
             Ok(signed) => Ok(signed),
             Err(error) => {
-                eprintln!("Existing macOS package signature is invalid: {error:#}");
+                crate::progress!("Existing macOS package signature is invalid: {error:#}");
                 Ok(false)
             }
         },
@@ -277,23 +274,28 @@ fn acquire_unsigned(
     source: &Source,
     env: &str,
     verbose: bool,
-    hydra: &mut Option<fetch::HydraRelease>,
+    hydra: &OnceLock<std::result::Result<fetch::HydraRelease, String>>,
 ) -> Result<PathBuf> {
     if matches!(platform, Platform::MacOsArm | Platform::MacOsX86) {
         let runtime = tokio::runtime::Handle::current();
-        if hydra.is_none() {
-            *hydra = Some(runtime.block_on(fetch::HydraRelease::find(&source.rev))?);
-        }
+        let hydra = hydra
+            .get_or_init(|| {
+                runtime
+                    .block_on(fetch::HydraRelease::find(&source.rev))
+                    .map_err(|error| format!("{error:#}"))
+            })
+            .as_ref()
+            .map_err(|error| anyhow::anyhow!("{error}"))?;
         let system = if platform == Platform::MacOsArm {
             "aarch64-darwin"
         } else {
             "x86_64-darwin"
         };
-        let path = runtime.block_on(hydra.as_ref().unwrap().download(system, env, staging))?;
+        let path = runtime.block_on(hydra.download(system, env, staging))?;
         validate_name(&path, platform, source, env)?;
         return Ok(path);
     }
-    eprintln!(
+    crate::progress!(
         "{}: building {package} (using cache when available)",
         platform.display_name(),
         package = flake_ref
@@ -306,7 +308,7 @@ fn acquire_unsigned(
     }
     args.push(flake_ref);
     let outputs = nix_json(&args, verbose)?;
-    eprintln!("{}: Nix output ready", platform.display_name());
+    crate::progress!("{}: Nix output ready", platform.display_name());
     let outputs = outputs
         .as_array()
         .context("Nix build did not return an output array")?;
@@ -353,7 +355,8 @@ fn acquire_unsigned(
 }
 
 pub fn run(options: Options) -> Result<()> {
-    eprintln!(
+    let progress = crate::progress::Session::start()?;
+    crate::progress!(
         "Resolving Daedalus source with Nix: {}",
         options.source_version
     );
@@ -431,9 +434,10 @@ pub fn run(options: Options) -> Result<()> {
     metadata
         .persist(directory.join("meta.json"))
         .map_err(|e| e.error)?;
-    println!(
+    crate::progress!(
         "Version: {}\nCommit: {}\nEnvironment: {env}",
-        source.version, source.rev
+        source.version,
+        source.rev
     );
 
     let targets = [
@@ -502,101 +506,44 @@ pub fn run(options: Options) -> Result<()> {
             }
         }
     }
-    let mut hydra = None;
-    for (platform, skip, system, package) in targets {
-        if skip {
-            continue;
-        }
-        let existing = artifacts(&directory, platform)?;
-        let code_sign = !options.skip_code_sign
-            && matches!(
-                platform,
-                Platform::Windows | Platform::MacOsArm | Platform::MacOsX86
-            );
-        if options.skip_code_sign && !existing.is_empty() {
-            println!(
-                "{}: code signing skipped, keeping existing {}",
-                platform.display_name(),
-                existing[0].display()
-            );
-            continue;
-        }
-        if code_sign {
-            if let Some(path) = existing.first() {
-                eprintln!("{}: checking existing signature", platform.display_name());
-                if ready_macos.contains(&platform) || is_signed(path, platform)? {
-                    println!(
-                        "{}: verified signed, keeping {}",
-                        platform.display_name(),
-                        path.display()
-                    );
-                    continue;
-                }
-            }
-        }
-        let staging = tempfile::Builder::new()
-            .prefix(".drt-sign-")
-            .tempdir_in(&directory)?;
-        let staged = if code_sign {
-            match platform {
-                Platform::Windows => sign::build_windows(
-                    &attribute(&source, system, "makeSignedInstaller-x86_64-windows", &env),
-                    staging.path(),
-                    options.verbose,
-                )?,
-                _ => {
-                    ensure!(
-                        env != "pilot",
-                        "Pilot signing remains gated on its shared-code seal proof"
-                    );
-                    let unsigned = acquire_unsigned(
-                        &attribute(&source, system, package, &env),
-                        staging.path(),
-                        platform,
-                        &source,
-                        &env,
-                        options.verbose,
-                        &mut hydra,
-                    )?;
-                    let output_dir = staging.path().join("signed");
-                    fs::create_dir(&output_dir)?;
-                    let output =
-                        output_dir.join(unsigned.file_name().context("missing package filename")?);
-                    macos::sign_release(
-                        macos_signer
-                            .as_ref()
-                            .context("macOS signing preflight missing")?,
-                        &unsigned,
-                        &output,
-                        &directory.join(".drt-macos").join(system),
-                        &source.path.join("installers/entitlements.xml"),
-                    )?;
-                    output
-                }
-            }
-        } else {
-            acquire_unsigned(
-                &attribute(&source, system, package, &env),
-                staging.path(),
-                platform,
-                &source,
-                &env,
-                options.verbose,
-                &mut hydra,
-            )?
-        };
-        validate_name(&staged, platform, &source, &env)?;
-        if code_sign {
-            eprintln!("{}: verifying signed output", platform.display_name());
-            ensure!(
-                is_signed(&staged, platform)?,
-                "builder output does not have a valid release signature"
-            );
-        }
-        let published = publish(&staged, &directory, &existing)?;
-        println!("{}: {}", platform.display_name(), published.display());
-    }
-    if let Some(hydra) = hydra {
+    let context = RunContext {
+        source: &source,
+        env: &env,
+        directory: &directory,
+        options: &options,
+        macos_signer: macos_signer.as_ref(),
+        ready_macos: &ready_macos,
+        hydra: OnceLock::new(),
+    };
+    let workers = [
+        ("Windows", vec![Platform::Windows]),
+        ("macOS ARM", vec![Platform::MacOsArm]),
+        ("macOS Intel", vec![Platform::MacOsX86]),
+        (
+            "Linux",
+            vec![
+                Platform::LinuxBin,
+                Platform::LinuxDeb,
+                Platform::LinuxRpm,
+                Platform::LinuxArch,
+            ],
+        ),
+    ]
+    .into_iter()
+    .map(|(name, platforms)| {
+        let targets = targets
+            .iter()
+            .filter(|(platform, skip, _, _)| !skip && platforms.contains(platform))
+            .map(|(platform, _, system, package)| (*platform, *system, *package))
+            .collect();
+        (name, targets)
+    })
+    .collect();
+    let result = parallel::run(workers, |&(platform, system, package)| {
+        context.target(platform, system, package)
+    });
+    // Metadata remains parent-owned; even partial failures retain their exact eval.
+    if let Some(Ok(hydra)) = context.hydra.get() {
         let mut meta = meta;
         meta.eval_url = Some(hydra.eval_url());
         let mut metadata = tempfile::NamedTempFile::new_in(&directory)?;
@@ -607,10 +554,12 @@ pub fn run(options: Options) -> Result<()> {
             .persist(directory.join("meta.json"))
             .map_err(|e| e.error)?;
     }
+    result?;
+    progress.finish()?;
     if !options.skip_gpg {
         let user = options.gpg_user.or_else(|| std::env::var("GPG_USER").ok());
+        let mut pending = Vec::new();
         for installer in InstallerDir::load(&directory)?.installers {
-            eprintln!("GPG: {}", installer.path.display());
             if installer.sig_path().exists() {
                 let status = Command::new("gpg2")
                     .arg("--verify")
@@ -623,7 +572,14 @@ pub fn run(options: Options) -> Result<()> {
                     installer.sig_path().display()
                 );
             } else {
-                sign::sign_file(&installer.path, user.as_deref())?;
+                pending.push(installer.path);
+            }
+        }
+        if !pending.is_empty() {
+            parallel::confirm_gpg(options.no_gpg_pause)?;
+            for path in pending {
+                println!("GPG: {}", path.display());
+                sign::sign_file(&path, user.as_deref())?;
             }
         }
     }
@@ -632,6 +588,113 @@ pub fn run(options: Options) -> Result<()> {
         directory.display()
     );
     Ok(())
+}
+
+struct RunContext<'a> {
+    source: &'a Source,
+    env: &'a str,
+    directory: &'a Path,
+    options: &'a Options,
+    macos_signer: Option<&'a macos::ReleaseSigner>,
+    ready_macos: &'a HashSet<Platform>,
+    hydra: OnceLock<std::result::Result<fetch::HydraRelease, String>>,
+}
+
+impl RunContext<'_> {
+    fn target(&self, platform: Platform, system: &str, package: &str) -> Result<()> {
+        let source = self.source;
+        let directory = self.directory;
+        let options = self.options;
+        let env = self.env;
+        let existing = artifacts(directory, platform)?;
+        let code_sign = !options.skip_code_sign
+            && matches!(
+                platform,
+                Platform::Windows | Platform::MacOsArm | Platform::MacOsX86
+            );
+        if options.skip_code_sign && !existing.is_empty() {
+            crate::progress!(
+                "{}: code signing skipped, keeping existing {}",
+                platform.display_name(),
+                existing[0].display()
+            );
+            return Ok(());
+        }
+        if code_sign {
+            if let Some(path) = existing.first() {
+                crate::progress!("{}: checking existing signature", platform.display_name());
+                if self.ready_macos.contains(&platform) || is_signed(path, platform)? {
+                    crate::progress!(
+                        "{}: verified signed, keeping {}",
+                        platform.display_name(),
+                        path.display()
+                    );
+                    return Ok(());
+                }
+            }
+        }
+        let staging = tempfile::Builder::new()
+            .prefix(".drt-sign-")
+            .tempdir_in(directory)?;
+        let staged = if code_sign {
+            match platform {
+                Platform::Windows => sign::build_windows(
+                    &attribute(source, system, "makeSignedInstaller-x86_64-windows", env),
+                    staging.path(),
+                    options.verbose,
+                )?,
+                _ => {
+                    ensure!(
+                        env != "pilot",
+                        "Pilot signing remains gated on its shared-code seal proof"
+                    );
+                    let unsigned = acquire_unsigned(
+                        &attribute(source, system, package, env),
+                        staging.path(),
+                        platform,
+                        source,
+                        env,
+                        options.verbose,
+                        &self.hydra,
+                    )?;
+                    let output_dir = staging.path().join("signed");
+                    fs::create_dir(&output_dir)?;
+                    let output =
+                        output_dir.join(unsigned.file_name().context("missing package filename")?);
+                    macos::sign_release(
+                        self.macos_signer
+                            .context("macOS signing preflight missing")?,
+                        &unsigned,
+                        &output,
+                        &directory.join(".drt-macos").join(system),
+                        &source.path.join("installers/entitlements.xml"),
+                    )?;
+                    output
+                }
+            }
+        } else {
+            acquire_unsigned(
+                &attribute(source, system, package, env),
+                staging.path(),
+                platform,
+                source,
+                env,
+                options.verbose,
+                &self.hydra,
+            )?
+        };
+        validate_name(&staged, platform, source, env)?;
+        if code_sign {
+            crate::progress!("{}: verifying signed output", platform.display_name());
+            ensure!(
+                is_signed(&staged, platform)?,
+                "builder output does not have a valid release signature"
+            );
+        }
+        let published = publish(&staged, directory, &existing)?;
+        crate::progress!("{}: {}", platform.display_name(), published.display());
+        Ok(())
+    }
 }
 
 #[cfg(test)]

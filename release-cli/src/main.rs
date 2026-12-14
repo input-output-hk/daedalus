@@ -9,6 +9,7 @@ mod linux_repo_publish;
 mod linux_repo_state;
 mod macos;
 mod newsfeed_cmd;
+mod progress;
 mod provenance;
 mod repo_signing;
 mod s3;
@@ -32,7 +33,7 @@ async fn main() -> Result<()> {
         log_filter = log_filter.add_directive("apple_codesign=error".parse()?);
     }
     tracing_subscriber::fmt()
-        .with_writer(std::io::stderr)
+        .with_writer(progress::TraceWriter::default)
         .with_env_filter(log_filter)
         .init();
 
@@ -52,6 +53,7 @@ async fn main() -> Result<()> {
             skip_linux,
             gpg_user,
             skip_gpg,
+            no_gpg_pause,
             skip_code_sign,
             skip_darwin,
             skip_darwin_legacy,
@@ -66,6 +68,7 @@ async fn main() -> Result<()> {
                     skip_linux,
                     gpg_user,
                     skip_gpg,
+                    no_gpg_pause,
                     skip_code_sign,
                     skip_darwin,
                     skip_darwin_legacy,

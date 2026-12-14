@@ -77,7 +77,7 @@ where
         match request().await {
             Ok(result) => return Ok(result),
             Err(error) if attempt < 3 => {
-                eprintln!("Hydra: request failed ({attempt}/3): {error:#}; retrying");
+                crate::progress!("Hydra: request failed ({attempt}/3): {error:#}; retrying");
                 tokio::time::sleep(delay).await;
             }
             Err(error) => return Err(error),
@@ -147,7 +147,7 @@ impl Release {
             .connect_timeout(Duration::from_secs(30))
             .timeout(Duration::from_secs(1800))
             .build()?;
-        eprintln!("Hydra: looking for Daedalus evaluation at {rev}");
+        crate::progress!("Hydra: looking for Daedalus evaluation at {rev}");
         let project: Project = json(&client, endpoint(&base, &["project", PROJECT])?).await?;
         let mut jobsets: Vec<_> = project
             .jobsets
@@ -194,7 +194,7 @@ impl Release {
                 }
             }
             if let Some(eval) = matching.into_iter().max_by_key(|eval| eval.id) {
-                eprintln!("Hydra: found evaluation {}", eval.id);
+                crate::progress!("Hydra: found evaluation {}", eval.id);
                 return Ok(Self {
                     client,
                     base,
@@ -208,7 +208,7 @@ impl Release {
                 bail!("no Hydra evaluation found for Daedalus revision {rev}");
             }
             pending = next;
-            eprintln!(
+            crate::progress!(
                 "Hydra: searching older evaluation history (page {})",
                 pending[0].1
             );
@@ -258,7 +258,7 @@ impl Release {
             "Hydra acquisition is only for Darwin installers"
         );
         let job = format!("installer.{system}.{env}");
-        eprintln!("Hydra: locating {job} in evaluation {}", self.eval_id);
+        crate::progress!("Hydra: locating {job} in evaluation {}", self.eval_id);
         let base = self.base.as_str().trim_end_matches('/');
         let mut matching = Vec::new();
         for batch in self.builds.chunks(16) {
@@ -290,7 +290,7 @@ impl Release {
         );
         let mut build = matching.pop().unwrap();
         while build.finished != Some(1) {
-            eprintln!("Hydra: waiting for CI to build {job} (build {})", build.id);
+            crate::progress!("Hydra: waiting for CI to build {job} (build {})", build.id);
             tokio::time::sleep(interval).await;
             let updated = build_with_retry(
                 &self.client,
@@ -346,20 +346,20 @@ impl Release {
                 metadata.is_file(),
                 "unsigned installer cache entry is not a regular file"
             );
-            eprintln!("Hydra: checking cached unsigned {}", product.name);
+            crate::progress!("Hydra: checking cached unsigned {}", product.name);
             if super::sha256_file(&cache_path)?.eq_ignore_ascii_case(expected) {
-                eprintln!(
+                crate::progress!(
                     "Hydra: reusing cached unsigned {} (SHA-256 verified)",
                     product.name
                 );
                 return stage_cached(&cache_path, staging);
             }
-            eprintln!(
+            crate::progress!(
                 "Hydra: cached unsigned {} failed SHA-256; downloading again",
                 product.name
             );
         }
-        eprintln!("Hydra: downloading {} (build {})", product.name, build.id);
+        crate::progress!("Hydra: downloading {} (build {})", product.name, build.id);
         let mut temporary = tempfile::NamedTempFile::new_in(&cache_dir)?;
         let actual = download_with_retry_delay(
             &self.client,
@@ -379,7 +379,7 @@ impl Release {
         temporary.as_file_mut().sync_all()?;
         temporary.persist(&cache_path).map_err(|e| e.error)?;
         File::open(&cache_dir)?.sync_all()?;
-        eprintln!("Hydra: {} ready (SHA-256 verified)", product.name);
+        crate::progress!("Hydra: {} ready (SHA-256 verified)", product.name);
         stage_cached(&cache_path, staging)
     }
 }
