@@ -71,6 +71,7 @@ jest.mock('@trezor/connect', () => ({
   default: {
     removeAllListeners: jest.fn(),
     cancel: jest.fn(),
+    dispose: jest.fn(() => Promise.resolve()),
     on: jest.fn(),
     cardanoSignTransaction: jest.fn(),
     cardanoSignMessage: jest.fn(),
@@ -276,6 +277,7 @@ describe('HardwareWalletService', () => {
     await service.dispose();
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     expect(TrezorConnect.cancel).toHaveBeenCalledTimes(1);
+    expect(TrezorConnect.dispose).toHaveBeenCalledTimes(1);
   });
 
   it('routes enabled exact signing only to the matching hardware vendor', async () => {

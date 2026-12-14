@@ -58,7 +58,7 @@ export const carriesVoting = (status: unknown): boolean =>
 export type HwDeviceStatus =
   | 'connecting'
   | 'connecting_failed'
-  | 'trezor_bridge_failure'
+  | 'trezor_transport_failure'
   | 'launching_cardano_app'
   | 'exporting_public_key'
   | 'exporting_public_key_failed'
@@ -89,7 +89,7 @@ export const HwDeviceStatuses: {
   WRONG_FIRMWARE: HwDeviceStatus;
   WRONG_CARDANO_APP_VERSION: HwDeviceStatus;
   UNSUPPORTED_DEVICE: HwDeviceStatus;
-  TREZOR_BRIDGE_FAILURE: HwDeviceStatus;
+  TREZOR_TRANSPORT_FAILURE: HwDeviceStatus;
   VERIFYING_ADDRESS: HwDeviceStatus;
   VERIFYING_ADDRESS_CONFIRMATION: HwDeviceStatus;
   VERIFYING_ADDRESS_FAILED: HwDeviceStatus;
@@ -99,7 +99,7 @@ export const HwDeviceStatuses: {
 } = {
   CONNECTING: 'connecting',
   CONNECTING_FAILED: 'connecting_failed',
-  TREZOR_BRIDGE_FAILURE: 'trezor_bridge_failure',
+  TREZOR_TRANSPORT_FAILURE: 'trezor_transport_failure',
   LAUNCHING_CARDANO_APP: 'launching_cardano_app',
   EXPORTING_PUBLIC_KEY: 'exporting_public_key',
   EXPORTING_PUBLIC_KEY_FAILED: 'exporting_public_key_failed',

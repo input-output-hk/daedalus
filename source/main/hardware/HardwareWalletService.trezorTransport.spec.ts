@@ -1,5 +1,6 @@
 import TrezorConnect from '@trezor/connect';
 import log from 'electron-log-daedalus';
+import { initTrezorConnect } from '../trezor/connection';
 import type { HardwareWalletChannels } from '../ipc/createHardwareWalletIPCChannels';
 import {
   HardwareWalletOperationCancelled,
@@ -11,6 +12,7 @@ jest.mock('@trezor/connect', () => ({
   default: {
     removeAllListeners: jest.fn(),
     cancel: jest.fn(),
+    dispose: jest.fn(() => Promise.resolve()),
     on: jest.fn(),
   },
   DEVICE: { CONNECT: 'connect', DISCONNECT: 'disconnect', CHANGED: 'changed' },
@@ -99,6 +101,26 @@ describe('HardwareWalletService Trezor transport errors', () => {
     jest.spyOn(Date, 'now').mockReturnValue(1000);
   });
   afterEach(() => jest.restoreAllMocks());
+
+  it('listens before native USB initialization can emit a transport failure', async () => {
+    (initTrezorConnect as jest.Mock).mockImplementationOnce(async () => {
+      const listener = (TrezorConnect.on as jest.Mock).mock.calls.find(
+        ([name]) => name === 'transport-event'
+      )?.[1] as TransportListener;
+      expect(listener).toBeDefined();
+      listener(
+        transportError({ apiType: 'usb', error: 'LIBUSB_ERROR_ACCESS' })
+      );
+    });
+    const { send } = await setup();
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deviceType: 'trezor',
+        error: expect.any(Object),
+      }),
+      expect.anything()
+    );
+  });
 
   it('logs and forwards a run of identical errors once without cancelling', async () => {
     const { listener, send } = await setup();

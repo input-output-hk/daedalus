@@ -895,7 +895,7 @@ export class HardwareWalletService {
     );
   };
 
-  // While Trezor Connect cannot reach a Trezor Bridge it retries and raises the
+  // While Trezor Connect cannot initialize a transport it retries and raises the
   // same error each time. An error cancels the active operation when it differs
   // from the previous one, so two alternating errors cancel on each change.
   private handleTrezorTransportError = (
@@ -968,6 +968,7 @@ export class HardwareWalletService {
     this.flushTrezorTransportError('Daedalus is closing', false);
     this.cancelTrezorOperation();
     await this.cancelLedgerOperation();
+    await TrezorConnect.dispose();
   };
 
   public register = async ({
@@ -1332,8 +1333,8 @@ export class HardwareWalletService {
 
     handleInitTrezorConnectChannel.onRequest(async () => {
       logger.info('[HW-DEBUG] INIT TREZOR');
-      await initTrezorConnect();
       resetTrezorListeners();
+      await initTrezorConnect();
     });
 
     handleInitLedgerConnectChannel.onRequest(async () => {
@@ -1642,8 +1643,7 @@ export class HardwareWalletService {
           // We re-initialize the Trezor Connect session to give the user the chance to provide
           // a different passphrase, in case they want to switch to a different
           // hidden wallet or just if they provided a wrong one.
-          await reinitTrezorConnect();
-          resetTrezorListeners();
+          await reinitTrezorConnect(resetTrezorListeners);
 
           logger.info('[TREZOR-CONNECT] Calling TrezorConnect.getFeatures()');
           const deviceFeatures = await TrezorConnect.getFeatures();
