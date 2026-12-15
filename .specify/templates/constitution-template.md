@@ -1,50 +1,33 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Daedalus constitution amendment: [CHANGE]
 
-## Core Principles
+This project already has `.specify/memory/constitution.md`. Amend that document
+explicitly; do not generate a replacement generic constitution or silently remove
+existing principles. Read its sources and relevant focused guidance first.
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+## Reason and authority
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+[Requested change, source of authority, affected principles, and why the existing
+wording needs amendment. Current explicit user instructions take precedence.]
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+## Proposed amendment
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+[Exact replacement/additional wording and scope. Preserve unrelated obligations:
+Spec Kit stages; human Japanese translation and `!!!English text`; custody and
+consent; authenticated IPC and hostile-remote boundaries; wallet data/recovery;
+pinned build inputs; evidence at real boundaries; honest UI with representative
+new/changed seeded populations; release provenance; scoped work and deliberate external
+actions; append-only history and private handling of shipped vulnerabilities.]
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+## Consistency check
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+[Update affected spec/plan/task/checklist/agent templates, domain playbooks,
+entrypoints and mechanical checks. Identify existing work affected by the change,
+any explicit exceptions and how pending translation/evidence stays visible.]
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+## Version and review status
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
-
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
-
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
-
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
-
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+[Major for incompatible/removed principles, minor for new obligations, patch for
+clarification. Record date and rationale. Do not claim human approval or
+ratification without evidence. Keep the document's version separate from the
+Spec Kit helper snapshot version. Personal agent preferences belong in each
+maintainer's configuration, not this project constitution.]

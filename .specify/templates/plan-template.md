@@ -1,104 +1,70 @@
 # Implementation Plan: [FEATURE]
 
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
+**Branch**: `[branch]` | **Feature directory**: `[feature-name]` | **Date**: [DATE] | **Spec**: [spec.md](spec.md)
 
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
+## Summary and existing decisions
 
-## Summary
-
-[Extract from feature spec: primary requirement + technical approach from research]
+[Technical approach, actual source paths, reviewed precedents, assumptions and
+explicit deviations. Read source and preserve locked decisions.]
 
 ## Technical Context
 
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
-
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Language/Version**: [Actual project stack from source]
+**Primary Dependencies**: [Pinned affected dependencies; no speculative upgrades]
+**Storage**: [Wallet/node/profile state and ownership, or not applicable]
+**Testing**: [Affected Jest/TypeScript, Rust, Cucumber, UI/platform checks]
+**Target Platform**: [Supported affected platforms and limitations]
+**Project Type**: [Affected application/tooling domain]
+**Constraints**: [Performance, security, recovery, rollout]
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+Before research/design AND after design, mark each row pass, not applicable with
+reason, or exception requiring an explicit decision. Link evidence/requirements.
+An exception stays visible in tasks until resolved; templates cannot waive it.
 
-[Gates determined based on constitution file]
+| Gate | Before design | After design | Evidence / reason |
+|---|---|---|---|
+| I: Scope, existing decisions, stages, task dependencies | [status] | [status] | [reference] |
+| II: English copy, human Japanese translation, `!!!` and ICU placeholders | [status] | [status] | [reference] |
+| III–IV: Custody, consent, secrets, exact IPC/remote-content authority, mTLS | [status] | [status] | [reference] |
+| V: Wallet/network/profile data safety, cancellation, process ownership, recovery | [status] | [status] | [reference] |
+| VI, IX: Reproducible pins, tooling and dependency/packaging compatibility, provenance | [status] | [status] | [reference] |
+| VII–VIII: Automated, UI, physical/platform and installed-artifact evidence | [status] | [status] | [reference] |
+| X–XI: Scoped work, external-action scope, history and disclosure | [status] | [status] | [reference] |
 
-## Project Structure
+## Affected structure and contracts
 
-### Documentation (this feature)
+[Actual source/main, source/renderer, source/common, watchdog, tests, Storybook,
+perSystem/flake/installers/release-cli paths as relevant. Describe typed IPC/API
+contracts, sender/frame authority, data formats and process lifecycle.]
 
-```text
-specs/[###-feature]/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
-```
+## UI, copy and translation
 
-### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
+[State model, theme tokens, accessible behavior, realistic seeded Storybook data,
+production selectors, English messages and human translator handoff. Agents MUST
+leave new/changed Japanese as `!!!English text` pending a human translation.
+Update changed English catalog values explicitly. Governance catalog keys need
+final English and human Japanese before required Jest checks pass; plan the
+translator handoff as a blocking dependency.]
 
-```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
+## Migration, rollout and rollback
 
-tests/
-├── contract/
-├── integration/
-└── unit/
+[Identity/data preservation, supported artifacts, failure and cancellation
+recovery, production gates, operator/manual steps, rollback and residual risks.
+Do not infer database compatibility from API compatibility or authorize release.]
 
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
+## Validation and evidence
 
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
+[Reproducible commands, affected boundary tests and evidence needed for acceptance.
+Minimum JS/TS: compile + Jest + lint, i18n:manage for message changes; Rust:
+formatting + cargo test + Clippy; affected stylelint, Cucumber and Storybook checks.
+Hydra required remains the CI gate. Relevant required + nonrequired Hydra results
+can supply build evidence. Physical/platform claims require actual evidence.
+Report failed checks and unresolved acceptance; do not weaken gates.]
 
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
+## Supporting artifacts and task handoff
 
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
-```
-
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
-
-## Complexity Tracking
-
-> **Fill ONLY if Constitution Check has violations that must be justified**
-
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+[Create research.md, contracts/, data-model.md or quickstart.md only where useful.
+Map imported task IDs/states and unresolved gates if adopting legacy work.
+Identify the execution owner; do not leave competing task graphs.]

@@ -33,8 +33,16 @@ _paths_output=$(get_feature_paths) || { echo "ERROR: Failed to resolve feature p
 eval "$_paths_output"
 unset _paths_output
 
-# Check if we're on a proper feature branch (only for git repos)
+# Validate the selected feature name without imposing a branch naming scheme.
 check_feature_branch "$CURRENT_BRANCH" "$HAS_GIT" || exit 1
+
+# Implicit branch selection may only initialize an existing feature directory.
+# Creating a new feature must be an explicit selection, even on master.
+if [[ -z "${SPECIFY_FEATURE:-}" && ! -d "$FEATURE_DIR" ]]; then
+    echo "ERROR: Feature directory not found: $FEATURE_DIR" >&2
+    echo "Set SPECIFY_FEATURE=<exact-directory-name> to explicitly select or create a feature." >&2
+    exit 1
+fi
 
 # Ensure the feature directory exists
 mkdir -p "$FEATURE_DIR"

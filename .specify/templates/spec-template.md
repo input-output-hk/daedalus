@@ -1,128 +1,59 @@
-# Feature Specification: [FEATURE NAME]
+# Feature Specification: [FEATURE]
 
-**Feature Branch**: `[###-feature-name]`
-**Created**: [DATE]
-**Status**: Draft
-**Input**: User description: "$ARGUMENTS"
+**Branch**: `[branch]` | **Feature directory**: `[feature-name]` | **Created**: [DATE] | **Status**: Draft
+**Input**: [Actual user request]
 
-## User Scenarios & Testing *(mandatory)*
+Read `.specify/memory/constitution.md` and relevant existing plans first. Use the
+checked-in stage prompts. Do not create a second spec for already specified work.
 
-<!--
-  IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
-  Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
-  you should still have a viable MVP (Minimum Viable Product) that delivers value.
+## Problem, outcomes and scope
 
-  Assign priorities (P1, P2, P3, etc.) to each story, where P1 is the most critical.
-  Think of each story as a standalone slice of functionality that can be:
-  - Developed independently
-  - Tested independently
-  - Deployed independently
-  - Demonstrated to users independently
--->
+[Who needs what, why, measurable outcomes, in scope, non-goals and assumptions.]
 
-### User Story 1 - [Brief Title] (Priority: P1)
+## Existing decisions and sources
 
-[Describe this user journey in plain language]
+[Link actual code, reviewed plans/contracts and imported tasks. Identify any
+explicit handoff from legacy tracking; do not recreate completed stages.]
 
-**Why this priority**: [Explain the value and why it has this priority level]
+## Prioritized user scenarios and acceptance
 
-**Independent Test**: [Describe how this can be tested independently - e.g., "Can be fully tested by [specific action] and delivers [specific value]"]
+### US1 — [Outcome] (P1)
 
-**Acceptance Scenarios**:
+[User journey and why it matters.]
 
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
-2. **Given** [initial state], **When** [action], **Then** [expected outcome]
+**Independent verification**: [Observable user outcome and relevant boundary.]
 
----
+1. Given [state], when [action], then [testable result].
+2. Given [failure/rejection/interruption], when [action], then [safe recovery].
 
-### User Story 2 - [Brief Title] (Priority: P2)
+[Repeat for independently testable stories as needed.]
 
-[Describe this user journey in plain language]
+## Requirements
 
-**Why this priority**: [Explain the value and why it has this priority level]
+- FR-001: [Testable user or system requirement linked to a story.]
+- NFR-001: [Measurable security, privacy, reliability, accessibility or performance requirement.]
 
-**Independent Test**: [Describe how this can be tested independently]
+## Edge cases and constraints
 
-**Acceptance Scenarios**:
+[As applicable: wallet/network/profile identity, data safety, offline/partial
+state, cancellation/retry, process cleanup, hardware rejection/disconnection,
+IPC authority, supported platforms, themes, long/non-Latin names and large data.]
 
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
+## Copy and translation ownership
 
----
+[New/changed message IDs, English meaning and translator context. Japanese MUST
+be translated by a human translator; agents leave `!!!English text` until human
+copy is supplied, and reset stale Japanese after English meaning changes.
+Preserve ICU placeholders and track translation separately from catalog checks.
+If no copy is affected, explain why this is not applicable.]
 
-### User Story 3 - [Brief Title] (Priority: P3)
+## Success criteria and evidence
 
-[Describe this user journey in plain language]
+[Measurable results mapped to requirements. State what requires automated,
+integration, physical-device, UI or installed-artifact evidence. Distinguish
+mocks, assumptions and live results; do not invent verification.]
 
-**Why this priority**: [Explain the value and why it has this priority level]
+## Open decisions
 
-**Independent Test**: [Describe how this can be tested independently]
-
-**Acceptance Scenarios**:
-
-1. **Given** [initial state], **When** [action], **Then** [expected outcome]
-
----
-
-[Add more user stories as needed, each with an assigned priority]
-
-### Edge Cases
-
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right edge cases.
--->
-
-- What happens when [boundary condition]?
-- How does system handle [error scenario]?
-
-## Requirements *(mandatory)*
-
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right functional requirements.
--->
-
-### Functional Requirements
-
-- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
-- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]
-- **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
-- **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
-- **FR-005**: System MUST [behavior, e.g., "log all security events"]
-
-*Example of marking unclear requirements:*
-
-- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
-- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
-
-### Key Entities *(include if feature involves data)*
-
-- **[Entity 1]**: [What it represents, key attributes without implementation]
-- **[Entity 2]**: [What it represents, relationships to other entities]
-
-## Success Criteria *(mandatory)*
-
-<!--
-  ACTION REQUIRED: Define measurable success criteria.
-  These must be technology-agnostic and measurable.
--->
-
-### Measurable Outcomes
-
-- **SC-001**: [Measurable metric, e.g., "Users can complete account creation in under 2 minutes"]
-- **SC-002**: [Measurable metric, e.g., "System handles 1000 concurrent users without degradation"]
-- **SC-003**: [User satisfaction metric, e.g., "90% of users successfully complete primary task on first attempt"]
-- **SC-004**: [Business metric, e.g., "Reduce support tickets related to [X] by 50%"]
-
-## Assumptions
-
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right assumptions based on reasonable defaults
-  chosen when the feature description did not specify certain details.
--->
-
-- [Assumption about target users, e.g., "Users have stable internet connectivity"]
-- [Assumption about scope boundaries, e.g., "Mobile support is out of scope for v1"]
-- [Assumption about data/environment, e.g., "Existing authentication system will be reused"]
-- [Dependency on existing system/service, e.g., "Requires access to the existing user profile API"]
+[Material unresolved decisions only. Design/implementation choices belong in the
+plan. Do not weaken constitutional gates to eliminate an open question.]

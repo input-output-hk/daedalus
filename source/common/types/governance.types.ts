@@ -5,7 +5,7 @@
  * All lovelace values are serialized as decimal strings across IPC and rehydrated
  * to BigNumber in the renderer. Never pass raw json-bigint objects through IPC.
  *
- * @see .agent/plans/governance/drep-discovery/governance-drep-discovery-plan.md
+ * @see specs/legacy/governance/drep-discovery/governance-drep-discovery-plan.md
  */
 
 // ---- DRep Identity ----
