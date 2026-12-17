@@ -40,15 +40,26 @@ installed pinned source was inspected directly.
 
 - `source/main/trezor/connection.ts`: common initialization policy, regression test.
 - `source/main/hardware/HardwareWalletService.ts`: shutdown transport disposal.
+- `source/main/ipc/privilegedIpcManifest.ts`: account for the unreadable-device
+  error notification using the existing sender and terminal settlement policy.
 - `source/renderer/app/stores/HardwareWalletsStore.ts`: remove Bridge gate,
   transport error handling, existing reconnect/pairing suites.
 - `source/renderer/app/domains/Wallet.ts`, hardware status component and locale
   catalogs: native transport failure state/copy.
-- `.agent/workflows/hardware-wallets.md`: document transport and OS smoke checks.
+- `.specify/workflows/hardware-wallets.md`: document transport and OS smoke checks.
 
 Transport error events do not identify a physical device and must not enter the
 live device map. SDK transport reconnect remains enabled by its pinned default.
 Per-device disconnect events retain existing invalidation semantics.
+Unreadable-device errors arrive as device events rather than transport errors.
+Cancel the pending SDK call and forward a fixed, pathless USB error over the
+existing connection channel; never throw from the device-event listener or
+forward arbitrary device error text. Unreadable SDK selections also cancel and
+notify the renderer. Empty selections cancel only while probing a remembered
+path and no interactive SDK call is pending. Calls without a path, signing,
+address display and key export keep waiting for a device. Track both kinds of
+call with cleanup on success/failure so a background probe cannot cancel an
+overlapping interactive operation; no timeout or synthetic selection is added.
 Listeners must be installed before initialization. SDK disposal removes all
 listeners, so reinitialization accepts a callback to restore listeners after
 disposal and before restarting USB discovery.
@@ -60,3 +71,12 @@ and main webpack production build. Inspect packaged native dependency wiring.
 Record commands/results and a pending physical smoke matrix in validation.md.
 No hardware is assumed available; mocks establish policy and lifecycle, not USB
 communication or physical transaction approval.
+
+## Review follow-up (2026-12-17)
+
+Rebase onto master and use its `.specify/` documentation and `specs/README.md`
+feature index, preserving the archived index. Cover real SDK unreadable-device
+events, selection after discovery, absent-device probes and subsequent retries
+in main-process tests; retain renderer failure/map-isolation checks. Extend the
+physical acceptance matrix with late connection and repeated pairing. No device
+or operator evidence is available, so physical acceptance remains a release gate.

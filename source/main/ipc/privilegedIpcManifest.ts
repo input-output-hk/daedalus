@@ -490,7 +490,7 @@ export const privilegedIpcManifest: PrivilegedIpcManifestEntry[] = [
     direction: 'main-to-renderer',
     settlement: 'fire-and-forget-owned',
     receive: 'none',
-    callerCount: 3,
+    callerCount: 4,
   }),
   ...entries(['TOGGLE_RTS_FLAGS_MODE_CHANNEL'], {
     constructorOwner: 'source/main/ipc/toggleRTSFlagsModeChannel.ts',

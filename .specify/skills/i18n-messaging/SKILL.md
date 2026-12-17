@@ -19,8 +19,10 @@ text until a human translator supplies the Japanese version. Replace a stale
 Japanese translation when its English meaning changes; preserve unrelated valid
 human translations. Track the pending translation explicitly.
 
-For a changed English meaning, explicitly update the existing `en-US.json`
-value to the current finalized English as well as resetting stale Japanese.
+For new or changed English locale entries, write clear, accurate English without
+the `!!!` prefix. The change creator checks the wording in its UI context and
+the maintainer reviews it as part of normal review. For a changed meaning,
+explicitly update the existing `en-US.json` value as well as resetting stale Japanese.
 `yarn i18n:manage` preserves existing keys' values in both catalogs; it does not
 update their wording automatically.
 
@@ -234,7 +236,7 @@ notEnoughFunds: {
 
 - `yarn i18n:manage` seeds missing locale entries from `defaultMessage`, so new keys in `en-US.json` and `ja-JP.json` can be written with the `!!!` prefix.
 - Treat `!!!` in locale files as a new or untranslated message marker, not polished release copy.
-- This workflow does not remove the prefix automatically. English locale polish may replace new `en-US.json` entries with approved English copy. In `ja-JP.json`, retain `!!!English text` until a human translator supplies the translation; an agent must not translate it or strip the marker.
+- This workflow does not remove the prefix automatically. Finalize new `en-US.json` entries as checked English copy without `!!!`. In `ja-JP.json`, retain `!!!English text` until a human translator supplies the translation; an agent must not translate it or strip the marker.
 - For changed English meaning, explicitly replace the existing English catalog value with the current finalized English, and reset the corresponding Japanese value to the marked current English. Catalog synchronization preserves existing values in both locales; inspect every changed message.
 - Record pending human translation in tasks and release readiness. Extraction, catalog sync or English polish does not authorize an LLM to complete Japanese translation.
 

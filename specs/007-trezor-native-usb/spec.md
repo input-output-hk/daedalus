@@ -2,9 +2,10 @@
 
 **Feature Branch**: `007-trezor-native-usb`
 **Created**: 2026-12-13
-**Status**: Specified
+**Status**: Implemented; physical acceptance pending
 **Input**: Replace discontinued Trezor Bridge support with native transport.
-**Base**: `001-macos-local-release` at `a4d363a2b`.
+**Original base**: `001-macos-local-release` at `a4d363a2b`.
+**Current base**: upstream `master` at `c03478261`, rebased 2026-12-17.
 
 ## User Scenarios & Testing
 
@@ -38,6 +39,15 @@ A user sees actionable connection guidance without instructions to install Bridg
    no phantom device is stored and no real device is incorrectly marked live.
 3. Given disposal of the hardware service, when Daedalus closes, then the SDK
    releases its native USB transport after cancelling pending operations.
+4. Given an unreadable USB device (including missing Linux udev permissions),
+   when Connect emits `device-connect_unacquired` with an error, then Daedalus
+   cancels the pending call and shows USB recovery guidance without storing the
+   unreadable device as connected.
+5. Given an absent remembered device or an unreadable device already discovered,
+   when Connect requests device selection, then an unreadable selection or an
+   empty remembered-device probe is cancelled. Interactive calls without a path
+   keep waiting and proceed when a readable device is connected. A background
+   probe must not cancel an overlapping interactive call.
 
 ## Requirements
 
@@ -47,7 +57,11 @@ A user sees actionable connection guidance without instructions to install Bridg
 - FR-003: Preserve pairing identities, signing validation, passphrase-on-device,
   cancellation, Ledger behavior and existing connector activation restrictions.
 - FR-004: Replace Bridge installation status/copy/links with native USB recovery
-  guidance in English, Japanese and extracted default messages.
+  guidance in both locale catalogs and extracted default messages. The creator
+  checks English wording for clarity and correctness, with session-user review.
+  English locale values have no `!!!` prefix; Japanese values remain
+  `!!!English text` until human translation. Source defaults retain the existing
+  extraction convention.
 - FR-005: Treat transport-only errors separately from device connection records.
 - FR-006: Dispose native USB resources on application service shutdown.
 - FR-007: Verify the pinned SDK and packaged USB dependency support this path;
@@ -66,7 +80,8 @@ and SDK disposal/reinitialization failures.
 - SC-003: No application UI or active renderer logic requires Bridge installation.
 - SC-004: A release smoke matrix records pairing, address verification, signing,
   unplug/reconnect and USB failure recovery on Linux, macOS and Windows without
-  Bridge. Unexecuted rows remain explicitly pending.
+  Bridge, including connecting a remembered device after starting unplugged and
+  pairing the same physical device twice. Unexecuted rows remain explicitly pending.
 
 ## Assumptions and Scope
 

@@ -50,9 +50,6 @@ Before implementing a feature:
 
 This folder uses subdirectories per major feature/task. Subdirectories may also include companion design specs and research notes when a task needed deeper implementation detail or source-of-truth investigation.
 
-- [Native Trezor USB](./plans/trezor-native-usb/README.md) — Direct USB transport,
-  Bridge-free discovery, localized recovery guidance and validation.
-
 - [macOS releases from Linux](./plans/macos-local-release/README.md) — Spec Kit
   specification, plan and tasks for direct Nix PKG acquisition and local DRT
   signing/packaging/notarization. Native acceptance is operator-run; Pilot and

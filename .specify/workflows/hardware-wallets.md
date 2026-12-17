@@ -248,7 +248,16 @@ Transport-only failures show USB recovery guidance without inserting a pathless
 device into the live connection map. Existing per-device identity checks and
 connector activation gates remain in force.
 
-Feature design and validation: [Native Trezor USB](../plans/trezor-native-usb/README.md).
+Unreadable-device events (including missing Linux USB permissions) cancel pending
+SDK calls and show USB recovery guidance. Empty SDK device selections cancel
+remembered-path probes only when no interactive call is waiting. Confirmation
+dialogs keep waiting for the user to plug in a readable Trezor; background probes
+must not interrupt that wait or a pending signing, address-display or key-export
+operation.
+
+Feature design: [Native Trezor USB](../../specs/007-trezor-native-usb/spec.md).
+See its [validation matrix](../../specs/007-trezor-native-usb/validation.md) for
+automated evidence and pending physical acceptance.
 
 ### Setup
 
@@ -343,6 +352,9 @@ approve a test transaction, unplug/reconnect and retry, and exercise cancellatio
 Check recovery from a busy device and missing USB permissions. Confirm app exit
 releases USB so another wallet can open the device. Record OS/model/firmware,
 package revision and results. Mocked tests do not establish physical USB support.
+Also start Daedalus with a remembered Trezor unplugged, then connect it and verify
+that discovery and pairing recover. Pair the same device twice to exercise USB
+transport disposal and reinitialization after public-key export.
 
 ### Linux USB Permissions
 
