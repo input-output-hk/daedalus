@@ -1090,6 +1090,7 @@
           windows-msvc-cache = windowsBuild.msvc-cache;
           cardano-wallet-musl = common.walletBackends.upstream.packages.cardano-wallet;
           cardano-wallet-cip30-musl = common.walletBackends.cip30.packages.cardano-wallet;
+          cardano-wallet-repairs-musl = common.walletBackends.repairs.packages.cardano-wallet;
         };
     });
 }

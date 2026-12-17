@@ -99,6 +99,7 @@
       in {
         upstream = mkBackend inputs.cardano-wallet;
         cip30 = mkBackend inputs.cardano-wallet-cip30;
+        repairs = mkBackend inputs.cardano-wallet-repairs;
       };
 
       cip30PackageClusters = ["preprod" "preview" "mainnet-flight"];
@@ -108,7 +109,7 @@
         then throw "Unsupported Daedalus wallet cluster: ${cluster}"
         else if builtins.elem cluster cip30PackageClusters
         then walletBackends.cip30
-        else walletBackends.upstream;
+        else walletBackends.repairs;
 
       nodeFlake =
         (flake-compat {
@@ -763,9 +764,13 @@
             ${lib.optionalString (envCfg.nodeConfig ? ShelleyGenesisFile) "cp ${envCfg.nodeConfig.ShelleyGenesisFile} $out/genesis-shelley.json"}
             ${lib.optionalString (envCfg.nodeConfig ? AlonzoGenesisFile) "cp ${envCfg.nodeConfig.AlonzoGenesisFile} $out/genesis-alonzo.json"}
             ${lib.optionalString (envCfg.nodeConfig ? ConwayGenesisFile) "cp ${envCfg.nodeConfig.ConwayGenesisFile} $out/genesis-conway.json"}
-            # Ensure ledger is configured with lsm backend and relative path
+            # Ensure ledger is configured with lsm backend and relative path, and an
+            # explicit snapshot policy: a ledger snapshot every 21600 slots (6 hours of
+            # chain), taken 300 to 600 seconds after the boundary is crossed. The
+            # interval is spelled SnapshotInterval, the node's own key; cardano-node
+            # ignores the envelope spelling Interval in a flat configuration.
             chmod u+w $out/config.yaml
-            ${lib.getExe pkgs.jq} '.LedgerDB = {Backend: "V2LSM", LSMDatabasePath: "lsm/"} | .ConsensusMode = "PraosMode"' < ${nodeConfigFiles}/config.yaml > $out/config.yaml
+            ${lib.getExe pkgs.jq} '.LedgerDB = {Backend: "V2LSM", LSMDatabasePath: "lsm/", QueryBatchSize: 100000, Snapshots: {SnapshotInterval: 21600, MinDelay: 300, MaxDelay: 600}} | .ConsensusMode = "PraosMode"' < ${nodeConfigFiles}/config.yaml > $out/config.yaml
           '';
 
         mkConfigCardano = let

@@ -178,5 +178,7 @@ export const handleNotEnoughMoneyError = (
     .set('invalidAddress')
     .where('code', 'bad_request')
     .inc('message', 'Unable to decode Address')
+    .set('conwayWalletNotDelegatedToDRep')
+    .where('code', 'withdrawal_not_possible_without_vote')
     .result();
 };

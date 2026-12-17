@@ -3,16 +3,16 @@
     "cardano-node": {
       "flake": false,
       "locked": {
-        "lastModified": 1790286962,
-        "narHash": "sha256-2ra+PXU9/rfXaDzO8RrU1bF9dTQ2UmeCOijIuJd8Gs8=",
+        "lastModified": 1797244669,
+        "narHash": "sha256-sYZ5pou7pT+TTU9sTB/0q7GsxrSiaw4WqPVlBtrCZ1E=",
         "owner": "IntersectMBO",
         "repo": "cardano-node",
-        "rev": "938cba990357ae7c4b7f95c8f75dd9d31174bbeb",
+        "rev": "206291115de9cc2c6661827e60748468062f421b",
         "type": "github"
       },
       "original": {
         "owner": "IntersectMBO",
-        "ref": "11.1.3",
+        "ref": "11.2.4",
         "repo": "cardano-node",
         "type": "github"
       }
@@ -71,16 +71,33 @@
     "cardano-wallet-cip30": {
       "flake": false,
       "locked": {
-        "lastModified": 1793427016,
-        "narHash": "sha256-8TqGy9nvdZO4cUE8seF63jQE4cOwgPs+oxQyFRCEjVU=",
+        "lastModified": 1797482864,
+        "narHash": "sha256-9MVd/sST6aUHPaQMCOqfmoznni2KDztlXV/HvrNQMDU=",
         "owner": "se7en-labs-inc",
         "repo": "cardano-wallet",
-        "rev": "d884985e1e756d23c7b087ea4dcf6c82bf5085c5",
+        "rev": "f02eb9aadc18558ef74ec88303951cf60f01eac1",
         "type": "github"
       },
       "original": {
         "owner": "se7en-labs-inc",
-        "ref": "integration/20261030-2",
+        "ref": "integration/20261216-1",
+        "repo": "cardano-wallet",
+        "type": "github"
+      }
+    },
+    "cardano-wallet-repairs": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797482857,
+        "narHash": "sha256-g9RZ6KqekV0KdBJ7AfL0M8jNGyp6VwOID2e14MFvm+M=",
+        "owner": "se7en-labs-inc",
+        "repo": "cardano-wallet",
+        "rev": "2dd650e7729804804626e766057c11ce79794f8a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "se7en-labs-inc",
+        "ref": "repairs/20261216-1",
         "repo": "cardano-wallet",
         "type": "github"
       }
@@ -269,6 +286,7 @@
         "cardano-shell": "cardano-shell",
         "cardano-wallet": "cardano-wallet",
         "cardano-wallet-cip30": "cardano-wallet-cip30",
+        "cardano-wallet-repairs": "cardano-wallet-repairs",
         "crane": "crane",
         "fenix": "fenix",
         "flake-compat": "flake-compat",
