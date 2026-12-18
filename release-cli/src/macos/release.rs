@@ -34,7 +34,7 @@ impl Signer {
             "invalid APPLE_TEAM_ID"
         );
         // Preflight both identities and notary credentials before expensive signing.
-        eprintln!(
+        crate::progress!(
             "macOS: validating signing identities and authenticating notarization credentials"
         );
         let application = Identity::load(true, &team)?;
@@ -104,7 +104,7 @@ pub(crate) fn sign(
     }
     let signed = directory.join("signed.pkg");
     if let Some(hash) = &expected.signed_sha256 {
-        eprintln!("macOS: checking completed signing checkpoint");
+        crate::progress!("macOS: checking completed signing checkpoint");
         ensure!(
             crate::hash::hash_file(&signed)?.sha256 == *hash && super::package_is_signed(&signed)?,
             "signed macOS checkpoint package changed"
@@ -117,10 +117,10 @@ pub(crate) fn sign(
         let workspace = tempfile::Builder::new()
             .prefix("work-")
             .tempdir_in(directory)?;
-        eprintln!("macOS: extracting unsigned Installer package");
+        crate::progress!("macOS: extracting unsigned Installer package");
         let template = package::extract(input, workspace.path())
             .context("extracting unsigned native Installer template")?;
-        println!(
+        crate::progress!(
             "Signing macOS application: {}",
             template.app.file_name().unwrap().to_string_lossy()
         );
@@ -134,7 +134,7 @@ pub(crate) fn sign(
             Some(&fs::read_to_string(entitlements)?),
         )?;
         let rebuilt = workspace.path().join("rebuilt.pkg");
-        eprintln!("macOS: rebuilding Installer payload and signing package");
+        crate::progress!("macOS: rebuilding Installer payload and signing package");
         template.rebuild(&rebuilt)?;
         let candidate = workspace.path().join("signed.pkg");
         installer.sign(&rebuilt, &candidate, team, None)?;
@@ -142,6 +142,7 @@ pub(crate) fn sign(
         fs::rename(candidate, &signed)?;
         expected.signed_sha256 = Some(crate::hash::hash_file(&signed)?.sha256);
         notary::atomic_json(&checkpoint, &expected)?;
+        crate::progress!("macOS: application and Installer package signed");
     }
     let reconcile = std::env::var("APPLE_NOTARY_SUBMISSION_ID").ok();
     let retry_upload = std::env::var("APPLE_NOTARY_RETRY_UPLOAD").unwrap_or_default();
@@ -156,7 +157,7 @@ pub(crate) fn sign(
         reconcile.as_deref(),
         retry_upload == "1",
     )?;
-    eprintln!("macOS: verifying notarized package");
+    crate::progress!("macOS: verifying notarized package");
     ensure!(
         super::package_is_signed(&final_path)? && notary::has_ticket(&final_path)?,
         "final macOS package signature/ticket verification failed"

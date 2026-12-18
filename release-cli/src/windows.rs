@@ -263,7 +263,9 @@ pub fn file_is_signed(input: &Path) -> Result<bool> {
         .output()
         .context("verifying existing Windows installer")?;
     if !output.status.success() {
-        eprintln!("Existing Windows installer has no valid matching signature; rebuilding it.");
+        crate::progress!(
+            "Existing Windows installer has no valid matching signature; rebuilding it."
+        );
     }
     Ok(output.status.success())
 }

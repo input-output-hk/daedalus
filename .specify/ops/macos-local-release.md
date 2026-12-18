@@ -70,7 +70,14 @@ drt sign ./installers/mainnet \
 This signs Windows and ARM/Intel macOS and creates `meta.json` for later release.
 Add `--skip-darwin-legacy` for Windows plus ARM only. Omit `--skip-linux` to also
 obtain/GPG-sign Linux packages. `--skip-gpg` omits GPG; normal GPG signing uses a
-terminal loopback prompt. The selected commit's package.json controls the actual
+terminal loopback prompt. Workers launch in Windows, macOS ARM, macOS Intel,
+then Linux order and run concurrently. Both macOS architectures sign, notarize
+and staple independently. DRT waits for all selected workers to succeed before
+GPG, then pauses for Enter so you can retrieve the passphrase from your vault.
+Paste the passphrase only when GPG prompts. `--no-gpg-pause` bypasses the
+checkpoint for unattended use; a verification-only rerun does not pause.
+Worker progress and verbose diagnostics use one coordinated stdout stream.
+The selected commit's package.json controls the actual
 application version; `--version` selects source, not a version-label override.
 See the [Windows setup](windows-local-signing.md) for token variables.
 
