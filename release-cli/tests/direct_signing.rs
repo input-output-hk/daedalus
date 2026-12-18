@@ -552,7 +552,8 @@ async fn missing_apple_credentials_fail_before_any_platform_build_or_hydra_downl
     assert!(!f.log().contains("nix build"));
     assert!(!f.log().contains("nix run"));
     assert!(!f.log().contains("osslsigncode sign"));
-    assert!(!String::from_utf8_lossy(&output.stderr).contains("Hydra:"));
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("Hydra:"));
+    assert!(!f.path("hydra-lookups").exists());
     assert!(!String::from_utf8_lossy(&output.stderr).contains("UNEXPECTED SSH"));
     assert_eq!(fs::read(package).unwrap(), b"unsigned package");
     server.abort();
@@ -738,7 +739,7 @@ fn windows_failure_joins_linux_keeps_its_outputs_and_prevents_all_gpg() {
 }
 
 #[test]
-fn gpg_confirmation_is_required_after_workers_and_not_for_verification_only_reruns() {
+fn noninteractive_gpg_fails_before_workers_but_allows_verification_only_reruns() {
     let f = Fixture::new();
     let output = f.command_without(&["--no-gpg-pause"]).output().unwrap();
     assert!(!output.status.success());
@@ -747,14 +748,70 @@ fn gpg_confirmation_is_required_after_workers_and_not_for_verification_only_reru
         String::from_utf8_lossy(&output.stdout)
             .matches("Worker complete")
             .count(),
-        2
+        0
     );
-    assert!(f.name().exists());
+    assert!(!f.name().exists());
+    assert!(!f.log().contains("nix build"));
+    assert!(!f.log().contains("nix run"));
+    assert!(!f.log().contains("osslsigncode sign"));
     assert!(!f.log().contains("gpg sign"));
     success(f.command().output().unwrap());
     let signatures = f.log().matches("gpg sign").count();
     success(f.command_without(&["--no-gpg-pause"]).output().unwrap());
     assert_eq!(f.log().matches("gpg sign").count(), signatures);
+}
+
+#[test]
+fn noninteractive_gpg_rejects_missing_sidecars_and_required_resigning_before_workers() {
+    let f = Fixture::new();
+    success(f.command().output().unwrap());
+    let signature = f.name().with_extension("exe.asc");
+    fs::remove_file(&signature).unwrap();
+    let before = f.log();
+    let output = f.command_without(&["--no-gpg-pause"]).output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--no-gpg-pause"));
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("Starting "));
+    assert_eq!(
+        f.log().matches("nix build").count(),
+        before.matches("nix build").count()
+    );
+    assert_eq!(
+        f.log().matches("osslsigncode sign").count(),
+        before.matches("osslsigncode sign").count()
+    );
+
+    fs::write(&signature, b"stale signature").unwrap();
+    fs::write(f.name(), b"unsigned replacement").unwrap();
+    let output = f.command_without(&["--no-gpg-pause"]).output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--no-gpg-pause"));
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("Starting "));
+    assert_eq!(fs::read(f.name()).unwrap(), b"unsigned replacement");
+    assert_eq!(fs::read(signature).unwrap(), b"stale signature");
+    assert_eq!(
+        f.log().matches("osslsigncode sign").count(),
+        before.matches("osslsigncode sign").count()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn noninteractive_gpg_fails_before_apple_preflight_or_hydra_discovery() {
+    let f = Fixture::new();
+    let (base, server) = f.hydra(false).await;
+    let output = f
+        .command_without(&["--no-gpg-pause", "--skip-darwin", "--skip-darwin-legacy"])
+        .env("DRT_HYDRA_URL", base)
+        .env_remove("APPLE_TEAM_ID")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--no-gpg-pause"));
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("Starting "));
+    assert!(!f.path("hydra-lookups").exists());
+    assert!(!f.log().contains("nix run"));
+    assert!(!f.log().contains("nix build"));
+    server.abort();
 }
 
 #[test]

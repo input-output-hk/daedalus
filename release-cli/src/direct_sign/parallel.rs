@@ -52,7 +52,7 @@ pub(super) fn run<T: Send>(
     })
 }
 
-pub(super) fn confirm_gpg(unattended: bool) -> Result<()> {
+pub(super) fn require_gpg_terminal(unattended: bool) -> Result<()> {
     if unattended {
         return Ok(());
     }
@@ -60,6 +60,14 @@ pub(super) fn confirm_gpg(unattended: bool) -> Result<()> {
         io::stdin().is_terminal(),
         "GPG signing needs an interactive confirmation; use --no-gpg-pause for unattended signing or --skip-gpg"
     );
+    Ok(())
+}
+
+pub(super) fn confirm_gpg(unattended: bool) -> Result<()> {
+    require_gpg_terminal(unattended)?;
+    if unattended {
+        return Ok(());
+    }
     confirmation(&mut io::stdin().lock(), &mut io::stdout().lock())
 }
 

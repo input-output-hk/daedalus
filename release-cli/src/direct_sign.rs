@@ -8,7 +8,7 @@ use anyhow::{Context, Result, ensure};
 use std::{
     collections::HashSet,
     fs::{self, File, OpenOptions},
-    io::Write,
+    io::{IsTerminal, Write},
     path::{Path, PathBuf},
     process::Command,
     sync::OnceLock,
@@ -354,6 +354,44 @@ fn acquire_unsigned(
     Ok(staged)
 }
 
+/// Reject foreseeable interactive signing before any worker or Apple preflight.
+/// Completed releases can still verify existing signatures without a terminal.
+fn preflight_gpg(
+    options: &Options,
+    directory: &Path,
+    targets: impl IntoIterator<Item = (Platform, bool)>,
+) -> Result<()> {
+    if options.skip_gpg || options.no_gpg_pause || std::io::stdin().is_terminal() {
+        return Ok(());
+    }
+    for (platform, skip) in targets {
+        if skip {
+            continue;
+        }
+        let existing = artifacts(directory, platform)?;
+        let Some(path) = existing.first() else {
+            return parallel::require_gpg_terminal(false);
+        };
+        if !options.skip_code_sign
+            && matches!(
+                platform,
+                Platform::Windows | Platform::MacOsArm | Platform::MacOsX86
+            )
+            && !is_signed(path, platform)?
+        {
+            return parallel::require_gpg_terminal(false);
+        }
+    }
+    if InstallerDir::load(directory)?
+        .installers
+        .iter()
+        .any(|installer| !installer.sig_path().is_file())
+    {
+        return parallel::require_gpg_terminal(false);
+    }
+    Ok(())
+}
+
 pub fn run(options: Options) -> Result<()> {
     let progress = crate::progress::Session::start()?;
     crate::progress!(
@@ -484,6 +522,13 @@ pub fn run(options: Options) -> Result<()> {
             "installer",
         ),
     ];
+    preflight_gpg(
+        &options,
+        &directory,
+        targets
+            .iter()
+            .map(|(platform, skip, _, _)| (*platform, *skip)),
+    )?;
     // Fail missing/invalid Apple credentials before Linux/Windows builds or
     // Hydra downloads, but keep completed and unsigned-only reruns credential-free.
     let mut ready_macos = HashSet::new();

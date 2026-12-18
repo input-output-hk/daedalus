@@ -73,8 +73,11 @@ and stapling for both selected macOS architectures. If signatures are missing,
 DRT pauses once: have the passphrase ready from your vault, press Enter, then
 paste it only into GPG's passphrase prompt. `--no-gpg-pause` explicitly bypasses
 this checkpoint for unattended use; it does not supply a passphrase or change
-pinentry. Noninteractive runs require that flag or `--skip-gpg`. A rerun that
-only verifies existing detached signatures does not pause.
+pinentry. Noninteractive runs with missing selected installers, missing GPG
+signatures or code requiring signing fail before workers or Apple preflight
+unless that flag or `--skip-gpg` is supplied. A rerun that only verifies existing
+detached signatures does not pause. If rebuilt bytes invalidate an existing
+signature, DRT checks terminal availability again before the GPG checkpoint.
 
 Remote signing and `--skip-upload` have been removed. Both macOS architectures
 obtain unsigned native PKGs from Hydra's Daedalus project. DRT searches its
@@ -90,7 +93,8 @@ Each requested platform has a six-hour acquisition deadline; set
 three times, downloads up to five with backoff. Deadline/failure leaves existing
 installers and verified cache entries intact; rerun to resume.
 Discovery is bounded to 100 pages per jobset and errors if that limit is exceeded.
-Successful acquisition records the eval URL in `meta.json`.
+Successful evaluation discovery records the eval URL in `meta.json`, including
+when a subsequent acquisition or signing operation fails.
 
 The Hydra project must have a jobset evaluating the requested upstream revision.
 Its automation may create `master` on the first master push after merge. Before
