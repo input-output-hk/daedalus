@@ -42,23 +42,28 @@ this document does not activate unfinished features or freeze dependency version
 
 ### II. Japanese translation belongs to human translators
 
-- Japanese copy MUST be translated by a human translator. LLMs MUST NOT generate,
-  revise, polish or certify Japanese translations. This includes UI catalogs,
-  release notes and other Japanese product copy.
+- Japanese copy MUST be translated by a human translator, and all Japanese
+  translation is held for that translator. LLMs and agents MUST NOT generate,
+  revise, polish or certify Japanese translations, and MUST NOT supply Japanese
+  as a draft, a stand-in for the translator or a convenience fill-in. This
+  includes UI catalogs, release notes and other Japanese product copy.
 - Until a human translation is supplied, new or semantically changed Japanese
-  entries MUST contain `!!!` immediately followed by the current English text,
-  e.g. `!!!Connect your hardware wallet`. For a changed English meaning, replace
-  the now-stale Japanese value with the marked current English; do not leave it
-  looking translated. Also update the existing `en-US.json` value explicitly to
-  the current finalized English: `yarn i18n:manage` preserves existing values
-  in both catalogs. Preserve unrelated, still-valid human translations.
+  entries, including `ja-JP.json` values, MUST be `!!!` followed directly by
+  the current English text with no space between them, e.g.
+  `!!!Connect your hardware wallet`, never `!!! Connect your hardware wallet`.
+  For a changed English meaning, replace the now-stale Japanese value with the
+  marked current English; do not leave it looking translated. Also update the
+  existing `en-US.json` value explicitly to the current finalized English:
+  `yarn i18n:manage` preserves existing values in both catalogs. Preserve
+  unrelated, still-valid human translations.
 - Agents MAY insert explicitly supplied human translations verbatim and check
   keys, ICU placeholders, markup and JSON mechanically. If supplied copy needs a
   language change, return that change to the translator; do not improvise it.
 - Source `defaultMessage` values retain the established `!!!English text`
-  convention. English locale copy may be finalized in English; the Japanese
-  marker MUST remain until the translator's version is available. Extraction
-  or catalog checks passing MUST NOT be reported as translation completion.
+  convention. A new or changed `en-US.json` value MUST be final English with
+  no `!!!` marker in the change that adds or changes it; the Japanese marker
+  MUST remain until the translator's version is available. Extraction or
+  catalog checks passing MUST NOT be reported as translation completion.
 - Every new message MUST use a stable, unique ID and explain context and runtime
   variables for the translator. Preserve ICU placeholders across locales. Track
   pending translation work explicitly in tasks and release readiness evidence;
@@ -266,6 +271,13 @@ in principle I retain their original evidence and gate formats.
 [Sources and migration notes](constitution-sources.md) explain provenance; the
 Spec Kit helper snapshot version is separate from this document's version.
 
+Version 2.1.0 adds one obligation to principle II: a new or changed
+`en-US.json` value is final English with no `!!!` marker, because English
+users see that catalog as written. It also states outright that an
+untranslated Japanese value is `!!!` followed directly by the English text,
+with no space, and that all Japanese translation is held for the human
+translator, with no agent-written Japanese in the meantime.
+
 Amend this document explicitly when agreements change and update affected
 templates, playbooks and checks in the same change. Record what changed and why.
 Use semantic versioning: major for removed/incompatible principles, minor for
@@ -274,4 +286,4 @@ ratification without evidence. Version 2.0.0 is **ratified** by
 [Adam's approval of PR #3508](https://github.com/input-output-hk/daedalus/pull/3508#pullrequestreview-6344106710)
 on 2026-12-15, with the approval's requested wording corrections incorporated.
 
-**Version**: 2.0.0 | **Created**: 2026-11-06 | **Last amended**: 2026-12-15 | **Ratified**: 2026-12-15
+**Version**: 2.1.0 | **Created**: 2026-11-06 | **Last amended**: 2026-12-18 | **Ratified**: 2026-12-15 (2.0.0)

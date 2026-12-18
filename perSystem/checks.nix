@@ -440,7 +440,7 @@
               == (
                 if enabled
                 then inputs.cardano-wallet-cip30.rev
-                else inputs.cardano-wallet.rev
+                else inputs.cardano-wallet-repairs.rev
               );
               assert cfg.dappBrowserPolicy.globalEnabled == enabled;
               assert cfg.dappBrowserPolicy.preferredCatalogEnabled == enabled;

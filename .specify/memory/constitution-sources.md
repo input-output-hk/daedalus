@@ -36,3 +36,8 @@ Version 2.0.0 was ratified on 2026-12-15 by
 [Adam's approval of PR #3508](https://github.com/input-output-hk/daedalus/pull/3508#pullrequestreview-6344106710).
 The approval's requested wording corrections clarify session-user authority,
 scope of repository instructions, fallback protection and consistent gate names.
+
+Version 2.1.0 follows the maintainer review of PR #3515: new or changed
+`en-US.json` values carry final English, and principle II states the
+`ja-JP.json` marker form and the human translator's ownership of all Japanese
+outright.
