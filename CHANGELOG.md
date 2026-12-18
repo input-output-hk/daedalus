@@ -1,5 +1,19 @@
 # Changelog
 
+## 11.7.0
+
+### Fixes
+
+- Mainnet packages use a cardano-wallet build, tag `repairs/20261216-1` of `se7en-labs-inc/cardano-wallet`, that adds node-to-client version 23 to the wallet's version range and carries three wallet repairs: vote delegation is decided from the ledger, not from wallet history; wallets with no worker are listed and their database is opened once; and a SQLite connection is closed only after its running query. Preprod, preview and mainnet-flight packages use tag `integration/20261216-1` of the same repository, which adds the same version range. The dApp connector stays disabled on mainnet ([PR #3519](https://github.com/input-output-hk/daedalus/pull/3519)).
+- Sending: a wallet that holds staking rewards but has no vote delegation is told to delegate its voting power in the Governance Center when the fee estimate or the coin selection fails because the rewards cannot be withdrawn, instead of seeing a generic error ([PR #3519](https://github.com/input-output-hk/daedalus/pull/3519)).
+- Trezor: Daedalus connects to a Trezor directly over USB instead of through Trezor Bridge. Trezor Bridge is no longer needed, the "Trezor Bridge is not installed!" device state and its installation link are gone, and a failed connection shows "Unable to connect to Trezor over USB. Reconnect your device, close other wallet applications, and check USB permissions." ([PR #3515](https://github.com/input-output-hk/daedalus/pull/3515)).
+- Watchdog: the peer watch logs each distinct kind of reason the node's metrics were unusable once per stretch, instead of only the first reason. A kind is the reason text up to its first colon, and a usable reading ends the stretch ([PR #3518](https://github.com/input-output-hk/daedalus/pull/3518)).
+
+### Chores
+
+- Update cardano-node from 11.1.3 to 11.2.4, which speaks only node-to-client version 23. Node 11.2.4 cannot read a ledger state saved by 11.1.3, so the first start on existing blockchain data rebuilds the ledger state from the blocks on disk instead of downloading anything; on mainnet this takes many hours. While the node rebuilds, the Mithril Sync prompt is offered, and a Mithril snapshot made by node 11.2.4 is converted by the bundled 11.2.4 `snapshot-converter`. The node saves its ledger state every 21,600 slots of chain, 300 to 600 seconds after the boundary, so a node that catches up on six hours of chain or more saves within minutes. A quit before the first save repeats the rebuild at the next start ([PR #3519](https://github.com/input-output-hk/daedalus/pull/3519)).
+- Move the agent guidance from `.agent/` to `.specify/` and `specs/legacy/`, with the stage prompts, templates and helper scripts of Spec Kit, and replace the project constitution with version 2.0.0. No application code changes ([PR #3508](https://github.com/input-output-hk/daedalus/pull/3508)).
+
 ## 11.6.4
 
 ### Features
