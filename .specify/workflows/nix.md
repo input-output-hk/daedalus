@@ -266,14 +266,15 @@ Wallet dylib bundling uses a patched upstream `rewrite-libs` that reads declared
 build dependencies directly. Calling `nix-store -r` from that build step can
 disconnect from the recursive Nix daemon even when the dylib already exists.
 `packaging/darwin/wallet.nix` substitutes only this tool in the wallet executable
-and preserves the release wrapper's revision stamping. Both upstream and CIP-30
-wallet packages are rebuilt by Daedalus rather than reused byte for byte from
-the wallet flake; their bundled dylibs/output hashes change despite unchanged
-wallet source revisions. On the matching macOS
+and preserves the release wrapper's revision stamping. The upstream, CIP-30 and
+repairs wallet packages are rebuilt by Daedalus rather than reused byte for
+byte from the wallet flake; their bundled dylibs/output hashes change despite
+unchanged wallet source revisions. On the matching macOS
 host, validate the wallet builds independently of Electron and the installer:
 
 ```bash
-nix build --no-link -L .#cardano-wallet-backend .#cardano-wallet-cip30-backend
+nix build --no-link -L .#cardano-wallet-backend .#cardano-wallet-cip30-backend \
+  .#cardano-wallet-repairs-backend
 ```
 
 The Linux `checks.x86_64-linux.wallet-rewrite-libs` fixture compiles the patched
@@ -339,17 +340,19 @@ The other OpenSSL tests remain enabled. `packaging/linux/wallet-musl.nix`
 replaces only the executable's OpenSSL linker reference and the release
 wrapper's executable reference, preserving cached Haskell libraries and revision
 stamping. The replacement also removes the old Nix dependency context; replacing
-only the visible path would still require the failing derivation. Validate both
+only the visible path would still require the failing derivation. Validate the
 wallet variants independently of installer packaging:
 
 ```bash
-nix build --no-link -L .#cardano-wallet-musl .#cardano-wallet-cip30-musl
+nix build --no-link -L .#cardano-wallet-musl .#cardano-wallet-cip30-musl \
+  .#cardano-wallet-repairs-musl
 ```
 
-Both Linux wallet variants are Daedalus-owned derivations of the pinned upstream
-packages. Rebuilding the linked executable/release wrapper changes their output
-bytes; source revisions and cached Haskell libraries are retained. Treat these
-as installer build changes, alongside the macOS dylib-bundling override above.
+All three Linux wallet variants are Daedalus-owned derivations of the pinned
+upstream packages. Rebuilding the linked executable/release wrapper changes
+their output bytes; source revisions and cached Haskell libraries are retained.
+Treat these as installer build changes, alongside the macOS dylib-bundling
+override above.
 
 Build and archive checks are not installed-host certification. Run the focused
 flake contracts when changing Linux packaging or release exposure:
