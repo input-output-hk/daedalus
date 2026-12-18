@@ -6,7 +6,8 @@ export const initTrezorConnect = async () => {
   try {
     await TrezorConnect.init({
       popup: false, // render your own UI
-      webusb: false, // webusb is not supported in electron
+      // Use Node/libusb directly; the SDK otherwise defaults to Trezor Bridge.
+      transports: ['NodeUsbTransport'],
       debug: process.env.DEBUG_TREZOR === 'true',
       manifest,
     });
@@ -16,7 +17,7 @@ export const initTrezorConnect = async () => {
   }
 };
 
-export const reinitTrezorConnect = async () => {
+export const reinitTrezorConnect = async (beforeInit?: () => void) => {
   try {
     logger.info('[TREZOR-CONNECT] Called TrezorConnect.dispose()');
     await TrezorConnect.dispose();
@@ -25,5 +26,7 @@ export const reinitTrezorConnect = async () => {
     logger.info('[TREZOR-CONNECT] Failed to call TrezorConnect.dispose()');
   }
 
+  // dispose() removes SDK listeners. Restore them before USB discovery starts.
+  beforeInit?.();
   return initTrezorConnect();
 };

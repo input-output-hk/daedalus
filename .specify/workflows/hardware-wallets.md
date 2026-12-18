@@ -234,7 +234,30 @@ IDs and device model names are connection hints, not proof of wallet ownership.
 
 Trezor uses `@trezor/connect` for device communication and multi-device support.
 Daedalus initializes it with `popup: false` and renders device interaction UI
-itself.
+itself. The main process selects `NodeUsbTransport` exclusively: direct USB via
+the pinned `usb`/libusb native module. Trezor Bridge is not required and is not
+a fallback. This does not use Electron's browser WebUSB chooser.
+
+Register listeners before initialization starts. SDK disposal removes listeners,
+so pass the listener reset callback to `reinitTrezorConnect` to restore them
+between disposal and initialization. Hardware service shutdown cancels pending
+operations and disposes the SDK's native transport.
+
+The renderer probes remembered devices without a Bridge installation flag.
+Transport-only failures show USB recovery guidance without inserting a pathless
+device into the live connection map. Existing per-device identity checks and
+connector activation gates remain in force.
+
+Unreadable-device events (including missing Linux USB permissions) cancel pending
+SDK calls and show USB recovery guidance. Empty SDK device selections cancel
+remembered-path probes only when no interactive call is waiting. Confirmation
+dialogs keep waiting for the user to plug in a readable Trezor; background probes
+must not interrupt that wait or a pending signing, address-display or key-export
+operation.
+
+Feature design: [Native Trezor USB](../../specs/007-trezor-native-usb/spec.md).
+See its [validation matrix](../../specs/007-trezor-native-usb/validation.md) for
+automated evidence and pending physical acceptance.
 
 ### Setup
 
@@ -319,6 +342,19 @@ errors. Keep physical evidence in the normalized task-607 schema.
 1. Ensure device is unlocked
 2. Close Trezor Suite (may conflict)
 3. Check USB connection
+4. Check OS USB permissions/drivers; installing Bridge is not a recovery step
+
+### Native USB Release Smoke
+
+On each supported Linux, macOS and Windows package, stop Bridge and close other
+wallet applications. Pair a supported Trezor, verify a receive address on-device,
+approve a test transaction, unplug/reconnect and retry, and exercise cancellation.
+Check recovery from a busy device and missing USB permissions. Confirm app exit
+releases USB so another wallet can open the device. Record OS/model/firmware,
+package revision and results. Mocked tests do not establish physical USB support.
+Also start Daedalus with a remembered Trezor unplugged, then connect it and verify
+that discovery and pairing recover. Pair the same device twice to exercise USB
+transport disposal and reinitialization after public-key export.
 
 ### Linux USB Permissions
 

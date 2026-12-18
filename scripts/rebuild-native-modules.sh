@@ -12,7 +12,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")"; pwd)"
 chmod -R +w node_modules/
 
 echo "Deleting all current ‘*.node’ files before rebuilding for Electron’s ABI:"
-find . -type f -name '*.node' -not -path '*/@swc*/*' -exec rm -vf {} ';'
+# Keep N-API build tools, which run under Node.js and need no Electron rebuild.
+find . -type f -name '*.node' \
+  -not -path '*/@swc*/*' \
+  -not -path '*/@formatjs/cli-native-*/*' \
+  -exec rm -vf {} ';'
 
 # Let’s patch electron-rebuild to force correct Node.js headers to
 # build native modules against even in `nix-shell`, otherwise, it

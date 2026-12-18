@@ -453,8 +453,6 @@ export default class HardwareWalletsStore extends Store {
   @observable
   isTransactionPending = false;
   @observable
-  isTrezorBridgeInstalled = false;
-  @observable
   isTransactionInitiated = false;
   @observable
   activeDevicePath: string | null | undefined = null;
@@ -1060,13 +1058,9 @@ export default class HardwareWalletsStore extends Store {
     logger.debug('[HW-DEBUG] HWStore - getAvailableDevices');
     // Initiate Device Check for each stored device
     map(this.hardwareWalletDevices, async (device) => {
-      // Prevent device check if device is TREZOR and bridge not installed
       if (
         (!isTrezor && device.deviceType !== DeviceTypes.LEDGER) ||
-        (isTrezor &&
-          (device.deviceType !== DeviceTypes.TREZOR ||
-            (device.deviceType === DeviceTypes.TREZOR &&
-              !this.isTrezorBridgeInstalled)))
+        (isTrezor && device.deviceType !== DeviceTypes.TREZOR)
       ) {
         return;
       }
@@ -2151,14 +2145,14 @@ export default class HardwareWalletsStore extends Store {
         throw new Error('Transport Failure');
       }
 
-      if (e.code === 'Transport_Missing' && !this.isTrezorBridgeInstalled) {
+      if (e.code === 'Transport_Missing') {
         runInAction(
           'HardwareWalletsStore:: set HW device CONNECTING FAILED',
           () => {
-            this.hwDeviceStatus = HwDeviceStatuses.TREZOR_BRIDGE_FAILURE;
+            this.hwDeviceStatus = HwDeviceStatuses.TREZOR_TRANSPORT_FAILURE;
           }
         );
-        throw new Error('Trezor Bridge not installed!');
+        throw new Error('Trezor USB connection unavailable');
       }
 
       throw e;
@@ -4242,6 +4236,12 @@ export default class HardwareWalletsStore extends Store {
     logger.debug('[HW-DEBUG] HWStore - CHANGE status: ', {
       params,
     });
+    // Transport failures have no device identity. Do not add an undefined path
+    // to the live device map or treat a failed transport as a connected device.
+    if (error && deviceType === DeviceTypes.TREZOR) {
+      this.hwDeviceStatus = HwDeviceStatuses.TREZOR_TRANSPORT_FAILURE;
+      return;
+    }
     if (deviceType === DeviceTypes.LEDGER && path)
       this.ledgerAppVersions.delete(path);
 
@@ -4286,34 +4286,6 @@ export default class HardwareWalletsStore extends Store {
         deviceName,
         deviceType,
       } as LedgerDevicePayload | TrezorDevicePayload);
-    }
-
-    // Handle Trezor Bridge instance checker
-    if (error && deviceType === DeviceTypes.TREZOR) {
-      if (
-        error.payload &&
-        error.payload &&
-        error.payload.code === 'ECONNREFUSED'
-      ) {
-        runInAction(
-          'HardwareWalletsStore:: Mark Trezor Bridge as not installed',
-          () => {
-            this.isTrezorBridgeInstalled = false;
-          }
-        );
-      }
-
-      return;
-    }
-
-    // Unset Trezor Bridge instance checker
-    if (deviceType === DeviceTypes.TREZOR && !this.isTrezorBridgeInstalled) {
-      runInAction(
-        'HardwareWalletsStore:: Mark Trezor Bridge as installed',
-        () => {
-          this.isTrezorBridgeInstalled = true;
-        }
-      );
     }
 
     const { hardwareWalletsConnectionData, hardwareWalletDevices } = this;

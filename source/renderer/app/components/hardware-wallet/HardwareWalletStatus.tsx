@@ -86,21 +86,11 @@ const messages = defineMessages({
     defaultMessage: '!!!Transaction confirmed',
     description: '"Transaction verified and signed" device state',
   },
-  trezor_bridge_failure: {
-    id: 'wallet.hardware.deviceStatus.trezor_bridge_failure',
-    defaultMessage: '!!!Trezor Bridge not installed!',
-    description:
-      '"Trezor Bridge not installed! {instructionsLink}" device state',
-  },
-  trezor_bridge_failure_link_label: {
-    id: 'wallet.hardware.deviceStatus.trezor_bridge_failure.link.label',
-    defaultMessage: '!!!Installation instructions',
-    description: 'Trezor Bridge installation instructions link label',
-  },
-  trezor_bridge_failure_link_url: {
-    id: 'wallet.hardware.deviceStatus.trezor_bridge_failure.link.url',
-    defaultMessage: '!!!https://wallet.trezor.io/#/bridge',
-    description: 'URL for the "Trezor Bridge" update',
+  trezor_transport_failure: {
+    id: 'wallet.hardware.deviceStatus.trezor_transport_failure',
+    defaultMessage:
+      '!!!Unable to connect to Trezor over USB. Reconnect your device, close other wallet applications, and check USB permissions.',
+    description: 'Trezor USB transport connection failure and recovery steps',
   },
   wrong_firmware: {
     id: 'wallet.hardware.deviceStatus.wrong_firmware',
@@ -183,7 +173,7 @@ const hwDeviceReadyStatuses = [
 const hwDeviceErrorStatuses = [
   HwDeviceStatuses.EXPORTING_PUBLIC_KEY_FAILED,
   HwDeviceStatuses.CONNECTING_FAILED,
-  HwDeviceStatuses.TREZOR_BRIDGE_FAILURE,
+  HwDeviceStatuses.TREZOR_TRANSPORT_FAILURE,
   HwDeviceStatuses.WRONG_FIRMWARE,
   HwDeviceStatuses.WRONG_CARDANO_APP_VERSION,
   HwDeviceStatuses.UNSUPPORTED_DEVICE,
@@ -200,7 +190,6 @@ const hwDevicePassphraseRelatedStatuses = [
 ];
 
 const hwDeviceInstructionsLinkRelatedStatuses = [
-  HwDeviceStatuses.TREZOR_BRIDGE_FAILURE,
   HwDeviceStatuses.WRONG_CARDANO_APP_VERSION,
   HwDeviceStatuses.WRONG_FIRMWARE,
 ];
