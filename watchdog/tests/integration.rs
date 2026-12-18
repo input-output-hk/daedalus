@@ -2486,13 +2486,21 @@ fn metrics_from_another_process_are_not_acted_on() {
         ],
     );
     expect(&rx, "wallet_ready");
-    expect_none_of(&rx, &["node_no_peers", "node_exited"], 2_000);
+    // The reading is judged on a poll, so wait for the line rather than a window.
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while !watchdog_log(&dir).contains("the reply is from another process") {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no foreign-process reading was logged within 30 s: {}",
+            watchdog_log(&dir)
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    expect_none_of(&rx, &["node_no_peers", "node_exited"], 1_000);
     stop(&mut stdin);
     expect(&rx, "stopped");
     drop(stdin);
     let _ = child.wait();
-    let log = watchdog_log(&dir);
-    assert!(log.contains("the reply is from another process"), "{log}");
 }
 
 /// A node that reports its bootstrap timeout is restarted at once, with no

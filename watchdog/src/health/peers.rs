@@ -330,6 +330,31 @@ where
     ))
 }
 
+/// The kinds of reason metrics were unusable during the current stretch, so
+/// each kind is logged once. A kind is the reason up to its first colon, which
+/// leaves out details such as start times that change from reading to reading.
+#[derive(Default)]
+struct UnknownReasons(Vec<String>);
+
+impl UnknownReasons {
+    /// True when no reason of this kind was seen since the metrics were last usable.
+    fn first_time(&mut self, why: &str) -> bool {
+        let kind = why.split_once(':').map_or(why, |(kind, _)| kind);
+        if self.0.iter().any(|k| k == kind) {
+            return false;
+        }
+        self.0.push(kind.to_string());
+        true
+    }
+
+    /// Forgets the stretch; true when it had logged any reason.
+    fn clear(&mut self) -> bool {
+        let had = !self.0.is_empty();
+        self.0.clear();
+        had
+    }
+}
+
 /// Reads the node's metrics on an interval, listens for the critical failure
 /// line, and sends one verdict when the node is stuck and a relay is
 /// reachable. `source` is None when no metrics port is configured: only the
@@ -350,7 +375,7 @@ pub async fn run<T, TFut>(
         timer_settings.interval,
     );
     tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
-    let mut unknown_logged = false;
+    let mut unknown_reasons = UnknownReasons::default();
     let mut log_test_at: Option<tokio::time::Instant> = None;
     let mut log_open = true;
     loop {
@@ -365,12 +390,10 @@ pub async fn run<T, TFut>(
                 let Some(source) = source.as_ref() else { continue };
                 let reading = source.read().await;
                 if let Reading::Unknown(why) = &reading {
-                    if !unknown_logged {
-                        unknown_logged = true;
+                    if unknown_reasons.first_time(why) {
                         warn!("node peer watch: metrics not usable, not acting on them: {why}");
                     }
-                } else if unknown_logged {
-                    unknown_logged = false;
+                } else if unknown_reasons.clear() {
                     info!("node peer watch: metrics read again");
                 }
                 if let Step::Test { zero_for } = timer.on_reading(&reading, Instant::now(), SystemTime::now()) {
@@ -603,6 +626,23 @@ cardano_node_metrics_node_start_time_int 1793000000\n\
         assert_eq!(scaled_required(base, 0), base);
         assert_eq!(scaled_required(base, 1), base * 2);
         assert_eq!(scaled_required(base, 2), base * 4);
+    }
+
+    #[test]
+    fn each_kind_of_unknown_reason_is_logged_once_per_stretch() {
+        let mut r = UnknownReasons::default();
+        assert!(r.first_time("connect: connection refused"));
+        assert!(!r.first_time("connect: connection refused"));
+        assert!(r.first_time(
+            "the reply is from another process: start time 1000, this node started at 5"
+        ));
+        assert!(!r.first_time(
+            "the reply is from another process: start time 1001, this node started at 5"
+        ));
+        assert!(!r.first_time("connect: connection refused"));
+        assert!(r.clear());
+        assert!(!r.clear());
+        assert!(r.first_time("connect: connection refused"));
     }
 
     async fn listener() -> (TcpListener, u16) {
