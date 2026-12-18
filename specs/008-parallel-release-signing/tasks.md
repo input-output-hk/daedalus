@@ -22,3 +22,17 @@
 - Live Windows HSM signing and simultaneous ARM/Intel signing, notarization,
   stapling and installation remain operator acceptance checks. No real secrets,
   Apple submissions or HSM operations were used for these regressions.
+
+## PR #3516 review follow-up
+
+- [x] Rebase onto current upstream/master; keep runbooks in `.specify/ops/`
+  and remove the obsolete `.agent/` plan link.
+- [x] Fail noninteractive signing before worker or Apple work while preserving
+  completed verification-only reruns and the post-worker Enter checkpoint.
+- [x] Check stdout and actual Hydra requests in the Apple-preflight regression;
+  document eval provenance retention after discovery even on later failure.
+- [x] Run packaged Rust tests/Clippy, formatting and documentation checks; commit.
+
+Review validation: packaged DRT and named Linux tests/Clippy pass (125 tests
+passed, one existing privileged test ignored). Repository treefmt and docs
+checks pass (109 documentation files). No live signing was performed.

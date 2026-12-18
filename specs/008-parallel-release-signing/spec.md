@@ -30,7 +30,10 @@ may detached GPG signing begin. Pause for Enter before the GPG password prompt.
 - After joining workers, drain progress before prompting. If GPG signatures are
   needed, require an interactive Enter confirmation; `--no-gpg-pause` explicitly
   permits unattended signing. `--skip-gpg` and verification-only reruns do not
-  pause. No vault access or password storage is added.
+  pause. Before Apple preflight or workers, reject noninteractive runs with
+  missing selected installers, missing GPG sidecars or selected code that needs
+  signing. Retain the final terminal check in case worker output changes bytes
+  and invalidates an existing sidecar. No vault access or password storage is added.
 - Preserve existing CLI skips, cache verification, progress quiet/verbose policy,
   metadata provenance, and failure-safe installer/GPG sidecar publication.
 

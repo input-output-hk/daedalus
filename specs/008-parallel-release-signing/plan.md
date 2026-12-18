@@ -19,6 +19,9 @@ all successful worker results, pause once for Enter before signing missing GPG
 sidecars. Noninteractive signing needs the explicit option; skipped or already
 signed runs require no confirmation. Test confirmation without changing global
 terminal state or handling any real secret.
+Check terminal availability before Apple preflight and worker launch when
+signatures will be needed; preserve terminal-free verification-only reruns.
+Keep the final confirmation check after workers to cover changed output bytes.
 
 Use existing Nix crane cargoTest/Clippy checks and portable offline fixtures.
 Keep changes isolated from the current release worktree and commit the spec/plan
