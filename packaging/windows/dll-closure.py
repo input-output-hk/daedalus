@@ -39,6 +39,7 @@ SYSTEM_DLLS = {
     "imm32.dll",
     "iphlpapi.dll",
     "kernel32.dll",
+    "ktmw32.dll",
     "mpr.dll",
     "msvcrt.dll",
     "mswsock.dll",
@@ -68,6 +69,7 @@ SYSTEM_DLLS = {
     "wintrust.dll",
     "wldap32.dll",
     "ws2_32.dll",
+    "wsock32.dll",
     "wtsapi32.dll",
 }
 
