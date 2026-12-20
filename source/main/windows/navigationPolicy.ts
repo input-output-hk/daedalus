@@ -4,12 +4,36 @@ import type { App, BrowserWindow, WebContents } from 'electron';
 
 export const ERR_ABORTED = -3;
 
+export const DEFAULT_DEV_SERVER_PORT = 8080;
+const MIN_DEV_SERVER_PORT = 1024;
+const MAX_DEV_SERVER_PORT = 65535;
+
+// Parses DAEDALUS_DEV_PORT exactly as scripts/dev-server-port.cjs does for the
+// renderer's development server, so that both sides agree on the port.
+export const parseDevServerPort = (value: string | undefined): number => {
+  if (value === undefined || value === '') return DEFAULT_DEV_SERVER_PORT;
+  const port = /^[0-9]+$/.test(value) ? Number(value) : NaN;
+  if (
+    !Number.isInteger(port) ||
+    port < MIN_DEV_SERVER_PORT ||
+    port > MAX_DEV_SERVER_PORT
+  ) {
+    throw new Error(
+      `DAEDALUS_DEV_PORT must be an integer from ${MIN_DEV_SERVER_PORT} to ${MAX_DEV_SERVER_PORT}, not "${value}"`
+    );
+  }
+  return port;
+};
+
 export const getTrustedRendererUrl = (
   isDev: boolean,
-  mainDirectory: string
+  mainDirectory: string,
+  devServerPortSetting: string | undefined = process.env.DAEDALUS_DEV_PORT
 ): NodeUrl =>
   isDev
-    ? new NodeUrl('http://127.0.0.1:8080/')
+    ? new NodeUrl(
+        `http://127.0.0.1:${parseDevServerPort(devServerPortSetting)}/`
+      )
     : pathToFileURL(path.resolve(mainDirectory, '../renderer/index.html'));
 
 export const isTrustedDocumentUrl = (

@@ -1,5 +1,6 @@
 import {
   bindWindowRecovery,
+  DEFAULT_DEV_SERVER_PORT,
   ERR_ABORTED,
   getTrustedRendererUrl,
   installGlobalPopupPolicy,
@@ -7,8 +8,11 @@ import {
   installTrustedWindowNavigationPolicy,
   isTrustedDocumentUrl,
   loadTrustedRenderer,
+  parseDevServerPort,
   shouldRecoverFailedLoad,
 } from './navigationPolicy';
+
+const devServerScript = require('../../../scripts/dev-server-port.cjs');
 
 describe('trusted window navigation policy', () => {
   const trustedUrl = new URL('http://127.0.0.1:8080/');
@@ -40,6 +44,42 @@ describe('trusted window navigation policy', () => {
         ? 'file:///C:/app/renderer/index.html'
         : 'file:///app/renderer/index.html';
     expect(getTrustedRendererUrl(false, mainDirectory).href).toBe(packagedUrl);
+  });
+
+  it('takes the development port from DAEDALUS_DEV_PORT and ignores it when packaged', () => {
+    expect(getTrustedRendererUrl(true, '/app/main', '8181').href).toBe(
+      'http://127.0.0.1:8181/'
+    );
+    expect(getTrustedRendererUrl(true, '/app/main', '').href).toBe(
+      'http://127.0.0.1:8080/'
+    );
+    expect(() => getTrustedRendererUrl(true, '/app/main', '80')).toThrow(
+      'DAEDALUS_DEV_PORT must be an integer from 1024 to 65535, not "80"'
+    );
+    const mainDirectory =
+      process.platform === 'win32' ? 'C:\\app\\main' : '/app/main';
+    expect(
+      getTrustedRendererUrl(false, mainDirectory, 'not a port').protocol
+    ).toBe('file:');
+  });
+
+  it('parses the development port as the dev server script does', () => {
+    expect(DEFAULT_DEV_SERVER_PORT).toBe(
+      devServerScript.DEFAULT_DEV_SERVER_PORT
+    );
+    const accepted = [undefined, '', '1024', '8080', '8181', '65535'];
+    accepted.forEach((value) => {
+      expect(parseDevServerPort(value)).toBe(
+        devServerScript.parseDevServerPort(value)
+      );
+    });
+    const rejected = ['1023', '65536', '0', '-8181', '81.5', '8181 ', 'x'];
+    rejected.forEach((value) => {
+      expect(() => parseDevServerPort(value)).toThrow(`not "${value}"`);
+      expect(() => devServerScript.parseDevServerPort(value)).toThrow(
+        `not "${value}"`
+      );
+    });
   });
 
   it('denies untrusted main-frame navigation, redirects, and every subframe', () => {

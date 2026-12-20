@@ -357,6 +357,13 @@
                 ConwayGenesisFile = originalFiles + "/" + originalNodeConfig.ConwayGenesisFile;
               }
               else {}
+            )
+            // (
+              if originalNodeConfig ? DijkstraGenesisFile
+              then {
+                DijkstraGenesisFile = originalFiles + "/" + originalNodeConfig.DijkstraGenesisFile;
+              }
+              else {}
             );
         in {
           cluster = envName;
@@ -763,7 +770,7 @@
             ${lib.optionalString (envCfg.nodeConfig ? ByronGenesisFile) "cp ${envCfg.nodeConfig.ByronGenesisFile} $out/genesis-byron.json"}
             ${lib.optionalString (envCfg.nodeConfig ? ShelleyGenesisFile) "cp ${envCfg.nodeConfig.ShelleyGenesisFile} $out/genesis-shelley.json"}
             ${lib.optionalString (envCfg.nodeConfig ? AlonzoGenesisFile) "cp ${envCfg.nodeConfig.AlonzoGenesisFile} $out/genesis-alonzo.json"}
-            ${lib.optionalString (envCfg.nodeConfig ? ConwayGenesisFile) "cp ${envCfg.nodeConfig.ConwayGenesisFile} $out/genesis-conway.json"}
+            ${lib.optionalString (envCfg.nodeConfig ? ConwayGenesisFile) "cp ${envCfg.nodeConfig.ConwayGenesisFile} $out/genesis-conway.json"}${lib.optionalString (envCfg.nodeConfig ? DijkstraGenesisFile) "\ncp ${envCfg.nodeConfig.DijkstraGenesisFile} $out/genesis-dijkstra.json"}
             # Ensure ledger is configured with lsm backend and relative path, and an
             # explicit snapshot policy: a ledger snapshot every 21600 slots (6 hours of
             # chain), taken 300 to 600 seconds after the boundary is crossed. The
@@ -852,6 +859,13 @@
                   if nodeConfigAttrs ? ConwayGenesisFile
                   then {
                     ConwayGenesisFile = "genesis-conway.json";
+                  }
+                  else {}
+                )
+                // (
+                  if nodeConfigAttrs ? DijkstraGenesisFile
+                  then {
+                    DijkstraGenesisFile = "genesis-dijkstra.json";
                   }
                   else {}
                 )))));

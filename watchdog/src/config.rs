@@ -493,8 +493,10 @@ pub enum LedgerBackend {
     /// directory: `LSMDatabasePath`, or `lsm` when the configuration names
     /// none.
     Lsm(PathBuf),
-    /// Any other backend, by name. cardano-node uses `V2InMemory` when the
-    /// configuration has no `LedgerDB` section or names no `Backend`.
+    /// `V2InMemory`, which cardano-node also uses when the configuration has
+    /// no `LedgerDB` section or names no `Backend`.
+    InMemory,
+    /// Any other backend, by name.
     Other(String),
 }
 
@@ -520,11 +522,19 @@ pub async fn read_node_storage(node_args: &[String]) -> anyhow::Result<NodeStora
 }
 
 /// The LedgerDB backend of a node configuration, read as cardano-node's
-/// `Cardano.Node.Configuration.POM` reads it: a missing section or `Backend`
-/// means `V2InMemory`, and a null `LSMDatabasePath` counts as absent.
+/// `Cardano.Node.Configuration.POM` reads it: a missing section or `Backend`,
+/// or a null one, means `V2InMemory`, and a null `LSMDatabasePath` counts as
+/// absent. cardano-node 11.2.4 and 644be6202a64 read the section the same
+/// way. A configuration with a top-level `Configuration` key is the
+/// cardano-config envelope, which those nodes read with another parser
+/// (`Cardano.Node.Configuration.CardanoConfigResolve.classifyConfigurationFile`)
+/// and which this function does not read.
 fn ledger_backend(node_config: &serde_json::Value) -> anyhow::Result<LedgerBackend> {
+    if node_config.get("Configuration").is_some() {
+        anyhow::bail!("the configuration is a cardano-config envelope, which is not read here");
+    }
     let Some(section) = node_config.get("LedgerDB") else {
-        return Ok(LedgerBackend::Other("V2InMemory".to_string()));
+        return Ok(LedgerBackend::InMemory);
     };
     let backend = match section.get("Backend") {
         None | Some(serde_json::Value::Null) => "V2InMemory",
@@ -532,6 +542,9 @@ fn ledger_backend(node_config: &serde_json::Value) -> anyhow::Result<LedgerBacke
             .as_str()
             .ok_or_else(|| anyhow::anyhow!("LedgerDB.Backend is not a string"))?,
     };
+    if backend == "V2InMemory" {
+        return Ok(LedgerBackend::InMemory);
+    }
     if backend != "V2LSM" {
         return Ok(LedgerBackend::Other(backend.to_string()));
     }
@@ -1044,22 +1057,71 @@ mod tests {
         let none = storage_args(&d, None);
         assert_eq!(
             read_node_storage(&none).await.unwrap().backend,
-            LedgerBackend::Other("V2InMemory".to_string())
+            LedgerBackend::InMemory
         );
-        let empty = storage_args(&d, Some(serde_json::json!({})));
-        assert_eq!(
-            read_node_storage(&empty).await.unwrap().backend,
-            LedgerBackend::Other("V2InMemory".to_string())
-        );
+        for section in [
+            serde_json::json!({}),
+            serde_json::json!({ "Backend": null }),
+            serde_json::json!({ "Backend": "V2InMemory" }),
+        ] {
+            let args = storage_args(&d, Some(section.clone()));
+            assert_eq!(
+                read_node_storage(&args).await.unwrap().backend,
+                LedgerBackend::InMemory,
+                "{section}"
+            );
+        }
     }
 
     #[tokio::test]
     async fn node_storage_names_another_backend() {
         let d = Dir::new("storage-other");
-        let args = storage_args(&d, Some(serde_json::json!({ "Backend": "V2InMemory" })));
+        let args = storage_args(&d, Some(serde_json::json!({ "Backend": "V1LMDB" })));
         assert_eq!(
             read_node_storage(&args).await.unwrap().backend,
-            LedgerBackend::Other("V2InMemory".to_string())
+            LedgerBackend::Other("V1LMDB".to_string())
+        );
+    }
+
+    #[test]
+    fn ledger_backend_reads_each_form_of_the_section() {
+        let backend = |config: serde_json::Value| ledger_backend(&config).ok();
+        assert_eq!(
+            backend(serde_json::json!({})),
+            Some(LedgerBackend::InMemory)
+        );
+        assert_eq!(
+            backend(serde_json::json!({ "LedgerDB": {} })),
+            Some(LedgerBackend::InMemory)
+        );
+        assert_eq!(
+            backend(serde_json::json!({ "LedgerDB": { "Backend": null } })),
+            Some(LedgerBackend::InMemory)
+        );
+        assert_eq!(
+            backend(serde_json::json!({ "LedgerDB": { "Backend": "V2InMemory" } })),
+            Some(LedgerBackend::InMemory)
+        );
+        assert_eq!(
+            backend(serde_json::json!({ "LedgerDB": { "Backend": "V2LSM" } })),
+            Some(LedgerBackend::Lsm(PathBuf::from("lsm")))
+        );
+        assert_eq!(
+            backend(serde_json::json!({ "LedgerDB": { "Backend": "v2inmemory" } })),
+            Some(LedgerBackend::Other("v2inmemory".to_string()))
+        );
+        assert_eq!(
+            backend(serde_json::json!({ "LedgerDB": { "Backend": 2 } })),
+            None
+        );
+        // The node reads the cardano-config envelope with another parser,
+        // which takes the section from inside Configuration.
+        assert_eq!(
+            backend(serde_json::json!({
+                "Configuration": { "Storage": { "LedgerDB": { "Backend": { "LSM": {} } } } },
+                "LedgerDB": { "Backend": "V2InMemory" }
+            })),
+            None
         );
     }
 

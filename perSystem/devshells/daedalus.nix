@@ -139,7 +139,11 @@
           ''}
 
           ${lib.optionalString pkgs.stdenv.isLinux ''
+            # Electron downloads its binary on first use, so a fresh clone has no dist/ and
+            # no path.txt; with both in place, electron's index.js runs the linked binary.
+            mkdir -p ./node_modules/electron/dist
             ln -svf ${platformBuild.relocatableElectron}/bin/electron ./node_modules/electron/dist/electron
+            [ -s ./node_modules/electron/path.txt ] || printf electron > ./node_modules/electron/path.txt
           ''}
 
           export DAEDALUS_STATE_DIR="${daedalusConfigs.daedalusConfig.stateDir}"
