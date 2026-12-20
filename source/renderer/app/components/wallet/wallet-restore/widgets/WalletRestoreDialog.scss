@@ -10,3 +10,13 @@
     }
   }
 }
+
+.testnetWarning {
+  background: var(--theme-transaction-review-warning-background);
+  border: 1px solid var(--theme-transaction-review-warning-color);
+  border-radius: 4px;
+  color: var(--theme-dialog-text-color);
+  font-family: var(--font-medium);
+  margin-bottom: 20px;
+  padding: 12px 16px;
+}

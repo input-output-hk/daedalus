@@ -1565,6 +1565,7 @@
   "wallet.restore.dialog.tab.title.certificate": "Daedalusペーパーウォレット",
   "wallet.restore.dialog.tab.title.recoveryPhrase": "Daedalusウォレット",
   "wallet.restore.dialog.tab.title.yoroi": "Yoroiウォレット",
+  "wallet.restore.dialog.testnetFreshPhraseWarning": "!!!This is a test network. Do not restore a recovery phrase that is or has ever been used on mainnet. Create a new wallet with a fresh recovery phrase for testing.",
   "wallet.restore.dialog.title": "ウォレットを復元する",
   "wallet.restore.dialog.title.label": "ウォレットを復元する",
   "wallet.restore.dialog.titleSuccess": "ウォレットが復元されました",

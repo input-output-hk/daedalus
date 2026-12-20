@@ -7,7 +7,10 @@ import Dialog from '../../../widgets/Dialog';
 import DialogBackButton from '../../../widgets/DialogBackButton';
 import WalletRestoreSteps from './WalletRestoreSteps';
 import styles from './WalletRestoreDialog.scss';
-import { RESTORE_WALLET_STEPS } from '../../../../config/walletRestoreConfig';
+import {
+  RESTORE_WALLET_STEPS,
+  showTestnetRestoreWarning,
+} from '../../../../config/walletRestoreConfig';
 import type { DialogActionItems } from '../../../widgets/Dialog';
 import type { RestoreWalletStep } from '../../../../types/walletRestoreTypes';
 
@@ -21,6 +24,13 @@ const messages = defineMessages({
     id: 'wallet.restore.dialog.titleSuccess',
     defaultMessage: '!!!Restore a wallet',
     description: 'Title "Create a new wallet" in the wallet restore form.',
+  },
+  testnetFreshPhraseWarning: {
+    id: 'wallet.restore.dialog.testnetFreshPhraseWarning',
+    defaultMessage:
+      '!!!This is a test network. Do not restore a recovery phrase that is or has ever been used on mainnet. Create a new wallet with a fresh recovery phrase for testing.',
+    description:
+      'Warning shown while restoring a wallet on a network that does not hold real funds.',
   },
   stepsCounter: {
     id: 'wallet.restore.dialog.stepsCounter',
@@ -74,6 +84,11 @@ export default class WalletRestoreDialog extends Component<Props> {
         backButton={onBack && <DialogBackButton onBack={onBack} />}
       >
         {hasStep && <WalletRestoreSteps stepNumber={stepNumber || 0} />}
+        {hasStep && stepNumber <= 1 && showTestnetRestoreWarning() && (
+          <div className={styles.testnetWarning} role="alert">
+            {intl.formatMessage(messages.testnetFreshPhraseWarning)}
+          </div>
+        )}
         {children}
       </Dialog>
     );
