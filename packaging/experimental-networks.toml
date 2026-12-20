@@ -52,5 +52,6 @@ sha256 = "11v7imhdf5z60fgbfscdy4faam093vbm2nhhyqinpphj76ffzarn"
 
 [dojo.windows]
 # Files the Windows installer copies from the bridge beyond the ones it copies
-# for every network.
-extra-files = []
+# for every network: the wallet links SQLite dynamically, and this node imports
+# zlib under its versioned name.
+extra-files = ["libsqlite3-0.dll", "libz.dll.1.3.2"]

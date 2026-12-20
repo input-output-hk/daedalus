@@ -94,15 +94,15 @@ ln -sf "$target"/share/applications/*.desktop "$HOME"/.local/share/applications/
 # Backwards compatibility:
 XDG_DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
 DAEDALUS_DIR="${XDG_DATA_HOME}/Daedalus"
-mkdir -p "$DAEDALUS_DIR"/@CLUSTER@/
-ln -sf "$target"/bin/daedalus "$DAEDALUS_DIR"/@CLUSTER@/namespaceHelper
+mkdir -p "$DAEDALUS_DIR"/@STATE_NAME@/
+ln -sf "$target"/bin/daedalus "$DAEDALUS_DIR"/@STATE_NAME@/namespaceHelper
 
 # If this is an auto-update, let's move the old lockfile out of the way, as we’ll restart cardano-launcher,
 # while the previous one is still running for a second (either in `satisfyOldUpdateRunner` or in the new
 # `daedalus-frontend`):
-if [ -e "$DAEDALUS_DIR"/@CLUSTER@/daedalus_lockfile ] ; then
-  mv "$DAEDALUS_DIR"/@CLUSTER@/daedalus_lockfile \
-     "$DAEDALUS_DIR"/@CLUSTER@/daedalus_lockfile.pre-auto-update || true
+if [ -e "$DAEDALUS_DIR"/@STATE_NAME@/daedalus_lockfile ] ; then
+  mv "$DAEDALUS_DIR"/@STATE_NAME@/daedalus_lockfile \
+     "$DAEDALUS_DIR"/@STATE_NAME@/daedalus_lockfile.pre-auto-update || true
 fi
 
 echo STATUS "Done"

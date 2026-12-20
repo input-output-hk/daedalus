@@ -12,7 +12,7 @@
       inherit (common) sourceLib commonSources;
       inherit (sourceLib) installerClusters;
 
-      genClusters = lib.genAttrs installerClusters;
+      genClusters = lib.genAttrs (installerClusters ++ sourceLib.experimentalClustersFor "x86_64-linux");
 
       bundleDirectory = import ../../../packaging/linux/bundle-directory.nix {
         inherit pkgs;
@@ -90,7 +90,7 @@
             ++ [pkgs.jq];
           buildInputs = with pkgs; [libusb1];
           CARDANO_WALLET_VERSION = common.cardanoWalletVersion cluster;
-          CARDANO_NODE_VERSION = common.cardanoNodeVersion;
+          CARDANO_NODE_VERSION = common.cardanoNodeVersionFor cluster;
           CI = "nix";
           NETWORK = common.daedalusConfigs.${cluster}.daedalusConfig.networkName;
           BUILD_REV = sourceLib.buildRev;
@@ -316,7 +316,10 @@
         });
 
       # A package that will work only on NixOS:
-      newPackage = genClusters (cluster:
+      newPackage = genClusters (cluster: let
+        # The cluster's state directory below DAEDALUS_DIR.
+        stateName = sourceLib.stateNameFor cluster;
+      in
         pkgs.stdenv.mkDerivation {
           name = "daedalus";
           meta.mainProgram = "daedalus";
@@ -353,18 +356,18 @@
               export DAEDALUS_DIR="''${XDG_DATA_HOME}/Daedalus"
               export DAEDALUS_CONFIG="$ENTRYPOINT_DIR/config"
 
-              mkdir -p "''${DAEDALUS_DIR}/${cluster}"/Logs/pub
-              mkdir -p "''${DAEDALUS_DIR}/${cluster}"/Secrets
-              cd "''${DAEDALUS_DIR}/${cluster}/"
+              mkdir -p "''${DAEDALUS_DIR}/${stateName}"/Logs/pub
+              mkdir -p "''${DAEDALUS_DIR}/${stateName}"/Secrets
+              cd "''${DAEDALUS_DIR}/${stateName}/"
 
-              if [ -e "''${DAEDALUS_DIR}/${cluster}"/daedalus_lockfile.pre-auto-update ] ; then
-                rm "''${DAEDALUS_DIR}/${cluster}"/daedalus_lockfile.pre-auto-update || true
+              if [ -e "''${DAEDALUS_DIR}/${stateName}"/daedalus_lockfile.pre-auto-update ] ; then
+                rm "''${DAEDALUS_DIR}/${stateName}"/daedalus_lockfile.pre-auto-update || true
               fi
 
               exec cardano-watchdog \
                 --config "$ENTRYPOINT_DIR/config/daedalus-config.json" \
-                --pub-logs-dir "''${DAEDALUS_DIR}/${cluster}/Logs/pub" \
-                --tls-dir "''${DAEDALUS_DIR}/${cluster}/tls"
+                --pub-logs-dir "''${DAEDALUS_DIR}/${stateName}/Logs/pub" \
+                --tls-dir "''${DAEDALUS_DIR}/${stateName}/tls"
             ''} $out/bin/daedalus
 
             cp ${pkgs.writeText "daedalus-frontend" ''
@@ -374,7 +377,7 @@
               # `daedalus-frontend` is what `cardano-launcher` restarts during auto-update; let's detect
               # this case here, and restart the `cardano-launcher` itself, in case we need it to
               # be updated as well:
-              if [ -e "''${DAEDALUS_DIR}/${cluster}"/daedalus_lockfile.pre-auto-update ] ; then
+              if [ -e "''${DAEDALUS_DIR}/${stateName}"/daedalus_lockfile.pre-auto-update ] ; then
                 nohup setsid ~/.daedalus/${cluster}/bin/daedalus </dev/null >/dev/null 2>/dev/null &
                 exit 0
               fi
@@ -421,9 +424,11 @@
         scriptTemplate =
           __replaceStrings [
             "@CLUSTER@"
+            "@STATE_NAME@"
             "@REMOVE_OLD_NIX_CHROOT@"
           ] [
             (lib.escapeShellArg cluster)
+            (lib.escapeShellArg (sourceLib.stateNameFor cluster))
             removeOldNixChroot.${cluster}
           ] (__readFile ../../../packaging/linux-self-extracting-archive.sh);
         script = __replaceStrings ["1010101010"] [(toString (1000000000 + __stringLength scriptTemplate))] scriptTemplate;

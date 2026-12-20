@@ -8,11 +8,14 @@
 # the `experimental` aggregate instead.
 {inputs, ...}: {
   perSystem = {
+    config,
     system,
     lib,
     pkgs,
     common,
     mkCommon,
+    linuxBuild,
+    windowsBuild,
     ...
   }:
     lib.mkIf (system == "x86_64-linux") (let
@@ -29,6 +32,22 @@
             exit 1
           fi
           echo "ok: $what"
+        }
+
+        # every_line <what> <pattern> <file>: some line of the file matches the
+        # extended regular expression, and every line that does names $respin.
+        every_line() {
+          local what=$1 pattern=$2 file=$3 lines
+          lines=$(grep -E -- "$pattern" "$file" || true)
+          if [ -z "$lines" ]; then
+            echo "FAILED: $what: no line of $file matches $pattern" >&2
+            exit 1
+          fi
+          if printf '%s\n' "$lines" | grep -vF -- "$respin" >&2; then
+            echo "FAILED: $what: the lines above do not name $respin" >&2
+            exit 1
+          fi
+          echo "ok: $what ($(printf '%s\n' "$lines" | wc -l) lines name $respin)"
         }
       '';
 
@@ -60,6 +79,10 @@
             expect "${what}: no Mithril sync is configured" \
               jq -e 'has("mithril") | not' "${launcher}"
           '';
+        respin = sourceLib.stateSubdirFor cluster;
+        onLinux = builtins.elem "x86_64-linux" entry.platforms;
+        onWindows = builtins.elem "x86_64-windows" entry.platforms;
+        nsisFiles = windowsBuild.nsisFiles.${cluster};
 
         # The vendored configuration, the generated launcher and node
         # configurations, and the settings they take from the entry.
@@ -148,14 +171,130 @@
               targets}
             touch $out
           '';
+
+        # Every state path names the network and respin directory, in the
+        # launcher configurations, the Linux launchers and the NSIS script.
+        respinPaths =
+          pkgs.runCommand "${cluster}-respin-check" {
+            nativeBuildInputs = [pkgs.jq pkgs.dpkg pkgs.libarchive];
+          } ''
+            set -euo pipefail
+            ${expect}
+            respin=${lib.escapeShellArg respin}
+
+            # every_path <what> <json file>: the file has paths below a state
+            # root (DAEDALUS_DIR, XDG_DATA_HOME, APPDATA), and each names $respin.
+            every_path() {
+              local what=$1 file=$2 paths
+              paths=$(jq -r '[.. | strings | select(contains("DAEDALUS_DIR}") or contains("XDG_DATA_HOME}") or contains("APPDATA}"))] | .[]' "$file")
+              if [ -z "$paths" ]; then
+                echo "FAILED: $what: no state path in $file" >&2
+                exit 1
+              fi
+              if printf '%s\n' "$paths" | grep -vF -- "$respin" >&2; then
+                echo "FAILED: $what: the paths above do not name $respin" >&2
+                exit 1
+              fi
+              echo "ok: $what ($(printf '%s\n' "$paths" | wc -l) paths name $respin)"
+            }
+
+            ${lib.concatMapStringsSep "\n" (target: ''
+                every_path "${target}: launcher configuration" ${files target}/daedalus-config.json
+                every_path "${target}: installer configuration" ${files target}/installer-config.json
+                expect "${target}: the node, wallet, frontend state and logs are below $respin" \
+                  jq -e --arg respin "$respin" '[.node.state_dir, .wallet.state_dir, .electron.env.DAEDALUS_STATE_DIR, .electron.env.DAEDALUS_LOGS_DIR] | all(contains($respin))' ${files target}/daedalus-config.json
+              '')
+              targets}
+            every_path "development launcher configuration" ${devFiles}/daedalus-config.json
+            expect "development: the node, wallet, frontend state and logs are below $respin" \
+              jq -e --arg respin "$respin" '[.node.state_dir, .wallet.state_dir, .electron.env.DAEDALUS_STATE_DIR, .electron.env.DAEDALUS_LOGS_DIR] | all(contains($respin))' ${devFiles}/daedalus-config.json
+
+            ${lib.optionalString onLinux ''
+              mkdir deb rpm arch
+              dpkg-deb --extract ${config.packages."deb-installer-${cluster}"}/*.deb deb
+              (cd rpm && bsdtar --no-same-permissions -xf ${config.packages."rpm-installer-${cluster}"}/*.rpm)
+              (cd arch && bsdtar --no-same-permissions -xf ${config.packages."arch-installer-${cluster}"}/*.pkg.tar.zst)
+              for kind in deb rpm arch; do
+                every_line "$kind launcher" 'DAEDALUS_DIR[}"]/' "$kind/opt/daedalus/${cluster}/bin/daedalus"
+              done
+              every_line "package launcher" 'DAEDALUS_DIR[}"]/' ${config.packages."daedalus-${cluster}"}/bin/daedalus
+              every_line "package frontend wrapper" 'DAEDALUS_DIR[}"]/' ${config.packages."daedalus-${cluster}"}/libexec/daedalus-frontend
+              every_line "self-extracting installer script" 'DAEDALUS_DIR[}"]/' ${pkgs.writeText "${cluster}-installer-script" linuxBuild.unsignedInstaller.${cluster}.script}
+            ''}
+            ${lib.optionalString onWindows ''
+              expect "x86_64-windows: the installer prepares the state directory" \
+                jq -e --arg respin "$respin" '.stateDirectory == .spacedName + "\\" + $respin' ${files "x86_64-windows"}/installer-config.json
+              every_line "NSIS script" '\$APPDATA\\' ${nsisFiles}/daedalus.nsi
+            ''}
+            touch $out
+          '';
+
+        # Every file the Windows installer ships is staged, every DLL a shipped
+        # program imports is shipped or a system DLL, and every symbol it
+        # imports is exported by the shipped copy.
+        windowsDlls =
+          pkgs.runCommand "${cluster}-windows-dlls-check" {
+            nativeBuildInputs = [pkgs.python3];
+          } ''
+            set -euo pipefail
+            bridge=${windowsBuild.daedalus-bridge.${cluster}}
+            # The files the installer's staging puts beside daedalus.nsi
+            # (flake/lib/builders/windows.nix, preSigning).
+            {
+              ls "$bridge/bin"
+              ls ${nsisFiles} | grep -E '\.(yaml|json|key|cert)$' || true
+              echo daedalus.nsi
+              echo uninstall.exe
+              if [ -e ${nsisFiles}/block-0.bin ]; then echo block-0.bin; fi
+            } >staged
+            python3 -I ${../packaging/windows/dll-closure.py} \
+              --nsis ${nsisFiles}/daedalus.nsi --bin "$bridge/bin" --staged staged
+            touch $out
+          '';
+
+        # The installer and uninstaller scripts compile against empty stand-ins
+        # for every file they embed, as windows-installer-nsis does for mainnet.
+        windowsNsis =
+          pkgs.runCommand "${cluster}-windows-nsis-check" {
+            nativeBuildInputs = [pkgs.nsis];
+          } ''
+            set -eu
+            mkdir -p work/installers
+            cd work/installers
+            ln -s ${../installers/nsis_plugins} nsis_plugins
+            cp ${nsisFiles}/*.nsi .
+            grep -oP '^\s*File (/nonfatal )?"\K[^"]+' daedalus.nsi | while IFS= read -r f; do
+              [ -e "$f" ] || touch "$f"
+            done
+            payload=$(grep -oP 'File /r "\.\.\\release\\win32-x64\\\K[^\\]+' daedalus.nsi)
+            mkdir -p "../release/win32-x64/$payload"
+            touch "../release/win32-x64/$payload/fixture"
+            makensis uninstaller.nsi > uninstaller.log
+            makensis daedalus.nsi > installer.log
+            touch "$out"
+          '';
       in
         assert lib.assertMsg (entry.cip30 == false) "${cluster}: an experimental network has no CIP-30";
-          pkgs.linkFarm "${cluster}-checks" [
-            {
-              name = "configuration";
-              path = configuration;
-            }
-          ];
+          pkgs.linkFarm "${cluster}-checks" ([
+              {
+                name = "configuration";
+                path = configuration;
+              }
+              {
+                name = "respin";
+                path = respinPaths;
+              }
+            ]
+            ++ lib.optionals onWindows [
+              {
+                name = "windows-dlls";
+                path = windowsDlls;
+              }
+              {
+                name = "windows-nsis";
+                path = windowsNsis;
+              }
+            ]);
     in {
       packages =
         lib.listToAttrs (map (cluster: lib.nameValuePair "${cluster}-checks" (mkChecks cluster))

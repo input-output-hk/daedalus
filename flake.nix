@@ -99,10 +99,14 @@
           experimentalClusters = builtins.filter (cluster: experimentalNetworks.${cluster}.hydra) (builtins.attrNames experimentalNetworks);
           experimentalJobs = cluster: let
             on = platform: lib.optionalAttrs (builtins.elem platform experimentalNetworks.${cluster}.platforms);
+            linux = output: on "x86_64-linux" {x86_64-linux = self.packages.x86_64-linux."${output}-${cluster}";};
+            windows = output: on "x86_64-windows" {x86_64-windows = self.packages.x86_64-linux."${output}-x86_64-windows-${cluster}";};
           in {
-            bridge =
-              on "x86_64-linux" {x86_64-linux = self.packages.x86_64-linux."daedalus-bridge-${cluster}";}
-              // on "x86_64-windows" {x86_64-windows = self.packages.x86_64-linux."daedalus-bridge-x86_64-windows-${cluster}";};
+            bridge = linux "daedalus-bridge" // windows "daedalus-bridge";
+            installer = linux "installer" // windows "installer";
+            deb-installer = linux "deb-installer";
+            rpm-installer = linux "rpm-installer";
+            arch-installer = linux "arch-installer";
             checks.x86_64-linux = self.packages.x86_64-linux."${cluster}-checks";
           };
         in {

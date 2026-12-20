@@ -39,6 +39,23 @@
         (cluster: builtins.elem targetSystem experimentalNetworks.${cluster}.platforms)
         (builtins.attrNames experimentalNetworks);
 
+      # The directory that holds a cluster's state below the cluster's own
+      # state directory: none for a release network, and "<network>-<respin>"
+      # for an experimental one, so that neither a reset of its network nor
+      # another network under the same product opens older state.
+      stateSubdirFor = cluster:
+        if experimentalNetworks ? ${cluster}
+        then "${experimentalNetworks.${cluster}.network}-${experimentalNetworks.${cluster}.respin}"
+        else null;
+
+      # A cluster's state directory below DAEDALUS_DIR on Linux.
+      stateNameFor = cluster: let
+        subdir = stateSubdirFor cluster;
+      in
+        if subdir == null
+        then cluster
+        else "${cluster}/${subdir}";
+
       forEach = xs: fun:
         builtins.listToAttrs
         (builtins.map (cluster: {
@@ -563,13 +580,21 @@
           base = ../installers/icons + "/${network'}";
         };
 
+        # The directory below a network's state root that holds its state, or
+        # null; see sourceLib.stateSubdirFor.
+        stateSubdir = sourceLib.stateSubdirFor network;
+        withStateSubdir = path:
+          if stateSubdir == null
+          then path
+          else "${path}${dirSep}${stateSubdir}";
+
         dataDir = let
           path.linux = "\${XDG_DATA_HOME}/Daedalus/${network}";
           path.macos64 = "\${HOME}/Library/Application Support/${spacedName}";
           path.macos64-arm = "\${HOME}/Library/Application Support/${spacedName}";
           path.windows = "\${APPDATA}\\${spacedName}";
         in
-          path.${os};
+          withStateSubdir path.${os};
 
         legacyDataDir = let
           path.linux = "\${XDG_DATA_HOME}/Daedalus/mainnet";
@@ -683,9 +708,9 @@
 
           wStateDir =
             if devShell
-            then "\${DAEDALUS_DEV_ROOT}/state-${network}"
+            then withStateSubdir "\${DAEDALUS_DEV_ROOT}/state-${network}"
             else if isLinux
-            then "\${DAEDALUS_DIR}/${network}"
+            then withStateSubdir "\${DAEDALUS_DIR}/${network}"
             else dataDir;
 
           wSocketPath =
@@ -1108,23 +1133,29 @@
             };
           };
 
-          installerConfig = {
-            installDirectory =
-              if os == "linux"
-              then "Daedalus/${network}"
-              else spacedName;
-            inherit spacedName iconPath;
-            uglyName = "daedalus";
-            macPackageName = "Daedalus${network}";
-            dataDir = dataDir;
-            installerWinBinaries = [
-              "cardano-watchdog.exe"
-              "cardano-node.exe"
-              "cardano-wallet.exe"
-              "cardano-cli.exe"
-              "cardano-address.exe"
-            ];
-          };
+          installerConfig =
+            {
+              installDirectory =
+                if os == "linux"
+                then "Daedalus/${network}"
+                else spacedName;
+              inherit spacedName iconPath;
+              uglyName = "daedalus";
+              macPackageName = "Daedalus${network}";
+              dataDir = dataDir;
+              installerWinBinaries = [
+                "cardano-watchdog.exe"
+                "cardano-node.exe"
+                "cardano-wallet.exe"
+                "cardano-cli.exe"
+                "cardano-address.exe"
+              ];
+            }
+            # The directory below APPDATA that the Windows installer prepares for
+            # the state, where it is not the install directory.
+            // lib.optionalAttrs (os == "windows" && stateSubdir != null) {
+              stateDirectory = "${spacedName}\\${stateSubdir}";
+            };
         in {
           inherit nodeConfigFiles daedalusConfig installerConfig;
           inherit
