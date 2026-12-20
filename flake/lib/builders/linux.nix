@@ -110,6 +110,7 @@
               productName = common.daedalusConfigs.${cluster}.installerConfig.spacedName;
               desktopName = "Daedalus-${cluster}.desktop";
               main = "dist/main/index.js";
+              version = sourceLib.versionFor cluster;
             }
           ));
           buildPhase = ''
@@ -432,7 +433,7 @@
             removeOldNixChroot.${cluster}
           ] (__readFile ../../../packaging/linux-self-extracting-archive.sh);
         script = __replaceStrings ["1010101010"] [(toString (1000000000 + __stringLength scriptTemplate))] scriptTemplate;
-        version = (builtins.fromJSON (builtins.readFile ../../../package.json)).version;
+        version = sourceLib.versionFor cluster;
       in
         pkgs.runCommand "daedalus-${cluster}-installer" {
           inherit script;

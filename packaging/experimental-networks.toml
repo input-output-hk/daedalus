@@ -5,6 +5,12 @@
 
 # Daedalus Dojo, on Musashi, the Leios testnet.
 [dojo]
+# The version of this build's packages, installer names and the application. The
+# major is the protocol version of the network the build runs; the minor moves on
+# a compatibility step (a network respin, a node or wallet pin move, a chain or
+# wallet database format change); the patch moves otherwise. Every published
+# build gets a new version. Numbers only: RPM and Arch versions reject a hyphen.
+version = "12.0.0"
 # The spaced name is "Daedalus " followed by this.
 install-suffix = "Dojo"
 # The network this build runs on. The product directories stay the same when

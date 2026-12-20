@@ -214,6 +214,8 @@
               dpkg-deb --extract ${config.packages."deb-installer-${cluster}"}/*.deb deb
               (cd rpm && bsdtar --no-same-permissions -xf ${config.packages."rpm-installer-${cluster}"}/*.rpm)
               (cd arch && bsdtar --no-same-permissions -xf ${config.packages."arch-installer-${cluster}"}/*.pkg.tar.zst)
+              expect "the deb carries version ${sourceLib.versionFor cluster}" \
+                test "$(dpkg-deb -f ${config.packages."deb-installer-${cluster}"}/*.deb Version | cut -d+ -f1)" = ${lib.escapeShellArg (sourceLib.versionFor cluster)}
               for kind in deb rpm arch; do
                 every_line "$kind launcher" 'DAEDALUS_DIR[}"]/' "$kind/opt/daedalus/${cluster}/bin/daedalus"
               done

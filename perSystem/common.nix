@@ -39,6 +39,12 @@
         (cluster: builtins.elem targetSystem experimentalNetworks.${cluster}.platforms)
         (builtins.attrNames experimentalNetworks);
 
+      # The application version of a cluster's build: the version of its entry
+      # in the experimental networks file when it has one, otherwise the version
+      # in package.json.
+      versionFor = cluster:
+        experimentalNetworks.${cluster}.version or (builtins.fromJSON (builtins.readFile ../package.json)).version;
+
       # The directory that holds a cluster's state below the cluster's own
       # state directory: none for a release network, and "<network>-<respin>"
       # for an experimental one, so that neither a reset of its network nor

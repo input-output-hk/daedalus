@@ -16,7 +16,7 @@
       # no NixOS package or sandbox.
       experimentalClusters = sourceLib.experimentalClustersFor "x86_64-linux";
       genPackaged = lib.genAttrs (clusters ++ experimentalClusters);
-      inherit (linuxBuild) originalPackageJson daedalusJs newPackage;
+      inherit (linuxBuild) daedalusJs newPackage;
       genClusters = lib.genAttrs clusters;
       pilotProfiles = common.installerProducts.pilot.profiles;
       pilotLaunchers = import ../packaging/linux/pilot-launchers.nix {
@@ -30,7 +30,7 @@
           inherit pkgs lib cluster;
           bundle = systemPackageBundle.${cluster};
           icon = daedalusConfigs.${cluster}.installerConfig.iconPath.base + "/512x512.png";
-          version = originalPackageJson.version;
+          version = sourceLib.versionFor cluster;
           inherit (sourceLib) buildCounter buildRev buildRevShort;
           sourceDateEpoch = inputs.self.lastModified or sourceLib.daedalusEpoch;
         }

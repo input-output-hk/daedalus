@@ -475,7 +475,7 @@
           # DLLs an experimental network's node and wallet bring beyond the
           # ones below, from its entry in packaging/experimental-networks.toml.
           extraFiles = sourceLib.experimentalNetworks.${cluster}.windows.extra-files or [];
-          ver = originalPackageJson.version;
+          ver = sourceLib.versionFor cluster;
           verParts = lib.splitString "." ver;
           viProductVersion =
             if builtins.length verParts == 4
@@ -898,6 +898,7 @@
           patchedPackageJson = pkgs.writeText "package.json" (builtins.toJSON (
             pkgs.lib.recursiveUpdate originalPackageJson {
               productName = daedalusConfigs.${cluster}.installerConfig.spacedName;
+              version = sourceLib.versionFor cluster;
             }
           ));
           buildPhase = ''

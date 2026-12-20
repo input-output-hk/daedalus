@@ -115,6 +115,33 @@ fn resolve(reference: &str, verbose: bool) -> Result<Source> {
     })
 }
 
+/// The application version of an environment's build: the `version` of its
+/// table in the source's `packaging/experimental-networks.toml` when it has
+/// one, otherwise the version in `package.json`.
+fn environment_version(source_path: &Path, package_version: &str, env: &str) -> Result<String> {
+    let file = Path::new(source_path).join("packaging/experimental-networks.toml");
+    if !file.try_exists()? {
+        return Ok(package_version.into());
+    }
+    let text = fs::read_to_string(&file).context("reading experimental-networks.toml")?;
+    entry_version(&text, package_version, env)
+}
+
+fn entry_version(networks: &str, package_version: &str, env: &str) -> Result<String> {
+    let table: toml::Table = networks
+        .parse()
+        .context("parsing experimental-networks.toml")?;
+    match table.get(env).and_then(|entry| entry.get("version")) {
+        Some(version) => Ok(version
+            .as_str()
+            .with_context(|| {
+                format!("version of {env} in experimental-networks.toml is not a string")
+            })?
+            .into()),
+        None => Ok(package_version.into()),
+    }
+}
+
 fn require_repository_revision(rev: &str, repository: &str) -> Result<()> {
     // GitHub's archive endpoint can serve commits from any fork. Only refs
     // advertised by the upstream repository may authorize release source.
@@ -357,7 +384,7 @@ pub fn run(options: Options) -> Result<()> {
         "Resolving Daedalus source with Nix: {}",
         options.source_version
     );
-    let source = resolve(&options.source_version, options.verbose)?;
+    let mut source = resolve(&options.source_version, options.verbose)?;
     fs::create_dir_all(&options.installers_dir).context("creating release directory")?;
     let directory = options.installers_dir.canonicalize()?;
     ensure!(
@@ -389,6 +416,7 @@ pub fn run(options: Options) -> Result<()> {
         !env.is_empty() && env.bytes().all(|b| b.is_ascii_lowercase() || b == b'-'),
         "invalid release environment"
     );
+    source.version = environment_version(&source.path, &source.version, &env)?;
     ensure!(
         env != "pilot"
             || options.skip_code_sign
@@ -637,6 +665,58 @@ pub fn run(options: Options) -> Result<()> {
 #[cfg(test)]
 mod source_tests {
     use super::*;
+
+    const NETWORKS: &str =
+        "[dojo]\nversion = \"12.0.0\"\nnetwork = \"musashi\"\n\n[dojo.node]\nrev = \"abc\"\n";
+
+    #[test]
+    fn an_entry_with_a_version_gives_that_version() {
+        assert_eq!(entry_version(NETWORKS, "11.7.0", "dojo").unwrap(), "12.0.0");
+    }
+
+    #[test]
+    fn an_environment_without_an_entry_gives_the_package_version() {
+        assert_eq!(
+            entry_version(NETWORKS, "11.7.0", "mainnet").unwrap(),
+            "11.7.0"
+        );
+        assert_eq!(
+            entry_version("[dojo]\nnetwork = \"musashi\"\n", "11.7.0", "dojo").unwrap(),
+            "11.7.0"
+        );
+    }
+
+    #[test]
+    fn a_dojo_artifact_passes_name_validation() {
+        let source = Source {
+            flake: String::new(),
+            rev: "7cd045af4".repeat(5)[..40].into(),
+            nar_hash: String::new(),
+            version: "12.0.0".into(),
+            path: PathBuf::new(),
+        };
+        let name = "daedalus-12.0.0-89476-dojo-7cd045af4-x86_64-windows.exe";
+        validate_name(
+            Path::new(name),
+            Platform::from_filename(name).unwrap(),
+            &source,
+            "dojo",
+        )
+        .unwrap();
+        let mainnet = Source {
+            version: "11.7.0".into(),
+            ..source
+        };
+        assert!(
+            validate_name(
+                Path::new(name),
+                Platform::from_filename(name).unwrap(),
+                &mainnet,
+                "dojo"
+            )
+            .is_err()
+        );
+    }
     #[test]
     fn only_commits_reachable_from_advertised_branches_or_tags_are_accepted() {
         let upstream = tempfile::tempdir().unwrap();
