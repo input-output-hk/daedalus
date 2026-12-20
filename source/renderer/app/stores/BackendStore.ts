@@ -64,6 +64,9 @@ export default class BackendStore extends Store {
   @observable walletRestartCount = 0;
   @observable walletPort: number | null = null;
   @observable hasChain: boolean | null = null;
+  // Whether the watchdog's configuration has a Mithril block; null until
+  // the watchdog says
+  @observable mithrilAvailable: boolean | null = null;
   @observable nodeStartupPhase: string | null = null;
   @observable blockSyncProgress = {
     replayedBlock: 0,
@@ -251,6 +254,7 @@ export default class BackendStore extends Store {
         this.walletRestartCount = state.walletRestartCount;
         this.walletPort = state.walletPort;
         this.hasChain = state.hasChain;
+        this.mithrilAvailable = state.mithrilAvailable;
         this.nodeStartupPhase = state.nodeStartupPhase;
         this.blockSyncProgress = { ...state.blockSyncProgress };
         this.mithrilPhase = state.mithrilPhase;
@@ -617,15 +621,27 @@ export default class BackendStore extends Store {
     return 'ready';
   }
 
+  // Mithril sync, partial sync and rebuild are offered unless the watchdog
+  // said its configuration has no Mithril block. Without one it runs none of
+  // them: it ignores the request while it waits for the user's choice, and
+  // while the node runs it only stops the node and the wallet and starts
+  // them again.
+  @computed
+  get offersMithril(): boolean {
+    return this.mithrilAvailable !== false;
+  }
+
   // =============== ACTIONS ===============
   @action
   startMithril = () => {
+    if (!this.offersMithril) return;
     this._mithrilErrorDismissed = false;
     mithrilCommandChannel.send({ cmd: 'start_mithril' });
   };
 
   @action
   startMithrilForce = () => {
+    if (!this.offersMithril) return;
     this._mithrilErrorDismissed = false;
     mithrilCommandChannel.send({ cmd: 'start_mithril', force: true });
   };
@@ -643,6 +659,7 @@ export default class BackendStore extends Store {
   // rebuild replaces is no longer current.
   @action
   rebuildChain = () => {
+    if (!this.offersMithril) return;
     const picked = this._pendingChainPath;
     this.chainPathConfirmed = true;
     this._pendingChainPath = null;

@@ -105,6 +105,23 @@ describe('DaedalusDiagnostics', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('offers the Mithril sync and the rebuild', () => {
+    renderComponent();
+    expect(screen.getAllByText(/Mithril Sync/).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Rebuild blockchain data' })
+    ).toBeInTheDocument();
+  });
+
+  it('offers neither the Mithril sync nor the rebuild on a network without Mithril', () => {
+    renderComponent({ offersMithril: false });
+    expect(screen.queryByText(/Mithril Sync/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Rebuild blockchain data' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('No damage detected')).toBeInTheDocument();
+  });
+
   it('labels and launches an arbitrary URL as untrusted with the selected wallet', async () => {
     const onLaunchDapp = jest.fn(() => Promise.resolve());
     renderComponent({

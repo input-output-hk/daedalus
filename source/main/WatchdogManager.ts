@@ -48,6 +48,11 @@ export interface WatchdogState {
   };
 
   // Mithril
+  // Whether the watchdog's configuration has a Mithril block, as its
+  // watchdog_started event says; null until that event, or when the event
+  // does not say. Without one the watchdog runs no Mithril sync, so none is
+  // offered.
+  mithrilAvailable: boolean | null;
   mithrilPhase: string | null;
   mithrilProgress: MithrilProgress | null;
   // True while a Mithril download has stalled and the watchdog cannot reach
@@ -209,6 +214,7 @@ class WatchdogManager {
       walletPort: null,
       hasChain: null,
       nodeStartupPhase: null,
+      mithrilAvailable: null,
       blockSyncProgress: {
         replayedBlock: 0,
         validatingChunk: 0,
@@ -531,6 +537,10 @@ class WatchdogManager {
       case 'watchdog_started':
         s.watchdogPid = event.pid as number;
         s.nodeExtraArgs = (event.node_extra_args as string[]) ?? [];
+        // A watchdog older than the mithril field leaves it unknown, and an
+        // unknown answer keeps Mithril on offer.
+        s.mithrilAvailable =
+          typeof event.mithril === 'boolean' ? event.mithril : null;
         break;
 
       case 'chain_status':

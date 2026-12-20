@@ -1091,6 +1091,19 @@
           cardano-wallet-musl = common.walletBackends.upstream.packages.cardano-wallet;
           cardano-wallet-cip30-musl = common.walletBackends.cip30.packages.cardano-wallet;
           cardano-wallet-repairs-musl = common.walletBackends.repairs.packages.cardano-wallet;
-        };
+        }
+        # Experimental networks, for the targets their entries name.
+        // lib.listToAttrs (lib.concatMap (cluster: [
+          {
+            name = "daedalus-bridge-${cluster}";
+            value = common.daedalus-bridge.${cluster};
+          }
+        ]) (sourceLib.experimentalClustersFor "x86_64-linux"))
+        // lib.listToAttrs (lib.concatMap (cluster: [
+          {
+            name = "daedalus-bridge-x86_64-windows-${cluster}";
+            value = windowsBuild.daedalus-bridge.${cluster};
+          }
+        ]) (sourceLib.experimentalClustersFor "x86_64-windows"));
     });
 }

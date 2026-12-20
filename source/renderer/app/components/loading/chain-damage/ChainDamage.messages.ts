@@ -43,6 +43,13 @@ const messages: Record<string, ReactIntlMessage> = defineMessages({
     description:
       'Reassurance and description of the rebuild on the screen that offers to rebuild the blockchain data',
   },
+  bodyWithoutMithril: {
+    id: 'loading.chainDamage.bodyWithoutMithril',
+    defaultMessage:
+      '!!!Your wallets and funds are safe, and you do not need your recovery phrase. Mithril fast sync is not available on this network, so Daedalus cannot rebuild the blockchain data.',
+    description:
+      'Reassurance on the damaged blockchain data screen of a network without Mithril fast sync, which offers no rebuild',
+  },
   detail: {
     id: 'loading.chainDamage.detail',
     defaultMessage: '!!!Detected: {kind} at slot {slot}',

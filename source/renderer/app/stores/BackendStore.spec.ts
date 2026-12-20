@@ -1888,3 +1888,53 @@ describe('BackendStore wallet database repair', () => {
     expect(store.loadingPhase).toBe('wallet-db-damaged');
   });
 });
+
+describe('BackendStore without a Mithril configuration', () => {
+  const pollWithMithril = async (
+    store: BackendStore,
+    mithrilAvailable: boolean | null
+  ) => {
+    (getCachedBackendStatusChannel.request as jest.Mock).mockResolvedValue({
+      hasChain: true,
+      mithrilAvailable,
+      blockSyncProgress: {
+        replayedBlock: 0,
+        validatingChunk: 0,
+        pushingLedger: 0,
+      },
+    });
+    await store._pollBackendStatus();
+  };
+
+  beforeEach(() => {
+    (mithrilCommandChannel.send as jest.Mock).mockClear();
+  });
+
+  it('offers Mithril until the watchdog says its configuration has none', async () => {
+    const store = makeStore();
+    expect(store.offersMithril).toBe(true);
+    await pollWithMithril(store, true);
+    expect(store.offersMithril).toBe(true);
+    await pollWithMithril(store, false);
+    expect(store.offersMithril).toBe(false);
+  });
+
+  it('sends no Mithril sync, partial sync or rebuild', async () => {
+    const store = makeStore();
+    await pollWithMithril(store, false);
+    store.startMithril();
+    store.startMithrilForce();
+    store.rebuildChain();
+    expect(mithrilCommandChannel.send).not.toHaveBeenCalled();
+    expect(store.mithrilStarting).toBe(false);
+  });
+
+  it('still sends a sync from genesis', async () => {
+    const store = makeStore();
+    await pollWithMithril(store, false);
+    store.startNode();
+    expect(mithrilCommandChannel.send).toHaveBeenCalledWith({
+      cmd: 'start_node',
+    });
+  });
+});

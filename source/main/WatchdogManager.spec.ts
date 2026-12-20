@@ -329,6 +329,33 @@ describe('WatchdogManager Mithril error', () => {
   });
 });
 
+describe('WatchdogManager Mithril availability', () => {
+  it('is unknown until watchdog_started', () => {
+    const { manager } = makeManager();
+    expect(manager.getState().mithrilAvailable).toBeNull();
+  });
+
+  it.each([true, false])(
+    'takes mithril %s from watchdog_started',
+    (mithril) => {
+      const { manager, emit } = makeManager();
+      emit({
+        event: 'watchdog_started',
+        pid: 1,
+        node_extra_args: [],
+        mithril,
+      });
+      expect(manager.getState().mithrilAvailable).toBe(mithril);
+    }
+  );
+
+  it('stays unknown when watchdog_started does not say', () => {
+    const { manager, emit } = makeManager();
+    emit({ event: 'watchdog_started', pid: 1, node_extra_args: [] });
+    expect(manager.getState().mithrilAvailable).toBeNull();
+  });
+});
+
 describe('WatchdogManager chain damage', () => {
   const damage = {
     event: 'chain_damage',

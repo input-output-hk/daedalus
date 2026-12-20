@@ -7,9 +7,11 @@ import { MAX_TRANSACTIONS_ON_SUMMARY_PAGE } from '../../config/numbersConfig';
 import AssetSettingsDialog from '../../components/assets/AssetSettingsDialog';
 import WalletTransactionsList from '../../components/wallet/transactions/WalletTransactionsList';
 import WalletSummary from '../../components/wallet/summary/WalletSummary';
+import WalletFaucetNotice from '../../components/wallet/summary/WalletFaucetNotice';
 import WalletNoTransactions from '../../components/wallet/transactions/WalletNoTransactions';
 import VerticalFlexContainer from '../../components/layout/VerticalFlexContainer';
 import { ROUTES } from '../../routes-config';
+import { WalletSyncStateStatuses } from '../../domains/Wallet';
 import { formattedWalletAmount } from '../../utils/formatters';
 import { getNetworkExplorerUrlByType } from '../../utils/network';
 import { WALLET_ASSETS_ENABLED } from '../../config/walletsConfig';
@@ -198,6 +200,12 @@ class WalletSummaryPage extends Component<Props> {
           onViewAllButtonClick={onViewAllButtonClick}
           tokenFavorites={favorites}
           onToggleFavorite={onToggleFavorite.trigger}
+        />
+        <WalletFaucetNotice
+          faucetUrl={global.faucetUrl}
+          isSynced={wallet.syncState?.status === WalletSyncStateStatuses.READY}
+          amount={wallet.amount}
+          onOpenExternalLink={openExternalLink}
         />
         {walletTransactions}
       </VerticalFlexContainer>

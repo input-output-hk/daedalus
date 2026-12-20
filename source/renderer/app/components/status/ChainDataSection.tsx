@@ -70,6 +70,9 @@ export const formatChainDataStatus = (
 type Props = {
   chainDamage: ChainDamage | null;
   isActionBlocked: boolean;
+  // False when the watchdog has no Mithril configuration, so no rebuild
+  // can run and only the status is shown
+  offersRebuild?: boolean;
   onRestoreFocus: () => void;
   onRebuildChain: () => void;
 };
@@ -105,7 +108,7 @@ export default class ChainDataSection extends Component<Props, State> {
   };
 
   render() {
-    const { isActionBlocked } = this.props;
+    const { isActionBlocked, offersRebuild = true } = this.props;
     const { isShowingConfirmation } = this.state;
     const { intl } = this.context;
 
@@ -161,15 +164,17 @@ export default class ChainDataSection extends Component<Props, State> {
             >
               {formatChainDataStatus(intl, this.props.chainDamage)}
             </div>
-            <button
-              className={styles.mithrilPartialSyncButton}
-              disabled={isActionBlocked}
-              onClick={this.showConfirmation}
-              type="button"
-            >
-              {intl.formatMessage(messages.rebuildButton)}
-            </button>
-            {isActionBlocked && (
+            {offersRebuild && (
+              <button
+                className={styles.mithrilPartialSyncButton}
+                disabled={isActionBlocked}
+                onClick={this.showConfirmation}
+                type="button"
+              >
+                {intl.formatMessage(messages.rebuildButton)}
+              </button>
+            )}
+            {offersRebuild && isActionBlocked && (
               <div className={styles.mithrilPartialSyncHint}>
                 {intl.formatMessage(messages.rebuildHintBlocked)}
               </div>

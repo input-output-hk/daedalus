@@ -204,6 +204,7 @@ export class DaedalusDiagnosticsDialog extends Component<Props> {
           chainDamage={backend.lastChainDamage}
           isNodeHeld={backend.nodeHeld}
           onRebuildChain={this.handleRebuildChain}
+          offersMithril={backend.offersMithril}
         />
       </ReactModal>
     );

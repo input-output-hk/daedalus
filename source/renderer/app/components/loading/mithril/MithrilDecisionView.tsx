@@ -13,6 +13,9 @@ interface Props {
   // A Mithril install began changing the blockchain data and did not finish,
   // without removing old data
   installUnfinished?: boolean;
+  // False when the watchdog has no Mithril configuration: only the sync from
+  // genesis is offered
+  offersMithril?: boolean;
   onAccept(): void;
   onDecline(): void;
 }
@@ -22,14 +25,22 @@ interface Context {
 }
 
 function MithrilDecisionView(
-  { chainRemoved, installUnfinished, onAccept, onDecline }: Props,
+  {
+    chainRemoved,
+    installUnfinished,
+    offersMithril = true,
+    onAccept,
+    onDecline,
+  }: Props,
   { intl }: Context
 ) {
   return (
     <div className={styles.root}>
       <div className={styles.header}>
         <h1 id={MITHRIL_DECISION_HEADING_ID}>
-          {intl.formatMessage(messages.title)}
+          {intl.formatMessage(
+            offersMithril ? messages.title : messages.genesisOnlyTitle
+          )}
         </h1>
         {chainRemoved && (
           <p>{intl.formatMessage(messages.decisionChainRemovedNotice)}</p>
@@ -37,7 +48,13 @@ function MithrilDecisionView(
         {!chainRemoved && installUnfinished && (
           <p>{intl.formatMessage(messages.decisionInstallUnfinishedNotice)}</p>
         )}
-        <p>{intl.formatMessage(messages.description)}</p>
+        <p>
+          {intl.formatMessage(
+            offersMithril
+              ? messages.description
+              : messages.genesisOnlyDescription
+          )}
+        </p>
       </div>
 
       <div className={styles.actions}>
@@ -47,12 +64,14 @@ function MithrilDecisionView(
           label={intl.formatMessage(messages.decline)}
           onClick={onDecline}
         />
-        <Button
-          className={styles.primaryAction}
-          skin={ButtonSkin}
-          label={intl.formatMessage(messages.accept)}
-          onClick={onAccept}
-        />
+        {offersMithril && (
+          <Button
+            className={styles.primaryAction}
+            skin={ButtonSkin}
+            label={intl.formatMessage(messages.accept)}
+            onClick={onAccept}
+          />
+        )}
       </div>
     </div>
   );

@@ -13,8 +13,13 @@ class ChainDamageContainer extends Component<InjectedProps> {
   };
 
   render() {
-    const { chainDamage, nodeHeld, rebuildChain, dismissChainDamage } =
-      this.props.stores.backend;
+    const {
+      chainDamage,
+      nodeHeld,
+      offersMithril,
+      rebuildChain,
+      dismissChainDamage,
+    } = this.props.stores.backend;
     if (chainDamage == null) return null;
 
     // Not now would leave a loading screen waiting for a node the watchdog
@@ -25,6 +30,7 @@ class ChainDamageContainer extends Component<InjectedProps> {
           damage={chainDamage}
           onRebuild={rebuildChain}
           onDismiss={nodeHeld ? undefined : dismissChainDamage}
+          offersRebuild={offersMithril}
         />
       </div>
     );

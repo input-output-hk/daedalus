@@ -51,27 +51,38 @@
 //!
 //! For the in-memory backend (`V2InMemory`) it mirrors two versions, which
 //! decode a snapshot's state differently: ouroboros-consensus 5.5.0.0, which
-//! cardano-node 11.2.4 is built with, and its `leios-main` branch at
-//! ee9649b0d1e1, which cardano-node 644be6202a64 is built with. The steps
-//! above are the same in both, with one addition on `leios-main`: while it
-//! validates the most recent chunk it also checks each block's external
-//! completeness against its parent, which it does not know for the first
-//! block of the chunk, so the chunk that holds the tip is the same. The
-//! backend is `Storage.LedgerDB.V2.InMemory.loadSnapshot`, which skips a
+//! cardano-node 11.2.4 is built with, and 6.0.0.0, which cardano-node 11.3.0
+//! is built with. In 6.0.0.0 the in-memory backend, the snapshot decoder,
+//! the validation and the iterator of the ImmutableDB and the choice of
+//! snapshot are those of the `leios-main` branch at ee9649b0d1e1, which
+//! cardano-node 644be6202a64 is built with. The steps above are the same in
+//! both versions, with one addition in 6.0.0.0: while it validates the most
+//! recent chunk it also checks each block's external completeness against
+//! its parent, which it does not know for the first block of the chunk, so
+//! the chunk that holds the tip is the same. The backend is
+//! `Storage.LedgerDB.V2.InMemory.loadSnapshot`, which skips a
 //! `ledger/<name>` that is a file, a missing or invalid `meta`, or a backend
 //! other than `utxohd-mem`. It then decodes `state` and skips a state its
 //! decoder rejects (`Storage.LedgerDB.Snapshots`, `Util.Versioned`): in
 //! 5.5.0.0 `decodeLBackwardsCompatible` takes encoding version 1 and the
-//! older unversioned list of three, and on `leios-main` `decodeL` takes
-//! version 2 only. It reads the `tables` file whole
-//! (`Util.CBOR.readIncremental`), and a missing one makes the node fail with
-//! another error. Last, it skips the snapshot when the checksum in `meta` is
-//! not `Util.CRC.crcOfConcat` of the CRC32s of `state` and `tables`: the
-//! CRC32 of the two numbers written out in decimal, one after the other. The
-//! check reads the encoding version from the first two bytes of `state` and
-//! walks the snapshots once for each version. Where the two would do
+//! older unversioned list of three, and in 6.0.0.0 `decodeL` takes version 2
+//! only. It reads the `tables` file whole (`Util.CBOR.readIncremental`), and
+//! a missing one makes the node fail with another error. Last, it skips the
+//! snapshot when the checksum in `meta` is not `Util.CRC.crcOfConcat` of the
+//! CRC32s of `state` and `tables`: the CRC32 of the two numbers written out
+//! in decimal, one after the other. The check reads the encoding version
+//! from the first two bytes of `state`.
+//!
+//! The watchdog configuration may name the encoding of the node it starts
+//! (`node.ledger_snapshot_encoding`): 1 for 5.5.0.0 and 2 for 6.0.0.0. The
+//! in-memory check then walks the snapshots as that version does. Without it
+//! the check walks them once for each version, and where the two would do
 //! different things, one stopping on a missing ledger point and the other
-//! starting, it cannot tell which one runs, so the node is started.
+//! starting, it cannot tell which one runs, so the node is started. With the
+//! encoding named, the LSM check also skips a snapshot whose state that
+//! version's decoder rejects: in both versions
+//! `Storage.LedgerDB.V2.LSM.loadSnapshot` decodes `state` after it reads
+//! `meta` and before it reads `utxoSize`, with the decoder above.
 //!
 //! The check compares slots, not hashes. The hash of the snapshot's block is
 //! inside the encoded ledger state in its `state` file, which the check does
@@ -125,7 +136,8 @@ pub async fn check_before_start(config: &WatchdogConfig) -> Verdict {
         Ok(db) => db,
         Err(reason) => return Verdict::Unknown(reason),
     };
-    tokio::task::spawn_blocking(move || check(&db, &storage))
+    let encoding = config.node.ledger_snapshot_encoding;
+    tokio::task::spawn_blocking(move || check(&db, &storage, encoding))
         .await
         .unwrap_or_else(|e| Verdict::Unknown(format!("the check did not finish: {e}")))
 }
@@ -170,18 +182,30 @@ fn database_path(args: &[String], cwd: &Path) -> Result<PathBuf, String> {
     })
 }
 
-/// The verdict for the database in `db`. It reads files, so it blocks.
-pub fn check(db: &Path, storage: &NodeStorage) -> Verdict {
-    decide(db, storage).unwrap_or_else(Verdict::Unknown)
+/// The verdict for the database in `db`, for a node whose snapshots have
+/// ledger state encoding `encoding`, or either when it is None. It reads
+/// files, so it blocks.
+pub fn check(db: &Path, storage: &NodeStorage, encoding: Option<u8>) -> Verdict {
+    decide(db, storage, encoding).unwrap_or_else(Verdict::Unknown)
 }
 
-fn decide(db: &Path, storage: &NodeStorage) -> Result<Verdict, String> {
+fn decide(db: &Path, storage: &NodeStorage, encoding: Option<u8>) -> Result<Verdict, String> {
     let lsm = match &storage.backend {
         LedgerBackend::Lsm(dir) => Some(db.join(dir)),
         LedgerBackend::InMemory => None,
         LedgerBackend::Other(name) => {
             return Err(format!(
                 "the node's LedgerDB backend is {name}, which this check does not cover"
+            ));
+        }
+    };
+    let consensus = match encoding {
+        None => None,
+        Some(1) => Some(Consensus::V5_5),
+        Some(2) => Some(Consensus::V6_0),
+        Some(other) => {
+            return Err(format!(
+                "the node's ledger snapshot encoding is {other}, which this check does not know"
             ));
         }
     };
@@ -207,12 +231,12 @@ fn decide(db: &Path, storage: &NodeStorage) -> Result<Verdict, String> {
     };
     match lsm {
         Some(lsm) => replay.start(
-            "the node",
-            |dir, name| load(dir, &lsm, name),
+            consensus.map_or("the node", Consensus::node),
+            |dir, name| load(dir, &lsm, name, consensus),
             |dir| file_crc(&dir.join("state")),
             "its state does not match the checksum in its meta file",
         ),
-        None => in_memory(&replay),
+        None => in_memory(&replay, consensus),
     }
 }
 
@@ -549,8 +573,9 @@ enum Load {
 }
 
 /// What `Storage.LedgerDB.V2.LSM.loadSnapshot` does with the snapshot in
-/// `dir`, named `name`, with the LSM database in `lsm`.
-fn load(dir: &Path, lsm: &Path, name: &str) -> Result<Load, String> {
+/// `dir`, named `name`, with the LSM database in `lsm`, in the given version
+/// of ouroboros-consensus, or without decoding the state when it is None.
+fn load(dir: &Path, lsm: &Path, name: &str, consensus: Option<Consensus>) -> Result<Load, String> {
     if is_file(dir)? {
         return Ok(Load::Skipped(
             "it is a file, which the node takes for a snapshot of an older format".to_string(),
@@ -567,6 +592,11 @@ fn load(dir: &Path, lsm: &Path, name: &str) -> Result<Load, String> {
         Load::Loads { checksum } => checksum,
         skipped => return Ok(skipped),
     };
+    if let Some(consensus) = consensus {
+        if let Some(why) = state_rejected(dir, consensus)? {
+            return Ok(Load::Skipped(why));
+        }
+    }
     let utxo_size_path = dir.join("utxoSize");
     if !is_file(&utxo_size_path)? {
         return Ok(Load::Skipped("it has no utxoSize file".to_string()));
@@ -591,22 +621,24 @@ fn load(dir: &Path, lsm: &Path, name: &str) -> Result<Load, String> {
     }
 }
 
-/// A version of ouroboros-consensus whose in-memory backend the check
+/// A version of ouroboros-consensus whose snapshot loading the check
 /// mirrors. They decode a snapshot's state differently.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Consensus {
-    /// 5.5.0.0, which cardano-node 11.2.4 is built with.
+    /// 5.5.0.0, which cardano-node 11.2.4 is built with. It writes encoding
+    /// version 1 and also reads the older unversioned form.
     V5_5,
-    /// The `leios-main` branch at ee9649b0d1e1, which cardano-node
-    /// 644be6202a64 is built with.
-    LeiosMain,
+    /// 6.0.0.0, which cardano-node 11.3.0 is built with. It writes and reads
+    /// encoding version 2 only, as the `leios-main` branch at ee9649b0d1e1
+    /// does.
+    V6_0,
 }
 
 impl Consensus {
     fn node(self) -> &'static str {
         match self {
             Consensus::V5_5 => "cardano-node 11.2.4",
-            Consensus::LeiosMain => "cardano-node 644be6202a64",
+            Consensus::V6_0 => "cardano-node 11.3.0",
         }
     }
 
@@ -617,7 +649,7 @@ impl Consensus {
     fn rejects(self, encoding: &StateEncoding) -> Result<Option<String>, String> {
         match (self, encoding) {
             (Consensus::V5_5, StateEncoding::Version(1))
-            | (Consensus::LeiosMain, StateEncoding::Version(2)) => Ok(None),
+            | (Consensus::V6_0, StateEncoding::Version(2)) => Ok(None),
             (_, StateEncoding::Version(v)) => Ok(Some(format!(
                 "its state has encoding version {v}, which {} does not decode",
                 self.node()
@@ -626,7 +658,7 @@ impl Consensus {
                 "is in the unversioned form, which {} may still decode",
                 self.node()
             )),
-            (Consensus::LeiosMain, StateEncoding::Unversioned) => Ok(Some(format!(
+            (Consensus::V6_0, StateEncoding::Unversioned) => Ok(Some(format!(
                 "its state is in the unversioned form, which {} does not decode",
                 self.node()
             ))),
@@ -676,9 +708,9 @@ fn state_encoding(head: &[u8]) -> StateEncoding {
     }
 }
 
-/// The verdict for the in-memory backend: the one both versions reach, or
-/// none when they differ.
-fn in_memory(replay: &Replay) -> Result<Verdict, String> {
+/// The verdict for the in-memory backend: the one the given version reaches,
+/// or without one, the one both versions reach, or none when they differ.
+fn in_memory(replay: &Replay, consensus: Option<Consensus>) -> Result<Verdict, String> {
     let verdict = |consensus: Consensus| {
         replay.start(
             consensus.node(),
@@ -692,7 +724,10 @@ fn in_memory(replay: &Replay) -> Result<Verdict, String> {
             "its state and tables do not match the checksum in its meta file",
         )
     };
-    let (older, leios) = (Consensus::V5_5, Consensus::LeiosMain);
+    if let Some(consensus) = consensus {
+        return verdict(consensus).map_err(|e| format!("for {}: {e}", consensus.node()));
+    }
+    let (older, leios) = (Consensus::V5_5, Consensus::V6_0);
     let a = verdict(older).map_err(|e| format!("for {}: {e}", older.node()))?;
     let b = verdict(leios).map_err(|e| format!("for {}: {e}", leios.node()))?;
     match (a, b) {
@@ -748,22 +783,8 @@ fn load_in_memory(dir: &Path, consensus: Consensus) -> Result<Load, String> {
         Load::Loads { checksum } => checksum,
         skipped => return Ok(skipped),
     };
-    // The node decodes the state before it reads the tables. A missing or
-    // unreadable state file makes it fail with another error.
-    let state = dir.join("state");
-    let mut head = Vec::new();
-    fs::File::open(&state)
-        .and_then(|f| f.take(2).read_to_end(&mut head))
-        .map_err(|e| {
-            format!(
-                "cannot read {}, so the node would fail with another error: {e}",
-                state.display()
-            )
-        })?;
-    if let Some(why) = consensus
-        .rejects(&state_encoding(&head))
-        .map_err(|why| format!("{} {why}", state.display()))?
-    {
+    // The node decodes the state before it reads the tables.
+    if let Some(why) = state_rejected(dir, consensus)? {
         return Ok(Load::Skipped(why));
     }
     let tables = dir.join("tables");
@@ -779,6 +800,26 @@ fn load_in_memory(dir: &Path, consensus: Consensus) -> Result<Load, String> {
         )),
         Err(e) => Err(format!("cannot read {}: {e}", tables.display())),
     }
+}
+
+/// Whether the given version's decoder rejects the `state` file of the
+/// snapshot in `dir`: why when it does, None when it decodes it, and an error
+/// when that is not certain. A missing or unreadable state file makes the
+/// node fail with another error.
+fn state_rejected(dir: &Path, consensus: Consensus) -> Result<Option<String>, String> {
+    let state = dir.join("state");
+    let mut head = Vec::new();
+    fs::File::open(&state)
+        .and_then(|f| f.take(2).read_to_end(&mut head))
+        .map_err(|e| {
+            format!(
+                "cannot read {}, so the node would fail with another error: {e}",
+                state.display()
+            )
+        })?;
+    consensus
+        .rejects(&state_encoding(&head))
+        .map_err(|why| format!("{} {why}", state.display()))
 }
 
 /// `Util.CRC.crcOfConcat`: the CRC32 of the two checksums written out in
@@ -1018,7 +1059,17 @@ mod tests {
         }
 
         fn check(&self) -> Verdict {
-            check(&self.0, &storage())
+            check(&self.0, &storage(), None)
+        }
+
+        /// The verdict for a node with the given backend whose snapshots
+        /// have ledger state encoding `encoding`.
+        fn check_for(&self, backend: LedgerBackend, encoding: Option<u8>) -> Verdict {
+            let storage = NodeStorage {
+                chunk_slots: CHUNK_SLOTS,
+                backend,
+            };
+            check(&self.0, &storage, encoding)
         }
 
         fn immutable(&self, chunk: u64, kind: &str) -> PathBuf {
@@ -1094,9 +1145,20 @@ mod tests {
         /// that carries the state's CRC32, `utxoSize`, and the LSM table
         /// snapshot.
         fn snapshot(&self, name: &str) {
+            self.snapshot_with_state(name, format!("ledger state {name}").into_bytes());
+        }
+
+        /// A ledger snapshot as `snapshot` writes it, with its state in
+        /// encoding `version`.
+        fn lsm_snapshot(&self, name: &str, version: u8) {
+            let mut state = vec![0x82, version];
+            state.extend_from_slice(format!("ledger state {name}").as_bytes());
+            self.snapshot_with_state(name, state);
+        }
+
+        fn snapshot_with_state(&self, name: &str, state: Vec<u8>) {
             let dir = self.snapshot_dir(name);
             fs::create_dir_all(&dir).unwrap();
-            let state = format!("ledger state {name}").into_bytes();
             fs::write(dir.join("state"), &state).unwrap();
             self.meta(
                 name,
@@ -1115,11 +1177,7 @@ mod tests {
         }
 
         fn check_mem(&self) -> Verdict {
-            let storage = NodeStorage {
-                chunk_slots: CHUNK_SLOTS,
-                backend: LedgerBackend::InMemory,
-            };
-            check(&self.0, &storage)
+            self.check_for(LedgerBackend::InMemory, None)
         }
 
         /// A ledger snapshot as the in-memory backend writes it: `state` in
@@ -1145,7 +1203,7 @@ mod tests {
 
         /// Snapshots at slot `slot` in both encodings: `<slot>` in version
         /// 1, which only 5.5.0.0 decodes, and `<slot>_leios` in version 2,
-        /// which only leios-main decodes. Each version skips the other's.
+        /// which only 6.0.0.0 decodes. Each version skips the other's.
         fn mem_pair(&self, slot: &str) {
             self.mem_snapshot(slot, 1);
             self.mem_snapshot(&format!("{slot}_leios"), 2);
@@ -1510,14 +1568,14 @@ mod tests {
             chunk_slots: CHUNK_SLOTS,
             backend: LedgerBackend::Other("V1LMDB".to_string()),
         };
-        assert!(unknown(check(&db.0, &storage)).contains("V1LMDB"));
+        assert!(unknown(check(&db.0, &storage, None)).contains("V1LMDB"));
     }
 
     // ── The in-memory backend ─────────────────────────────────────────────
 
     #[test]
     fn in_memory_refuses_when_both_versions_stop() {
-        // "50" is read by 5.5.0.0 only and "50_leios" by leios-main only;
+        // "50" is read by 5.5.0.0 only and "50_leios" by 6.0.0.0 only;
         // both name slot 50, which holds no block.
         let db = Db::with_hole("mem-missing");
         db.mem_pair("50");
@@ -1689,7 +1747,7 @@ mod tests {
 
     #[test]
     fn in_memory_reads_the_tables_only_after_a_state_it_decodes() {
-        // Version 2 is read by leios-main only, so 5.5.0.0 skips the snapshot
+        // Version 2 is read by 6.0.0.0 only, so 5.5.0.0 skips the snapshot
         // without the tables and the other version cannot be told.
         for version in [1, 2] {
             let db = Db::with_hole("mem-no-tables");
@@ -1698,11 +1756,7 @@ mod tests {
             db.mem_pair("30");
             let reason = unknown(db.check_mem());
             assert!(reason.contains("tables is missing"), "{reason}");
-            let node = if version == 1 {
-                "11.2.4"
-            } else {
-                "644be6202a64"
-            };
+            let node = if version == 1 { "11.2.4" } else { "11.3.0" };
             assert!(
                 reason.contains(&format!("for cardano-node {node}:")),
                 "{reason}"
@@ -1859,5 +1913,132 @@ mod tests {
     fn crc32_is_the_zlib_checksum() {
         assert_eq!(crc(b"123456789"), 0xCBF4_3926);
         assert_eq!(crc(b""), 0);
+    }
+
+    // ── The node's snapshot encoding ──────────────────────────────────────
+
+    #[test]
+    fn in_memory_refuses_for_the_named_encoding_alone() {
+        // Without the encoding the versions differ on this database, so the
+        // node starts; with it the check follows the one version.
+        let db = Db::with_hole("mem-named-2");
+        db.mem_snapshot("50", 2);
+        assert!(unknown(db.check_mem()).contains("differ on this database"));
+        assert_eq!(
+            db.check_for(LedgerBackend::InMemory, Some(2)),
+            Verdict::BlockMissing { slot: 50 }
+        );
+        let reason = starts(db.check_for(LedgerBackend::InMemory, Some(1)));
+        assert!(reason.contains("from genesis"), "{reason}");
+
+        let db = Db::with_hole("mem-named-1");
+        db.mem_snapshot("50", 1);
+        assert_eq!(
+            db.check_for(LedgerBackend::InMemory, Some(1)),
+            Verdict::BlockMissing { slot: 50 }
+        );
+        let reason = starts(db.check_for(LedgerBackend::InMemory, Some(2)));
+        assert!(reason.contains("from genesis"), "{reason}");
+    }
+
+    #[test]
+    fn in_memory_skips_the_other_encoding_for_the_named_one() {
+        // 5.5.0.0 replays from version 1 at slot 150, whose block is
+        // present; 6.0.0.0 skips it and replays from version 2 at slot 50,
+        // whose block is missing.
+        let db = Db::with_hole("mem-named-skip");
+        db.mem_snapshot("150", 1);
+        db.mem_snapshot("50", 2);
+        assert_eq!(
+            db.check_for(LedgerBackend::InMemory, Some(2)),
+            Verdict::BlockMissing { slot: 50 }
+        );
+        let reason = starts(db.check_for(LedgerBackend::InMemory, Some(1)));
+        assert!(reason.contains("snapshot 150 is in chunk 1"), "{reason}");
+    }
+
+    #[test]
+    fn in_memory_verdicts_reached_by_both_versions_hold_for_each() {
+        let db = Db::with_hole("mem-named-both");
+        db.mem_pair("50");
+        for encoding in [None, Some(1), Some(2)] {
+            assert_eq!(
+                db.check_for(LedgerBackend::InMemory, encoding),
+                Verdict::BlockMissing { slot: 50 },
+                "{encoding:?}"
+            );
+        }
+        let db = Db::with_hole("mem-named-present");
+        db.mem_pair("150");
+        for encoding in [None, Some(1), Some(2)] {
+            let reason = starts(db.check_for(LedgerBackend::InMemory, encoding));
+            assert!(reason.contains("is in chunk 1"), "{encoding:?}: {reason}");
+        }
+    }
+
+    #[test]
+    fn in_memory_names_the_node_of_the_named_encoding() {
+        let db = Db::with_hole("mem-named-no-tables");
+        db.mem_snapshot("60", 2);
+        fs::remove_file(db.snapshot_dir("60").join("tables")).unwrap();
+        let reason = unknown(db.check_for(LedgerBackend::InMemory, Some(2)));
+        assert!(reason.contains("for cardano-node 11.3.0:"), "{reason}");
+        assert!(reason.contains("tables is missing"), "{reason}");
+    }
+
+    #[test]
+    fn lsm_skips_a_state_the_named_encoding_does_not_decode() {
+        let db = Db::with_hole("lsm-named-skip");
+        db.lsm_snapshot("60", 1);
+        db.lsm_snapshot("30", 2);
+        assert_eq!(
+            db.check_for(storage().backend, Some(2)),
+            Verdict::BlockMissing { slot: 30 }
+        );
+        assert_eq!(
+            db.check_for(storage().backend, Some(1)),
+            Verdict::BlockMissing { slot: 60 }
+        );
+        // Without the encoding the state is not decoded, as before.
+        assert_eq!(db.check(), Verdict::BlockMissing { slot: 60 });
+    }
+
+    #[test]
+    fn lsm_decodes_the_state_before_it_reads_utxo_size() {
+        // A state this check does not read, in a snapshot without utxoSize:
+        // with the encoding named it is decoded first, so the check cannot
+        // tell; without it the missing utxoSize skips the snapshot.
+        let db = Db::with_hole("lsm-named-order");
+        db.snapshot_with_state("60", vec![0x82, 0x18, 0x01]);
+        fs::remove_file(db.snapshot_dir("60").join("utxoSize")).unwrap();
+        db.lsm_snapshot("30", 2);
+        let reason = unknown(db.check_for(storage().backend, Some(2)));
+        assert!(reason.contains("encoding version in a form"), "{reason}");
+        assert_eq!(db.check(), Verdict::BlockMissing { slot: 30 });
+    }
+
+    #[test]
+    fn lsm_cannot_tell_from_a_state_the_named_encoding_may_decode() {
+        let db = Db::with_hole("lsm-named-unversioned");
+        db.snapshot_with_state("60", vec![0x83, 0x01]);
+        db.lsm_snapshot("30", 1);
+        let reason = unknown(db.check_for(storage().backend, Some(1)));
+        assert!(reason.contains("unversioned form"), "{reason}");
+        // 6.0.0.0 does not decode the unversioned form, so it skips it.
+        db.lsm_snapshot("40", 2);
+        assert_eq!(
+            db.check_for(storage().backend, Some(2)),
+            Verdict::BlockMissing { slot: 40 }
+        );
+    }
+
+    #[test]
+    fn cannot_tell_for_an_encoding_it_does_not_know() {
+        let db = Db::with_hole("named-unknown");
+        db.mem_pair("50");
+        for backend in [LedgerBackend::InMemory, storage().backend] {
+            let reason = unknown(db.check_for(backend, Some(3)));
+            assert!(reason.contains("ledger snapshot encoding is 3"), "{reason}");
+        }
     }
 }

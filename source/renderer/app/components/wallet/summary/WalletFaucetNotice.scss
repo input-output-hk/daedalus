@@ -1,0 +1,17 @@
+.component {
+  padding: 20px 20px 0;
+
+  .container {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .text {
+    color: var(--theme-bordered-box-text-color);
+    font-family: var(--font-light);
+    font-size: 16px;
+    line-height: 1.38;
+    margin-right: 20px;
+  }
+}

@@ -1584,6 +1584,7 @@ pub async fn run(
     emit(&Event::WatchdogStarted {
         pid: watchdog_pid,
         node_extra_args: wstate.node_extra_args.clone(),
+        mithril: config.mithril.is_some(),
     });
     info!(
         "watchdog state: chain_path={:?} electron_flags={:?} node_extra_args={:?}",

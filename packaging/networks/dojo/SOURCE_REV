@@ -1,0 +1,3 @@
+27df61a75a1f8dca1b81646bd0052d94e9f78911
+The files of testnet/config in input-output-hk/ouroboros-leios at the revision above, without alloy.template.
+One edit: config.json sets "ConsensusMode": "PraosMode" in place of "GenesisMode".

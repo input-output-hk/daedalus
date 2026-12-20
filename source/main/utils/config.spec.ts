@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 
-import { readDappRuntimeConfig } from './config';
+import { parseFaucetUrl, readDappRuntimeConfig } from './config';
 
 jest.mock('fs', () => ({ readFileSync: jest.fn() }));
 
@@ -231,3 +231,18 @@ it.each([
     );
   }
 );
+
+describe('parseFaucetUrl', () => {
+  it('keeps an https URL', () => {
+    expect(
+      parseFaucetUrl('https://faucet.leios.play.dev.cardano.org/basic-faucet')
+    ).toBe('https://faucet.leios.play.dev.cardano.org/basic-faucet');
+  });
+
+  it.each([[undefined], [''], ['http://faucet.example'], ['not a url']])(
+    'offers no faucet for %p',
+    (value) => {
+      expect(parseFaucetUrl(value)).toBeUndefined();
+    }
+  );
+});

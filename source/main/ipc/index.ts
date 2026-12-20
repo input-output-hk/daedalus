@@ -83,6 +83,7 @@ export default (window: BrowserWindow) => {
         walletPort: null,
         hasChain: null,
         nodeStartupPhase: null,
+        mithrilAvailable: null,
         blockSyncProgress: {
           replayedBlock: 0,
           validatingChunk: 0,

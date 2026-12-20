@@ -274,6 +274,7 @@ describe('SyncingConnectingPage Mithril prompt', () => {
             isStopping: false,
             requestedRestart: null,
             lastChainDamage: null,
+            offersMithril: true,
             ...backend,
           },
         }}
@@ -302,6 +303,26 @@ describe('SyncingConnectingPage Mithril prompt', () => {
         pushingLedger: 0,
       },
     });
+    expect(screen.queryByText('mithril prompt')).toBeNull();
+    expect(screen.getByText('syncing screen')).toBeInTheDocument();
+  });
+
+  const longReplay = {
+    mithrilSignificantlyBehind: null,
+    blockSyncProgress: {
+      replayedBlock: 40,
+      validatingChunk: 0,
+      pushingLedger: 0,
+    },
+  };
+
+  it('offers a Mithril sync during a long replay', () => {
+    renderPage(longReplay);
+    expect(screen.getByText('mithril prompt')).toBeInTheDocument();
+  });
+
+  it('offers no Mithril sync during a long replay on a network without Mithril', () => {
+    renderPage({ ...longReplay, offersMithril: false });
     expect(screen.queryByText('mithril prompt')).toBeNull();
     expect(screen.getByText('syncing screen')).toBeInTheDocument();
   });

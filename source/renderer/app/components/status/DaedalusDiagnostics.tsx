@@ -638,6 +638,9 @@ type Props = {
   // start it; a node restart runs that check again
   isNodeHeld: boolean;
   onRebuildChain: () => void;
+  // False when the watchdog has no Mithril configuration: the Mithril sync
+  // and the rebuild, which both need it, are not offered
+  offersMithril?: boolean;
 };
 type State = {
   isNodeRestarting: boolean;
@@ -810,6 +813,7 @@ class DaedalusDiagnostics extends Component<Props, State> {
       chainDamage,
       isNodeHeld,
       onRebuildChain,
+      offersMithril = true,
     } = this.props;
     const {
       platform,
@@ -1181,20 +1185,23 @@ class DaedalusDiagnostics extends Component<Props, State> {
               {getRow('cardanoNodeTimeCorrect', isNodeTimeCorrect)}
               {getRow('cardanoNodeSyncing', isNodeSyncing)}
               {getRow('cardanoNodeInSync', isNodeInSync)}
-              <MithrilPartialSyncSection
-                isActionBlocked={isMithrilPartialSyncWorking}
-                isBlockedByChainDamage={chainDamage != null}
-                isMithrilPartialSyncWorking={isMithrilPartialSyncWorking}
-                isSignificantlyBehind={isMithrilSignificantlyBehind}
-                isProbeFailed={isMithrilProbeFailed}
-                isAtOrPastSnapshot={isMithrilAtOrPastSnapshot}
-                behindByEpochs={mithrilBehindByEpochs}
-                onRestoreFocus={this.restoreDialogCloseOnEscKey}
-                onStartMithrilPartialSync={onStartMithrilPartialSync}
-              />
+              {offersMithril && (
+                <MithrilPartialSyncSection
+                  isActionBlocked={isMithrilPartialSyncWorking}
+                  isBlockedByChainDamage={chainDamage != null}
+                  isMithrilPartialSyncWorking={isMithrilPartialSyncWorking}
+                  isSignificantlyBehind={isMithrilSignificantlyBehind}
+                  isProbeFailed={isMithrilProbeFailed}
+                  isAtOrPastSnapshot={isMithrilAtOrPastSnapshot}
+                  behindByEpochs={mithrilBehindByEpochs}
+                  onRestoreFocus={this.restoreDialogCloseOnEscKey}
+                  onStartMithrilPartialSync={onStartMithrilPartialSync}
+                />
+              )}
               <ChainDataSection
                 chainDamage={chainDamage}
                 isActionBlocked={isMithrilPartialSyncWorking}
+                offersRebuild={offersMithril}
                 onRestoreFocus={this.restoreDialogCloseOnEscKey}
                 onRebuildChain={onRebuildChain}
               />

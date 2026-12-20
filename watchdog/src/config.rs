@@ -79,6 +79,13 @@ pub struct NodeConfig {
     /// The node peer watch. Absent, the watch is off.
     #[serde(default)]
     pub peer_watch: Option<NodePeerWatchConfig>,
+    /// The encoding version of the ledger state in the node's snapshots, for
+    /// the ledger point check before a node start: 1 for a node built with
+    /// ouroboros-consensus 5.5, which also reads the older unversioned form,
+    /// and 2 for one built with 6.0, which reads version 2 only. Absent, the
+    /// check considers both.
+    #[serde(default)]
+    pub ledger_snapshot_encoding: Option<u8>,
     /// Network magic of the cluster, which cardano-node writes to a new
     /// database's `protocolMagicId` file and requires of an existing one.
     /// Set by `WatchdogConfig::set_network_magic`; None when it is unknown.
@@ -524,9 +531,10 @@ pub async fn read_node_storage(node_args: &[String]) -> anyhow::Result<NodeStora
 /// The LedgerDB backend of a node configuration, read as cardano-node's
 /// `Cardano.Node.Configuration.POM` reads it: a missing section or `Backend`,
 /// or a null one, means `V2InMemory`, and a null `LSMDatabasePath` counts as
-/// absent. cardano-node 11.2.4 and 644be6202a64 read the section the same
-/// way. A configuration with a top-level `Configuration` key is the
-/// cardano-config envelope, which those nodes read with another parser
+/// absent. cardano-node 11.2.4 and cardano-node 11.3.0 (008eb71bd5f1) read
+/// the section the same way (`POM.hs:552-595` in 11.3.0). A configuration
+/// with a top-level `Configuration` key is the cardano-config envelope, which
+/// those nodes read with another parser
 /// (`Cardano.Node.Configuration.CardanoConfigResolve.classifyConfigurationFile`)
 /// and which this function does not read.
 fn ledger_backend(node_config: &serde_json::Value) -> anyhow::Result<LedgerBackend> {
@@ -1238,5 +1246,18 @@ mod tests {
         assert_eq!(w.no_peers_ms, 100);
         assert_eq!(w.max_restarts, 1);
         assert_eq!(w.metrics_interval_ms, 60_000);
+    }
+
+    #[test]
+    fn node_ledger_snapshot_encoding_is_read_when_given() {
+        let c: WatchdogConfig = serde_json::from_str(&minimal_json("")).unwrap();
+        assert_eq!(c.node.ledger_snapshot_encoding, None);
+        let json = r#"{
+            "node": {"exe":"n","args":[],"state_dir":"/","socket_path":"/s",
+                     "ledger_snapshot_encoding":2},
+            "wallet": {"exe":"w","args":[],"state_dir":"/"}
+        }"#;
+        let c: WatchdogConfig = serde_json::from_str(json).unwrap();
+        assert_eq!(c.node.ledger_snapshot_encoding, Some(2));
     }
 }

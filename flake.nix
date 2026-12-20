@@ -90,6 +90,21 @@
           jobNames = prefix: jobs: map (name: "${prefix}.${name}") (builtins.attrNames jobs);
           systemJobNames = prefix: jobs:
             lib.concatMap (system: jobNames "${prefix}.${system}" jobs.${system}) (builtins.attrNames jobs);
+
+          # Experimental networks whose entries ask for Hydra builds. Each gets
+          # a job set under `experimental-networks`, which none of the other
+          # jobs reads, so the network's pinned sources are fetched for its own
+          # jobs alone, and `experimental` collects them.
+          experimentalNetworks = builtins.fromTOML (builtins.readFile ./packaging/experimental-networks.toml);
+          experimentalClusters = builtins.filter (cluster: experimentalNetworks.${cluster}.hydra) (builtins.attrNames experimentalNetworks);
+          experimentalJobs = cluster: let
+            on = platform: lib.optionalAttrs (builtins.elem platform experimentalNetworks.${cluster}.platforms);
+          in {
+            bridge =
+              on "x86_64-linux" {x86_64-linux = self.packages.x86_64-linux."daedalus-bridge-${cluster}";}
+              // on "x86_64-windows" {x86_64-windows = self.packages.x86_64-linux."daedalus-bridge-x86_64-windows-${cluster}";};
+            checks.x86_64-linux = self.packages.x86_64-linux."${cluster}-checks";
+          };
         in {
           # Hydra resolves this named constituent per evaluation, ensuring
           # aggregate notifications follow the current source revision.
@@ -147,6 +162,16 @@
               ++ ["checks.x86_64-linux.pilot-windows-archive"]
               ++ jobNames "devshell" self.hydraJobs.devshell
               ++ systemJobNames "checks" (removeAttrs self.hydraJobs.checks ["x86_64-linux"])
+              ++ ["gitrev"];
+          };
+          experimental-networks = lib.genAttrs experimentalClusters experimentalJobs;
+          # The experimental networks' jobs. Nothing requires this aggregate,
+          # so their builds are reported without holding up a merge.
+          experimental = pkgs.releaseTools.aggregate {
+            name = "github-experimental";
+            meta.description = "Jobs of the experimental networks, built by Hydra and required by nothing";
+            constituents =
+              lib.concatMap (cluster: systemJobNames "experimental-networks.${cluster}" (experimentalJobs cluster)) experimentalClusters
               ++ ["gitrev"];
           };
         };

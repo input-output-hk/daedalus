@@ -14,6 +14,11 @@ export interface WatchdogState {
     validatingChunk: number;
     pushingLedger: number;
   };
+  // Whether the watchdog's configuration has a Mithril block, as its
+  // watchdog_started event says; null until that event, or when the event
+  // does not say. Without one the watchdog runs no Mithril sync, so none is
+  // offered.
+  mithrilAvailable: boolean | null;
   mithrilPhase: string | null;
   mithrilProgress: MithrilProgress | null;
   // True while a Mithril download has stalled and the watchdog cannot reach

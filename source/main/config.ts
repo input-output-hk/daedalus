@@ -9,7 +9,7 @@ import {
 } from './utils/directLaunch';
 import { parseNetworkMagic } from './utils/chainStorageValidate';
 import { DappLaunchPolicy } from './dapp/DappLaunchPolicy';
-import { readDappRuntimeConfig } from './utils/config';
+import { parseFaucetUrl, readDappRuntimeConfig } from './utils/config';
 
 const {
   isTest,
@@ -120,6 +120,8 @@ export const logsPrefix = process.env.DAEDALUS_LOGS_DIR ?? '';
 export const legacyStateDir = process.env.DAEDALUS_LEGACY_STATE_DIR ?? '';
 export const isFlight = process.env.DAEDALUS_IS_FLIGHT === 'true';
 export const smashUrl = process.env.DAEDALUS_SMASH_URL;
+// The network's faucet, from its entry; only an https URL is offered.
+export const faucetUrl = parseFaucetUrl(process.env.DAEDALUS_FAUCET_URL);
 export const updateMode = (process.env.DAEDALUS_UPDATE_MODE ??
   'system-package-disabled') as 'installer-managed' | 'system-package-disabled';
 export const updateRunnerBin = process.env.DAEDALUS_UPDATE_RUNNER ?? '';

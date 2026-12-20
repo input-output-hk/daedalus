@@ -1,0 +1,56 @@
+# Experimental networks, built beside the release networks of
+# installer-clusters.cfg. Their outputs stay out of `checks` and out of the
+# release jobs: Hydra builds them in the `experimental` aggregate, and their own
+# checks are `packages.x86_64-linux.dojo-checks`.
+
+# Daedalus Dojo, on Musashi, the Leios testnet.
+[dojo]
+# The spaced name is "Daedalus " followed by this.
+install-suffix = "Dojo"
+# The network this build runs on. The product directories stay the same when
+# the network changes; the state directory is named "<network>-<respin>" below
+# them, so a build never opens another network's or an older chain's state.
+network = "musashi"
+network-magic = 164
+# A reset of the network gets a new respin id. This one is the date of the
+# Shelley genesis systemStart, 2026-12-18T00:00:00Z.
+respin = "20261218"
+# The node's Prometheus port, apart from every release network's.
+metrics-port = 12835
+# Shown beside a synced wallet whose balance is zero.
+faucet = "https://faucet.leios.play.dev.cardano.org/basic-faucet"
+platforms = ["x86_64-linux", "x86_64-windows"]
+hydra = true
+# Asserted false by dojo-checks; it switches nothing.
+cip30 = false
+# Mithril fast sync is offered only by an entry with a mithril table of its own,
+# giving aggregator-url, genesis-vkey and ancillary-vkey. This entry has none,
+# so a dojo build offers no Mithril sync, and dojo-checks asserts that its
+# launcher configuration has no Mithril block.
+
+[dojo.config]
+# The node configuration and genesis files, copied into the repository.
+path = "packaging/networks/dojo"
+source-revision = "27df61a75a1f8dca1b81646bd0052d94e9f78911"
+
+[dojo.node]
+owner = "IntersectMBO"
+repo = "cardano-node"
+rev = "008eb71bd5f17b9b17dad1f45eadebb4d6f34971"
+# builtins.fetchTarball of https://github.com/<owner>/<repo>/archive/<rev>.tar.gz
+sha256 = "1mdbfp0hf5c8jccba397dgplgkhanavxhg3vaf39d9lkw7wgi7b4"
+# The encoding version of the ledger state in the node's snapshots, for the
+# watchdog's ledger snapshot check. This node builds ouroboros-consensus
+# 6.0.0.0, which writes version 2 and reads only version 2.
+ledger-snapshot-encoding = 2
+
+[dojo.wallet]
+owner = "se7en-labs-inc"
+repo = "cardano-wallet"
+rev = "c99903989487884928dcd6e9fbae99277e4a53c0"
+sha256 = "11v7imhdf5z60fgbfscdy4faam093vbm2nhhyqinpphj76ffzarn"
+
+[dojo.windows]
+# Files the Windows installer copies from the bridge beyond the ones it copies
+# for every network.
+extra-files = []
