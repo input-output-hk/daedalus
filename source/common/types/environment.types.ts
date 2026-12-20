@@ -13,6 +13,7 @@ export type Environment = {
   isVasilDev: boolean;
   isPreprod: boolean;
   isPreview: boolean;
+  isDojo: boolean;
   isShelleyQA: boolean;
   isDevelopment: boolean;
   build: string;
@@ -52,6 +53,7 @@ export const ALONZO_PURPLE = 'alonzo_purple';
 export const VASIL_DEV = 'vasil_dev';
 export const PREPROD = 'preprod';
 export const PREVIEW = 'preview';
+export const DOJO = 'dojo';
 export const MAC_OS = 'darwin';
 export const WINDOWS = 'win32';
 export const LINUX = 'linux';
@@ -61,17 +63,20 @@ export const OS_NAMES = {
   [LINUX]: 'Linux',
 };
 export type Platform = 'darwin' | 'darwin-arm' | 'win32' | 'linux';
-export type Network =
-  | 'mainnet'
-  | 'mainnet-flight'
-  | 'testnet'
-  | 'staging'
-  | 'shelley_qa'
-  | 'alonzo_purple'
-  | 'vasil_dev'
-  | 'preprod'
-  | 'preview'
-  | 'development';
+export const NETWORKS = [
+  'mainnet',
+  'mainnet-flight',
+  'testnet',
+  'staging',
+  'shelley_qa',
+  'alonzo_purple',
+  'vasil_dev',
+  'preprod',
+  'preview',
+  'dojo',
+  'development',
+] as const;
+export type Network = (typeof NETWORKS)[number];
 export const networkPrettyNames = {
   mainnet: 'Mainnet',
   testnet: 'Testnet',
@@ -81,6 +86,7 @@ export const networkPrettyNames = {
   vasil_dev: 'Vasil-Dev',
   preprod: 'Pre-Prod',
   preview: 'Preview',
+  dojo: 'Dojo',
   development: 'Development',
 };
 export type CpuThreadData = {

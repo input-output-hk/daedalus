@@ -6,6 +6,7 @@ const PACKAGE_CLUSTERS = [
   'mainnet-flight',
   'preprod',
   'preview',
+  'dojo',
   'selfnode',
 ] as const;
 type DappPackageCluster = (typeof PACKAGE_CLUSTERS)[number];

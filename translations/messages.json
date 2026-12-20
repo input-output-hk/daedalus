@@ -322,6 +322,11 @@
         "id": "environment.network.preview"
       },
       {
+        "defaultMessage": "!!!Dojo",
+        "description": "\"Dojo\" Cardano network",
+        "id": "environment.network.dojo"
+      },
+      {
         "defaultMessage": "!!!Development",
         "description": "\"development\" Cardano network",
         "id": "environment.network.development"
@@ -1540,6 +1545,11 @@
         "defaultMessage": "!!!Preview",
         "description": "Label for preview with version.",
         "id": "test.environment.previewLabel"
+      },
+      {
+        "defaultMessage": "!!!Dojo",
+        "description": "Label for dojo with version.",
+        "id": "test.environment.dojoLabel"
       },
       {
         "defaultMessage": "!!!Development vx",

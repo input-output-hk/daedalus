@@ -9,6 +9,7 @@ type NetworkFlags = {
   isTestnet?: boolean;
   isPreprod?: boolean;
   isPreview?: boolean;
+  isDojo?: boolean;
 };
 
 const renderWalletAdd = (flags: NetworkFlags, isProduction = true) => {
@@ -25,6 +26,7 @@ const renderWalletAdd = (flags: NetworkFlags, isProduction = true) => {
         isTestnet={false}
         isPreprod={false}
         isPreview={false}
+        isDojo={false}
         isProduction={isProduction}
         {...flags}
       />
@@ -42,6 +44,7 @@ describe('WalletAdd', () => {
     ['the legacy testnet', { isTestnet: true }],
     ['preprod', { isPreprod: true }],
     ['preview', { isPreview: true }],
+    ['dojo', { isDojo: true }],
   ])('enables wallet import on %s', (_name, flags) => {
     const { button, onImport } = renderWalletAdd(flags);
     fireEvent.click(button);

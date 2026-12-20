@@ -4,6 +4,7 @@ import {
   VASIL_DEV,
   PREPROD,
   PREVIEW,
+  DOJO,
   SHELLEY_QA,
   DEVELOPMENT,
   LINUX,
@@ -71,6 +72,7 @@ export const checkIsAlonzoPurple = (network: string) =>
 export const checkIsVasilDev = (network: string) => network === VASIL_DEV;
 export const checkIsPreprod = (network: string) => network === PREPROD;
 export const checkIsPreview = (network: string) => network === PREVIEW;
+export const checkIsDojo = (network: string) => network === DOJO;
 export const checkIsShelleyQA = (network: string) => network === SHELLEY_QA;
 export const checkIsStaging = (network: string) => network === STAGING;
 export const checkIsDevelopment = (network: string) => network === DEVELOPMENT;

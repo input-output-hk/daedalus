@@ -104,6 +104,7 @@ type Props = {
   isTestnet: boolean;
   isPreprod: boolean;
   isPreview: boolean;
+  isDojo: boolean;
   isProduction: boolean;
 };
 
@@ -117,6 +118,7 @@ class WalletAdd extends Component<Props> {
     isTestnet: false,
     isPreprod: false,
     isPreview: false,
+    isDojo: false,
   };
 
   render() {
@@ -131,6 +133,7 @@ class WalletAdd extends Component<Props> {
       isTestnet,
       isPreprod,
       isPreview,
+      isDojo,
       isProduction,
     } = this.props;
     const componentClasses = classnames([styles.component, 'WalletAdd']);
@@ -183,7 +186,7 @@ class WalletAdd extends Component<Props> {
               isDisabled={
                 isMaxNumberOfWalletsReached ||
                 (isProduction &&
-                  !(isMainnet || isTestnet || isPreprod || isPreview))
+                  !(isMainnet || isTestnet || isPreprod || isPreview || isDojo))
               }
             />
           </div>

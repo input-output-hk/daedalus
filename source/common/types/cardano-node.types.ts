@@ -7,6 +7,7 @@ import {
   VASIL_DEV,
   PREPROD,
   PREVIEW,
+  DOJO,
 } from './environment.types';
 
 export type NetworkNames =
@@ -18,6 +19,7 @@ export type NetworkNames =
   | 'vasil_dev'
   | 'preprod'
   | 'preview'
+  | 'dojo'
   | 'development'
   | string;
 export type PlatformNames = 'win32' | 'linux' | 'darwin' | string;
@@ -30,6 +32,7 @@ export const NetworkNameOptions = {
   vasil_dev: 'vasil_dev',
   preprod: 'preprod',
   preview: 'preview',
+  dojo: 'dojo',
   development: 'development',
 };
 
@@ -42,6 +45,7 @@ export const NetworkMagics: {
   vasil_dev: NetworkMagicType;
   preprod: NetworkMagicType;
   preview: NetworkMagicType;
+  dojo: NetworkMagicType;
   shelley_qa: NetworkMagicType;
 } = {
   [MAINNET]: [1, null],
@@ -51,6 +55,7 @@ export const NetworkMagics: {
   [VASIL_DEV]: [9, 0],
   [PREPROD]: [1, 0],
   [PREVIEW]: [2, 0],
+  [DOJO]: [164, 0],
   [SHELLEY_QA]: [3, 0],
 };
 

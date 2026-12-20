@@ -3,7 +3,7 @@ import { defineMessages, intlShape } from 'react-intl';
 import styles from './WalletTestEnvironmentLabel.scss';
 import type { networkType } from '../../types/networkTypes';
 
-const messages = defineMessages({
+export const messages = defineMessages({
   flight: {
     id: 'test.environment.daedalusFlightLabel',
     defaultMessage: '!!!Cardano mainnet - Daedalus Flight',
@@ -43,6 +43,11 @@ const messages = defineMessages({
     id: 'test.environment.previewLabel',
     defaultMessage: '!!!Preview',
     description: 'Label for preview with version.',
+  },
+  dojo: {
+    id: 'test.environment.dojoLabel',
+    defaultMessage: '!!!Dojo',
+    description: 'Label for dojo with version.',
   },
   development: {
     id: 'test.environment.developmentLabel',
