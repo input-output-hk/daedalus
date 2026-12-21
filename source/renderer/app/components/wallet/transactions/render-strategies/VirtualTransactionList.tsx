@@ -18,6 +18,9 @@ type Props = {
   rows: Row[];
   isLoadingSpinnerShown?: boolean;
   isSyncingSpinnerShown?: boolean;
+  // Height an expanded transaction carries beyond the base layout, such as a
+  // Dojo payment's "Time to block" section.
+  getExpandedRowExtraHeight?: (tx: WalletTransaction) => number;
 };
 type RowHeight = number;
 const GROUP_DATE_HEIGHT = 26;
@@ -110,10 +113,15 @@ class VirtualTransactionList extends Component<Props> {
     const txAddressesHeight = txAddressesCount * txSingleAddressHeight;
     // @ts-ignore ts-migrate(2339) FIXME: Property 'isLastInGroup' does not exist on type 'R... Remove this comment to see the full error message
     const txBottomMargin = row.isLastInGroup ? TX_LAST_IN_GROUP_MARGIN : 1;
+    const { getExpandedRowExtraHeight } = this.props;
+    const txExtraHeight = getExpandedRowExtraHeight
+      ? getExpandedRowExtraHeight(tx)
+      : 0;
     return (
       TX_EXPANDED_ROW_BASE_HEIGHT +
       txAddressesHeight +
       txIdHeightValue +
+      txExtraHeight +
       txBottomMargin
     );
   };

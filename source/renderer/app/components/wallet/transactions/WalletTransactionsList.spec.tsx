@@ -20,7 +20,10 @@ import {
   BrowserLocalStorageBridge,
   DiscreetModeFeatureProvider,
 } from '../../../features';
-import WalletTransactionsList from './WalletTransactionsList';
+import WalletTransactionsList, {
+  stopwatchDetailsHeight,
+} from './WalletTransactionsList';
+import { STOPWATCH_DETAILS_HEIGHT } from './TransactionStopwatch';
 import translations from '../../../i18n/locales/en-US.json';
 
 const transaction = (
@@ -56,7 +59,11 @@ const transaction = (
 const list = (
   transactions: WalletTransaction[],
   selectedTransactionId?: string,
-  deletePendingTransaction = jest.fn()
+  deletePendingTransaction = jest.fn(),
+  stopwatch: {
+    getSentAt?: (transactionId: string) => number | null;
+    slotLength?: number | null;
+  } = {}
 ) => (
   <StoryDecorator>
     <IntlProvider locale="en-US" messages={translations}>
@@ -88,6 +95,7 @@ const list = (
             isInternalAddress={(address: string) => address.includes('self')}
             analyticsTracker={noopAnalyticsTracker}
             onCopyAssetParam={jest.fn()}
+            {...stopwatch}
           />
         </DiscreetModeFeatureProvider>
       </BrowserLocalStorageBridge>
@@ -100,6 +108,58 @@ const toggleFor = (id: string): HTMLElement => {
   if (!row) throw new Error(`Missing transaction row ${id}`);
   return within(row).getByRole('button', { name: /ADA sent/ });
 };
+
+describe('WalletTransactionsList stopwatch', () => {
+  afterEach(cleanup);
+
+  it('shows the stopwatch on a payment this session sent and on no other', async () => {
+    const sent = transaction('sent', {
+      state: TransactionStates.OK,
+      date: new Date('2026-12-20T13:20:42Z'),
+      blockHeight: 10296,
+    });
+    const other = transaction('other', {
+      state: TransactionStates.OK,
+      blockHeight: 10295,
+    });
+    render(
+      list([sent, other], undefined, jest.fn(), {
+        getSentAt: (id) =>
+          id === 'sent' ? Date.parse('2026-12-20T13:20:34.200Z') : null,
+        slotLength: 1,
+      })
+    );
+    await waitFor(() =>
+      expect(document.getElementById('tx-sent')).toBeTruthy()
+    );
+    expect(document.getElementById('tx-sent')).toHaveTextContent(
+      'Landed in block 10,296 after 8 s'
+    );
+    expect(document.getElementById('tx-other')).not.toHaveTextContent(
+      'Landed in block'
+    );
+  });
+
+  it('shows no stopwatch when the container gives no send times', async () => {
+    render(list([transaction('pending')]));
+    await waitFor(() =>
+      expect(document.getElementById('tx-pending')).toBeTruthy()
+    );
+    expect(document.getElementById('tx-pending')).not.toHaveTextContent(
+      'Waiting for a block'
+    );
+  });
+});
+
+describe('stopwatchDetailsHeight', () => {
+  it('adds the Time to block section only to a payment with a send time', () => {
+    const height = stopwatchDetailsHeight((id) =>
+      id === 'sent' ? Date.parse('2026-12-20T13:20:34.200Z') : null
+    );
+    expect(height(transaction('sent'))).toBe(STOPWATCH_DETAILS_HEIGHT);
+    expect(height(transaction('other'))).toBe(0);
+  });
+});
 
 describe('WalletTransactionsList feedback', () => {
   const originalCapability = global.cip30Enabled;

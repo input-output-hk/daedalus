@@ -9632,6 +9632,76 @@
   {
     "descriptors": [
       {
+        "defaultMessage": "!!!Time to block",
+        "description": "Heading, in the details of a transaction sent in this session of a Dojo build, of the time it took to reach a block.",
+        "id": "wallet.transaction.stopwatch.heading"
+      },
+      {
+        "defaultMessage": "!!!Waiting for a block · {elapsed}",
+        "description": "Running count on a pending transaction sent in this session of a Dojo build. {elapsed} is a duration such as \"7 s\".",
+        "id": "wallet.transaction.stopwatch.waiting"
+      },
+      {
+        "defaultMessage": "!!!Landed in block {block} after {duration}",
+        "description": "A transaction sent in this session of a Dojo build is in the ledger. {block} is the block height, {duration} a duration such as \"8 s\".",
+        "id": "wallet.transaction.stopwatch.landed"
+      },
+      {
+        "defaultMessage": "!!!Landed in block {block} in under {slot}",
+        "description": "A transaction sent in this session of a Dojo build reached a block whose slot began within half a slot. {slot} is the slot length, such as \"1 s\".",
+        "id": "wallet.transaction.stopwatch.landedUnderOneSlot"
+      },
+      {
+        "defaultMessage": "!!!Landed in block {block}",
+        "description": "A transaction sent in this session of a Dojo build is in the ledger, and no duration can be given.",
+        "id": "wallet.transaction.stopwatch.landedNoDuration"
+      },
+      {
+        "defaultMessage": "!!!Landed in a block after {duration}",
+        "description": "A transaction sent in this session of a Dojo build is in the ledger; the wallet gave no block height. {duration} is a duration such as \"8 s\".",
+        "id": "wallet.transaction.stopwatch.landedUnknownBlock"
+      },
+      {
+        "defaultMessage": "!!!Landed in a block in under {slot}",
+        "description": "A transaction sent in this session of a Dojo build reached a block whose slot began within half a slot; the wallet gave no block height. {slot} is the slot length, such as \"1 s\".",
+        "id": "wallet.transaction.stopwatch.landedUnknownBlockUnderOneSlot"
+      },
+      {
+        "defaultMessage": "!!!{seconds} s",
+        "description": "A duration in seconds, as in \"8 s\".",
+        "id": "wallet.transaction.stopwatch.seconds"
+      },
+      {
+        "defaultMessage": "!!!{minutes} min {seconds} s",
+        "description": "A duration in minutes and seconds, as in \"1 min 5 s\".",
+        "id": "wallet.transaction.stopwatch.minutesSeconds"
+      },
+      {
+        "defaultMessage": "!!!Counted by this computer's clock from the moment the wallet accepted the transaction.",
+        "description": "What the running count of a pending transaction in a Dojo build measures.",
+        "id": "wallet.transaction.stopwatch.noteWaiting"
+      },
+      {
+        "defaultMessage": "!!!Counted by this computer's clock from the moment the wallet accepted the transaction to the start of the block's slot. The wallet gives block times to the slot, so the time is rounded to one slot ({slot}).",
+        "description": "What the time to block of a transaction in a Dojo build measures, and its precision. {slot} is the slot length, such as \"1 s\".",
+        "id": "wallet.transaction.stopwatch.noteLanded"
+      },
+      {
+        "defaultMessage": "!!!No time is shown: this computer's clock puts the start of the block's slot before the moment the wallet accepted the transaction, so the two clocks disagree.",
+        "description": "Why a transaction in a Dojo build shows its block without a time to block.",
+        "id": "wallet.transaction.stopwatch.noteClock"
+      },
+      {
+        "defaultMessage": "!!!No time is shown: the wallet has not given the block's time or the network's slot length.",
+        "description": "Why a transaction in a Dojo build shows its block without a time to block.",
+        "id": "wallet.transaction.stopwatch.noteUnknown"
+      }
+    ],
+    "path": "source/renderer/app/components/wallet/transactions/TransactionStopwatch.tsx"
+  },
+  {
+    "descriptors": [
+      {
         "defaultMessage": "!!!No transactions",
         "description": "Message shown when wallet has no transactions yet.",
         "id": "wallet.transactions.no.transactions"

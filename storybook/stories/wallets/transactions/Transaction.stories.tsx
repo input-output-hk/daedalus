@@ -155,6 +155,49 @@ const feedbackTransactions = [
     })
 );
 
+// A payment this session of a Dojo build sent: one still waiting for a block
+// and one that landed eight seconds after the wallet accepted it.
+const stopwatchLandedAt = new Date('2026-12-20T13:20:42Z');
+const stopwatchTransactions = [
+  {
+    id: 'stopwatch-waiting',
+    state: TransactionStates.PENDING,
+    date: new Date(),
+    sentAt: Date.now() - 4000,
+  },
+  {
+    id: 'stopwatch-landed',
+    state: TransactionStates.OK,
+    date: stopwatchLandedAt,
+    blockHeight: 10296,
+    sentAt: stopwatchLandedAt.getTime() - 7800,
+  },
+].map(({ sentAt, ...stopwatch }) => ({
+  sentAt,
+  transaction: new WalletTransaction({
+    ...stopwatch,
+    confirmations: 0,
+    slotNumber: null,
+    epochNumber: null,
+    title: '',
+    type: TransactionTypes.EXPEND,
+    amount: new BigNumber('-12.17'),
+    fee: new BigNumber('0.17'),
+    deposit: new BigNumber(0),
+    assets: [],
+    description: '',
+    addresses: {
+      from: ['addr_test1sender'],
+      to: ['addr_test1receiver'],
+      withdrawals: [],
+    },
+    metadata: null,
+    isSelfTransfer: false,
+    amountIsKnown: true,
+    hasCertificates: false,
+  }),
+}));
+
 /* eslint-disable consistent-return */
 storiesOf('Wallets / Transactions', module)
   .addDecorator(withKnobs)
@@ -284,6 +327,37 @@ storiesOf('Wallets / Transactions', module)
           onOpenExternalLink={action('onOpenExternalLink')}
           isInternalAddress={(address) => address.startsWith('addr_test1self')}
           onCopyAssetParam={action('onCopyAssetParam')}
+        />
+      ))}
+    </div>
+  ))
+  .add('Dojo time to block', () => (
+    <div>
+      {stopwatchTransactions.map(({ transaction, sentAt }) => (
+        <Transaction
+          key={transaction.id}
+          data={transaction}
+          state={transaction.state}
+          isExpanded={boolean(`${transaction.id} isExpanded`, false)}
+          isRestoreActive={false}
+          isLastInList={false}
+          isShowingMetadata={false}
+          isDeletingTransaction={false}
+          hasAssetsEnabled
+          isLoadingAssets={false}
+          currentTimeFormat="hh:mm:ss A"
+          walletId="stopwatch-wallet"
+          assetTokens={[]}
+          onShowMetadata={action('onShowMetadata')}
+          getUrlByType={action('getUrlByType')}
+          deletePendingTransaction={action('deletePendingTransaction')}
+          formattedWalletAmount={action('formattedWalletAmount')}
+          onDetailsToggled={action('onDetailsToggled')}
+          onOpenExternalLink={action('onOpenExternalLink')}
+          isInternalAddress={() => false}
+          onCopyAssetParam={action('onCopyAssetParam')}
+          sentAt={sentAt}
+          slotLength={number('slotLength', 1)}
         />
       ))}
     </div>

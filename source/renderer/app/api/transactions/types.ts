@@ -37,6 +37,9 @@ export type Transaction = {
   inserted_at?: {
     time: Date;
     block: TransactionInsertionBlock;
+    // The wallet writes the block reference flat, with the height beside the
+    // time and the slot.
+    height?: TransactionDepth;
   };
   pending_since?: {
     time: Date;

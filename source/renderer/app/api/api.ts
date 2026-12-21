@@ -3623,6 +3623,9 @@ export const _createTransactionFromServerData = action(
         outputs.length > 0 &&
         inputs.every(({ assets }) => !assets || assets.length === 0) &&
         outputs.every(({ assets }) => !assets || assets.length === 0),
+      ...(global.isDojo && state === TransactionStates.OK
+        ? { blockHeight: get(insertedAt, ['height', 'quantity']) }
+        : {}),
     });
   }
 );

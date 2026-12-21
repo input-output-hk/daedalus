@@ -105,4 +105,44 @@ describe('transaction history conversion', () => {
     expect(certified.hasCertificates).toBe(true);
     expect(certified.type).toBe('vote');
   });
+
+  describe('block height', () => {
+    const originalIsDojo = global.isDojo;
+    afterEach(() => {
+      global.isDojo = originalIsDojo;
+    });
+    // The wallet writes the block reference flat: slots, time and height side
+    // by side.
+    const inLedger = () =>
+      transaction({
+        inserted_at: {
+          time: new Date('2026-12-20T13:20:42Z'),
+          block: { slot_number: 4842, epoch_number: 10 },
+          height: { quantity: 10296, unit: 'block' },
+        },
+      });
+
+    it('reads the height of the block from inserted_at in a Dojo build', () => {
+      global.isDojo = true;
+      expect(_createTransactionFromServerData(inLedger()).blockHeight).toBe(
+        10296
+      );
+    });
+
+    it('gives no height for a pending transaction', () => {
+      global.isDojo = true;
+      expect(
+        _createTransactionFromServerData(
+          transaction({ status: 'pending', inserted_at: undefined })
+        ).blockHeight
+      ).toBeUndefined();
+    });
+
+    it('leaves the height out of every other build', () => {
+      global.isDojo = false;
+      expect(
+        _createTransactionFromServerData(inLedger()).blockHeight
+      ).toBeUndefined();
+    });
+  });
 });

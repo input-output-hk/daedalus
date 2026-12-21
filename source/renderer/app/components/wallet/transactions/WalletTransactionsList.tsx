@@ -9,6 +9,7 @@ import { defineMessages, intlShape } from 'react-intl';
 import moment from 'moment';
 import styles from './WalletTransactionsList.scss';
 import Transaction from './Transaction';
+import { STOPWATCH_DETAILS_HEIGHT } from './TransactionStopwatch';
 import { WalletTransaction } from '../../../domains/WalletTransaction';
 import LoadingSpinner from '../../widgets/LoadingSpinner';
 import { VirtualTransactionList } from './render-strategies/VirtualTransactionList';
@@ -42,6 +43,15 @@ const messages = defineMessages({
     description: 'Syncing transactions message on async wallet restore.',
   },
 });
+
+// A payment with a recorded send time opens with a "Time to block" section
+// above its addresses, which the virtualized list's estimate includes.
+export function stopwatchDetailsHeight(
+  getSentAt: (transactionId: string) => number | null
+): (tx: WalletTransaction) => number {
+  return (tx) => (getSentAt(tx.id) != null ? STOPWATCH_DETAILS_HEIGHT : 0);
+}
+
 export type ScrollContextType = {
   setIsScrolling: (...args: Array<any>) => any;
 };
@@ -71,6 +81,10 @@ type Props = {
   onCopyAssetParam: (...args: Array<any>) => any;
   analyticsTracker: AnalyticsTracker;
   selectedTransactionId?: string;
+  // When the wallet accepted a transaction this session of a Dojo build
+  // sent, for its stopwatch, and the network's slot length in seconds.
+  getSentAt?: (transactionId: string) => number | null;
+  slotLength?: number | null;
 };
 type State = {
   isPreloading: boolean;
@@ -259,6 +273,8 @@ class WalletTransactionsList extends Component<Props, State> {
       getAsset,
       isInternalAddress,
       onCopyAssetParam,
+      getSentAt,
+      slotLength,
     } = this.props;
     const { isFirstInGroup, isLastInGroup, tx } = data;
     const txClasses = classnames([
@@ -298,6 +314,8 @@ class WalletTransactionsList extends Component<Props, State> {
           isInternalAddress={isInternalAddress}
           isLoadingAssets={isLoadingAssets}
           onCopyAssetParam={onCopyAssetParam}
+          sentAt={getSentAt ? getSentAt(tx.id) : null}
+          slotLength={slotLength}
         />
       </div>
     );
@@ -325,6 +343,7 @@ class WalletTransactionsList extends Component<Props, State> {
       showMoreTransactionsButton,
       transactions,
       walletId,
+      getSentAt,
     } = this.props;
     const transactionsGroups = this.groupTransactionsByDay(transactions);
     const loadingSpinner =
@@ -393,6 +412,9 @@ class WalletTransactionsList extends Component<Props, State> {
             rows={rows}
             isLoadingSpinnerShown={loadingSpinner !== null}
             isSyncingSpinnerShown={isRestoreActive}
+            getExpandedRowExtraHeight={
+              getSentAt ? stopwatchDetailsHeight(getSentAt) : undefined
+            }
           />
         ) : (
           <SimpleTransactionList

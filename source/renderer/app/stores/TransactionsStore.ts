@@ -139,6 +139,24 @@ export default class TransactionsStore extends Store {
   private readonly submissionLoads = new Map<string, Promise<void>>();
   private readonly submissionWrites = new Map<string, Promise<void>>();
   private readonly currentSessionSubmissions = new Set<string>();
+  // When the wallet accepted each payment a Dojo build sent in this session,
+  // by this computer's clock, keyed by wallet and transaction. The
+  // transaction stopwatch counts from it.
+  @observable
+  _sentAt: Record<string, number> = {};
+
+  @action
+  recordSent = (
+    walletId: string,
+    transactionId: string,
+    at: number = Date.now()
+  ): void => {
+    if (!global.isDojo) return;
+    this._sentAt = { ...this._sentAt, [`${walletId}:${transactionId}`]: at };
+  };
+
+  getSentAt = (walletId: string, transactionId: string): number | null =>
+    this._sentAt[`${walletId}:${transactionId}`] ?? null;
 
   acquireWalletSendLock = async (
     walletId: string

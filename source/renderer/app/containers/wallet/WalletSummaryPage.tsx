@@ -94,6 +94,7 @@ class WalletSummaryPage extends Component<Props> {
       assets,
       currency,
       staking,
+      networkStatus,
     } = stores;
     const { all, getAsset, favorites } = assets;
     const { isInternalAddress } = addresses;
@@ -111,6 +112,7 @@ class WalletSummaryPage extends Component<Props> {
       deletePendingTransaction,
       deleteTransactionRequest,
       pendingTransactionsCount,
+      getSentAt,
     } = transactions;
     const { active: wallet } = wallets;
     const { isActive, isFetchingRate, lastFetched, rate, selected } = currency;
@@ -166,6 +168,12 @@ class WalletSummaryPage extends Component<Props> {
           getAsset={getAsset}
           onCopyAssetParam={onCopyAssetParam.trigger}
           analyticsTracker={this.props.analyticsTracker}
+          getSentAt={
+            global.isDojo
+              ? (transactionId: string) => getSentAt(wallet.id, transactionId)
+              : undefined
+          }
+          slotLength={global.isDojo ? networkStatus.slotLength : undefined}
         />
       );
     } else if (!hasAny) {
