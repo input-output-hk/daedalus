@@ -1,6 +1,7 @@
 import BigNumber from 'bignumber.js';
 import get from 'lodash/get';
 import { defineMessages } from 'react-intl';
+import { LOVELACES_PER_ADA } from '../config/numbersConfig';
 import ApiError, { ErrorType } from '../domains/ApiError';
 
 export const messages = defineMessages({
@@ -130,6 +131,29 @@ type Balances = {
   rewardsBalance: BigNumber;
 };
 
+const MINIMUM_ADA_MESSAGE_PATTERN =
+  /(Expected min coin value: +)([0-9]+.[0-9]+)/;
+
+// The minimum is read from the reply text when it is there, as before. A
+// reply that carries it only in the structured `info` object (a quantity in
+// lovelace) is converted to ada with the same six decimals the text uses.
+const getMinimumAda = (error: ErrorType) => {
+  const fromMessage = get(MINIMUM_ADA_MESSAGE_PATTERN.exec(error.message), 2);
+  if (fromMessage) return fromMessage;
+  const quantity = get(error, [
+    'info',
+    'tx_output_lovelace_required_minimum',
+    'quantity',
+  ]);
+  if (typeof quantity === 'number' || typeof quantity === 'string') {
+    const lovelace = new BigNumber(quantity);
+    if (lovelace.isFinite() && lovelace.gt(0)) {
+      return lovelace.dividedBy(LOVELACES_PER_ADA).toFixed(6);
+    }
+  }
+  return 0;
+};
+
 export const handleNotEnoughMoneyError = (
   error: ErrorType,
   balance: Balances
@@ -167,12 +191,7 @@ export const handleNotEnoughMoneyError = (
     .set(notEnoughMoneyError, true)
     .where('code', 'not_enough_money')
     .set('utxoTooSmall', true, {
-      // @ts-ignore ts-migrate(2339) FIXME: Property 'exec' does not exist on type '{}'.
-      minimumAda: get(
-        /(Expected min coin value: +)([0-9]+.[0-9]+)/.exec(error.message),
-        2,
-        0
-      ),
+      minimumAda: getMinimumAda(error),
     })
     .where('code', 'utxo_too_small')
     .set('invalidAddress')
