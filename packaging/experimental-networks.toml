@@ -25,6 +25,9 @@ respin = "20261218"
 metrics-port = 12835
 # Shown beside a synced wallet whose balance is zero.
 faucet = "https://faucet.leios.play.dev.cardano.org/basic-faucet"
+# The host this build reads its newsfeed and the feed's hash from, over http or
+# https. Both are read from this host at the paths every build uses.
+newsfeed-url = "https://feed.daedaluswallet.io"
 platforms = ["x86_64-linux", "x86_64-windows"]
 hydra = true
 # Asserted false by dojo-checks; it switches nothing.

@@ -14,6 +14,8 @@ import {
   dojoNetwork,
   smashUrl,
   faucetUrl,
+  newsUrl,
+  newsHashUrl,
 } from './config';
 
 const _process = process;
@@ -56,6 +58,8 @@ process.once('loaded', () => {
     legacyStateDir,
     smashUrl,
     faucetUrl,
+    newsUrl,
+    newsHashUrl,
   });
 
   // Expose require for Spectron!

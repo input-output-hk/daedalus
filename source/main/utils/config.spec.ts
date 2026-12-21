@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import {
   parseDojoNetwork,
   parseFaucetUrl,
+  parseNewsUrl,
   readDappRuntimeConfig,
 } from './config';
 
@@ -247,6 +248,22 @@ describe('parseFaucetUrl', () => {
     'offers no faucet for %p',
     (value) => {
       expect(parseFaucetUrl(value)).toBeUndefined();
+    }
+  );
+});
+
+describe('parseNewsUrl', () => {
+  it.each([['https://feed.daedaluswallet.io'], ['http://localhost:8080/news']])(
+    'keeps %p',
+    (value) => {
+      expect(parseNewsUrl(value)).toBe(value);
+    }
+  );
+
+  it.each([[undefined], [''], ['ftp://feed.example'], ['not a url']])(
+    'names no host for %p',
+    (value) => {
+      expect(parseNewsUrl(value)).toBeUndefined();
     }
   );
 });

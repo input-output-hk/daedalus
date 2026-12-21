@@ -116,6 +116,18 @@ export const parseFaucetUrl = (
   }
 };
 
+// The host a network's entry names for its newsfeed, or undefined when it names
+// none or names anything other than an http or https URL.
+export const parseNewsUrl = (value: string | undefined): string | undefined => {
+  if (!value) return undefined;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'https:' || protocol === 'http:' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export type DojoNetwork = {
   name: string;
   magic: number;

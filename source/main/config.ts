@@ -15,6 +15,7 @@ import { DappLaunchPolicy } from './dapp/DappLaunchPolicy';
 import {
   parseDojoNetwork,
   parseFaucetUrl,
+  parseNewsUrl,
   readDappRuntimeConfig,
 } from './utils/config';
 
@@ -139,6 +140,9 @@ export const dojoNetwork = isDojo
 export const smashUrl = process.env.DAEDALUS_SMASH_URL;
 // The network's faucet, from its entry; only an https URL is offered.
 export const faucetUrl = parseFaucetUrl(process.env.DAEDALUS_FAUCET_URL);
+// The newsfeed and its hash, when the network's entry names a host for them.
+export const newsUrl = parseNewsUrl(process.env.DAEDALUS_NEWS_URL);
+export const newsHashUrl = parseNewsUrl(process.env.DAEDALUS_NEWS_HASH_URL);
 export const updateMode = (process.env.DAEDALUS_UPDATE_MODE ??
   'system-package-disabled') as 'installer-managed' | 'system-package-disabled';
 export const updateRunnerBin = process.env.DAEDALUS_UPDATE_RUNNER ?? '';

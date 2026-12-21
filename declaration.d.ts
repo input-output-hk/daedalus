@@ -70,6 +70,8 @@ declare global {
   var dojoNetwork: { name: string; magic: number; respin: string } | undefined;
   var cip30Enabled: boolean;
   var faucetUrl: string | undefined;
+  var newsUrl: string | undefined;
+  var newsHashUrl: string | undefined;
   var ipcRenderer: Pick<
     IpcRenderer,
     'on' | 'once' | 'send' | 'removeListener' | 'removeAllListeners'

@@ -1108,15 +1108,23 @@
               faucetUrl = experimental.faucet;
             })
             // (lib.optionalAttrs (network == "dojo") {
-              # What only a Dojo build gives the frontend: that it is one, and
-              # the network it runs, from the entry. No other cluster has the
-              # attribute, so no other launcher or package text mentions it.
-              dojoFrontendEnv = {
-                DAEDALUS_IS_DOJO = "true";
-                DAEDALUS_DOJO_NETWORK_NAME = experimental.network;
-                DAEDALUS_DOJO_NETWORK_MAGIC = toString experimental.network-magic;
-                DAEDALUS_DOJO_RESPIN = experimental.respin;
-              };
+              # What only a Dojo build gives the frontend: that it is one, the
+              # network it runs and the newsfeed host, from the entry. No other
+              # cluster has the attribute, so no other launcher or package text
+              # mentions it.
+              dojoFrontendEnv =
+                {
+                  DAEDALUS_IS_DOJO = "true";
+                  DAEDALUS_DOJO_NETWORK_NAME = experimental.network;
+                  DAEDALUS_DOJO_NETWORK_MAGIC = toString experimental.network-magic;
+                  DAEDALUS_DOJO_RESPIN = experimental.respin;
+                }
+                // (lib.optionalAttrs (experimental ? newsfeed-url) {
+                  # The feed and the feed's hash are separate variables, so the
+                  # application can read them from different hosts.
+                  DAEDALUS_NEWS_URL = experimental.newsfeed-url;
+                  DAEDALUS_NEWS_HASH_URL = experimental.newsfeed-url;
+                });
             })
             // (lib.optionalAttrs (mithrilCfg != null) {
               inherit mithrilBin snapshotConverterBin;

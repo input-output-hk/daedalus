@@ -120,6 +120,8 @@
                 ${lib.optionalString (cluster == "dojo") ''
                   expect "${target}: the frontend is told it is a Dojo build and which network it runs" \
                     jq -e --arg network ${lib.escapeShellArg entry.network} --arg magic ${toString entry.network-magic} --arg respin ${lib.escapeShellArg entry.respin} '.electron.env.DAEDALUS_IS_DOJO == "true" and .electron.env.DAEDALUS_DOJO_NETWORK_NAME == $network and .electron.env.DAEDALUS_DOJO_NETWORK_MAGIC == $magic and .electron.env.DAEDALUS_DOJO_RESPIN == $respin' "$launcher"
+                  expect "${target}: the frontend reads the newsfeed and its hash from the entry's host" \
+                    jq -e --arg url ${lib.escapeShellArg entry.newsfeed-url} '.electron.env.DAEDALUS_NEWS_URL == $url and .electron.env.DAEDALUS_NEWS_HASH_URL == $url' "$launcher"
                 ''}
                 ${mithrilExpect target "$launcher"}
 

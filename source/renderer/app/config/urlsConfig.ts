@@ -2,6 +2,18 @@ import coingeckoConfig from './currencyConfig.coingecko';
 
 export const MAINNET_EXPLORER_URL = 'explorer.cardano.org';
 
+// A Dojo build is given its host at run time, as global.newsUrl and
+// global.newsHashUrl from the preload, which runs before any page script. They
+// are unset in every other build, and then the build-time values apply.
+function runtimeNewsUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'https:' || protocol === 'http:' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
 // Build-time configurable newsfeed URLs. Override NEWS_URL / NEWS_HASH_URL at
 // build time (via webpack EnvironmentPlugin defaults in webpack.config.js) to
 // point installers at a test server. Supports http:// and https:// schemes.
@@ -16,11 +28,14 @@ function parseNewsUrl(value: string | undefined, fallback: string): URL {
   }
 }
 const _newsUrl = parseNewsUrl(
-  process.env.NEWS_URL,
+  runtimeNewsUrl(typeof newsUrl === 'undefined' ? undefined : newsUrl) ??
+    process.env.NEWS_URL,
   'https://newsfeed.daedalus.io'
 );
 const _newsHashUrl = parseNewsUrl(
-  process.env.NEWS_HASH_URL,
+  runtimeNewsUrl(
+    typeof newsHashUrl === 'undefined' ? undefined : newsHashUrl
+  ) ?? process.env.NEWS_HASH_URL,
   'https://newsfeed.daedaluswallet.io'
 );
 
