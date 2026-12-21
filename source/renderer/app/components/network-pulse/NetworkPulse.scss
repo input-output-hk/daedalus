@@ -1,33 +1,157 @@
-// Ink on the theme's sheet: strokes in the heading ink, captions and the
-// Praos line in secondary ink, washes in the action colour. Every colour is
-// a theme token, so the view follows Dojo, Dark Dojo and any other theme.
+// Two inks and a seal on the theme's sheet: ranking blocks in the heading
+// ink, endorser blocks in the action colour, the block height in the test
+// environment label's colours. Every colour is a theme token, so the page
+// follows Dojo, Dark Dojo and every other theme.
 .component {
-  --pulse-hairline: var(--theme-dialog-border-color);
   --pulse-ink: var(--theme-dialog-title-color);
+  --pulse-text: var(--theme-bordered-box-text-color);
   --pulse-secondary: var(--theme-input-placeholder-color);
-  --pulse-wash: var(--theme-button-primary-background-color);
+  // Outside the Dojo themes the action colour can sit close to the sheet,
+  // so the second ink is taken halfway toward the heading ink.
+  --pulse-indigo: color-mix(
+    in srgb,
+    var(--theme-button-primary-background-color) 50%,
+    var(--theme-dialog-title-color)
+  );
+  --pulse-hairline: var(--theme-dialog-border-color);
+  --pulse-sheet: var(--theme-bordered-box-background-color);
+  --pulse-seal: var(--theme-test-environment-label-background-color);
+  --pulse-seal-text: var(--theme-test-environment-label-text-color);
+  --pulse-focus: var(--rp-input-border-color-focus);
+  // Elsewhere the warning yellow can be too light for the sheet, or the
+  // warning text colour no warmer than the text, so both are mixed from the
+  // yellow and the heading ink.
+  --pulse-ochre: color-mix(
+    in srgb,
+    var(--theme-staking-stake-pool-saturation-yellow-color) 45%,
+    var(--theme-dialog-title-color)
+  );
+  --pulse-ochre-text: color-mix(
+    in srgb,
+    var(--theme-staking-stake-pool-saturation-yellow-color) 30%,
+    var(--theme-dialog-title-color)
+  );
+  --pulse-error: var(--theme-color-error);
   color: var(--theme-main-body-messages-color);
   font-family: var(--font-regular);
-  padding: 32px;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 24px 32px 28px;
+
+  * {
+    box-sizing: border-box;
+  }
 }
 
-.header {
-  margin-bottom: 24px;
+// The Dojo themes' action colour is their indigo, and their warning
+// colours their ochre, drawn as they are.
+:global(:root[data-theme='dojo']) .component,
+:global(:root[data-theme='dark-dojo']) .component {
+  --pulse-indigo: var(--theme-button-primary-background-color);
+  --pulse-ochre: var(--theme-staking-stake-pool-saturation-yellow-color);
+  --pulse-ochre-text: var(--theme-transaction-review-warning-color);
+}
+
+.srOnly {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+// Header: the page's name, the tip's epoch and slot, and the seal.
+
+.pageHead {
+  align-items: flex-start;
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  margin-bottom: 16px;
 
   h1 {
     color: var(--theme-main-body-messages-color);
     font-family: var(--font-medium);
     font-size: 24px;
+    font-weight: normal;
     line-height: 1.33;
-    margin: 0 0 8px;
+    margin: 0;
+  }
+}
+
+.headingWrap {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin: 8px 0 0;
+
+  div {
+    align-items: baseline;
+    display: flex;
+    gap: 7px;
   }
 
-  p {
-    font-size: 14px;
-    line-height: 1.5;
-    margin: 0;
-    max-width: 640px;
+  dt {
+    color: var(--pulse-secondary);
+    font-size: 12px;
   }
+
+  dd {
+    color: var(--pulse-ink);
+    font-family: var(--font-medium);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+  }
+}
+
+.tip {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+// A rectangle, never a circle, pressed slightly askew.
+.seal {
+  background-color: var(--pulse-seal);
+  background-image: url('../../assets/images/themes/dojo/paper-grain.png');
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px var(--pulse-seal),
+    inset 0 0 0 4px color-mix(in srgb, var(--pulse-seal-text) 55%, transparent);
+  color: var(--pulse-seal-text);
+  display: inline-block;
+  font-family: var(--font-semibold);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  padding: 9px 12px 10px;
+  position: relative;
+  transform: rotate(-0.8deg);
+}
+
+.press {
+  animation: press 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.tipCaption {
+  color: var(--pulse-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .notice {
@@ -45,172 +169,737 @@
   border-left: 4px solid var(--theme-color-error);
 }
 
-.section {
-  background-color: var(--theme-bordered-box-background-color);
+// Sheets: Throughput and Propagation side by side, Blocks beneath.
+
+.tiles {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  margin-bottom: 16px;
+}
+
+.tilesSingle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sheet {
+  background: var(--theme-bordered-box-background-color);
   border: var(--theme-bordered-box-border);
   border-radius: 4px;
   color: var(--theme-bordered-box-text-color);
-  margin-bottom: 16px;
-  padding: 24px;
+  padding: 16px 24px;
+  position: relative;
 
   h2 {
     color: var(--pulse-ink);
     font-family: var(--font-medium);
     font-size: 16px;
+    font-weight: normal;
     line-height: 1.4;
-    margin: 0 0 16px;
+    margin: 0;
   }
 }
 
-.figures {
+.sheetHead {
+  align-items: center;
   display: flex;
-  flex-wrap: wrap;
-  gap: 32px;
-  margin-bottom: 12px;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  min-height: 24px;
 }
 
-.figure {
-  min-width: 140px;
+.sheetCaption {
+  color: var(--pulse-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+// The popover's wrapper around the button, sized to it alone.
+.infoAnchor {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.info {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--pulse-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 18px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  width: 18px;
+
+  > span {
+    display: flex;
+  }
+
+  svg {
+    display: block;
+    height: 15px;
+    width: 15px;
+  }
+
+  path {
+    fill: currentColor;
+  }
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--pulse-ink);
+  }
+
+  &[aria-expanded='true'] svg {
+    transform: scale(1.06);
+  }
+}
+
+.info:focus-visible,
+.plot:focus-visible {
+  outline: 2px solid var(--pulse-focus);
+  outline-offset: 2px;
+}
+
+// Sized by its own text, since an interactive popover sits beside its
+// button, whose container may be narrow.
+.popover {
+  max-width: 320px;
+  width: max-content;
+
+  p {
+    margin: 0;
+  }
+
+  p + p {
+    margin-top: 8px;
+  }
+}
+
+.popoverKeyValue {
+  border-top: 1px solid var(--pulse-hairline);
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding-top: 8px;
+
+  b {
+    font-family: var(--font-medium);
+    font-variant-numeric: tabular-nums;
+    font-weight: normal;
+  }
+}
+
+.tooltip {
+  white-space: nowrap;
+
+  b {
+    font-family: var(--font-medium);
+    font-weight: normal;
+  }
+}
+
+// Figures: numbers with their units inline.
+
+.figures {
+  align-items: flex-end;
+  display: flex;
+  gap: 36px;
 }
 
 .figureValue {
   color: var(--pulse-ink);
   font-family: var(--font-light);
-  font-size: 36px;
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1;
 }
 
-.figureLabel {
+.figureNumber {
+  font-size: 40px;
+  letter-spacing: -0.01em;
+}
+
+.figureUnit {
+  color: var(--pulse-secondary);
+  font-size: 12.5px;
+  margin-top: 6px;
+}
+
+.isIdle .figureValue {
+  color: var(--pulse-secondary);
+}
+
+.isLate .figureValue,
+.isLate .figureUnit {
+  color: var(--pulse-ochre-text);
+}
+
+.measuring {
+  .figureValue {
+    color: var(--pulse-secondary);
+    font-size: 30px;
+    line-height: 1.1;
+  }
+
+  .figureUnit {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.idleState {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
   font-size: 13px;
-  line-height: 1.4;
-  margin-top: 4px;
-}
+  gap: 2px 12px;
+  margin: 10px 0 0;
 
-.figurePraos {
-  border-left: 2px dashed var(--pulse-secondary);
-  padding-left: 16px;
+  b {
+    color: var(--pulse-ink);
+    font-family: var(--font-medium);
+    font-weight: normal;
+  }
 
-  .figureValue,
-  .figureLabel {
+  span {
     color: var(--pulse-secondary);
   }
 }
 
-.strip,
 .bar {
+  height: 50px;
+  margin: 6px 0 0;
+}
+
+.bar svg,
+.rowBar svg,
+.plot svg,
+.legend svg {
   display: block;
-  height: auto;
-  width: 100%;
+  overflow: visible;
 }
 
-.wash {
-  fill: var(--pulse-wash);
+.footer {
+  border-top: 1px solid var(--pulse-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-top: 10px;
+  padding-top: 10px;
 }
 
-.baseline {
-  stroke: var(--pulse-hairline);
-  stroke-width: 1;
+.keyValue {
+  min-width: 0;
 }
 
-.limit {
-  stroke: var(--pulse-secondary);
-  stroke-dasharray: 6 5;
+.key {
+  align-items: center;
+  color: var(--pulse-secondary);
+  display: flex;
+  font-size: 12px;
+  gap: 5px;
+  min-height: 18px;
+}
+
+.value {
+  color: var(--pulse-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+
+  b {
+    color: var(--pulse-ink);
+    font-family: var(--font-medium);
+    font-weight: normal;
+  }
+}
+
+.valueStrong {
+  color: var(--pulse-ink);
+  font-family: var(--font-medium);
+}
+
+// Propagation: the latest block, and a row per share.
+
+.propagation .figure {
+  margin-bottom: 14px;
+}
+
+.rows {
+  display: grid;
+  gap: 7px;
+}
+
+.hasLine {
+  padding-bottom: 11px;
+}
+
+.row {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 70px minmax(0, 1fr) 58px;
+}
+
+.rowLabel {
+  color: var(--pulse-text);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.rowBar {
+  display: block;
+  height: 18px;
+}
+
+.rowValue {
+  color: var(--pulse-ink);
+  font-family: var(--font-medium);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.isWaiting {
+  color: var(--pulse-secondary);
+  font-family: var(--font-regular);
+}
+
+.levelBelow {
+  color: var(--pulse-ochre-text);
+}
+
+.levelWell {
+  color: var(--pulse-error);
+}
+
+.propagationLine {
+  stroke: var(--pulse-text);
+  stroke-linecap: round;
   stroke-width: 1.5;
 }
 
-.stroke {
-  animation: ink-in 0.6s ease-out;
+.propagationLineHalo {
+  stroke: var(--pulse-sheet);
+  stroke-linecap: round;
+  stroke-width: 4.5;
+}
+
+.lineLabel {
+  fill: var(--pulse-secondary);
+  font-family: var(--font-regular);
+  font-size: 10.5px;
+}
+
+.pendingNote {
+  align-items: center;
+  color: var(--pulse-text);
+  display: flex;
+  font-size: 12.5px;
+  gap: 8px;
+  margin: 12px 0 0;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+// Blocks: a legend in the gutter beside the timeline.
+
+.score {
+  display: grid;
+  gap: 0 14px;
+  grid-template-columns: 136px minmax(0, 1fr);
+}
+
+.gutter {
+  height: 212px;
+  position: relative;
+}
+
+.register {
+  align-items: center;
+  color: var(--pulse-ink);
+  display: flex;
+  font-family: var(--font-medium);
+  font-size: 13px;
+  gap: 6px;
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+.registerEndorser {
+  color: var(--pulse-indigo);
+}
+
+.legend {
+  align-items: center;
+  color: var(--pulse-text);
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.glyph {
+  flex-shrink: 0;
+}
+
+.legendSmall {
+  color: var(--pulse-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.plotMeasure {
+  min-width: 0;
+}
+
+.plotFrame {
+  display: block;
+}
+
+.plot {
+  border-radius: 2px;
+  height: 212px;
+  position: relative;
+
+  > svg {
+    position: relative;
+  }
+}
+
+// Marks.
+
+.wet {
   fill: var(--pulse-ink);
-  transform-box: fill-box;
-  transform-origin: 0 100%;
+  opacity: 0.07;
+  stroke: var(--pulse-ink);
+  stroke-linejoin: round;
+  stroke-opacity: 0.07;
+  stroke-width: 2.4;
 }
 
-// A decorative mark, not text: the block is shown, its size is not known.
-.strokeUnknownSize {
-  opacity: 0.45;
+.wetIndigo {
+  fill: var(--pulse-indigo);
+  stroke: var(--pulse-indigo);
 }
 
-.axisLabel {
+.dryBristle {
+  fill: var(--pulse-ink);
+}
+
+.unknown .body {
+  opacity: 0.5;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.mark {
+  transition: opacity 0.15s;
+}
+
+.plot.hasActive .mark {
+  opacity: 0.32;
+}
+
+.plot.hasActive .mark.active {
+  opacity: 1;
+}
+
+.axis,
+.limitLabel {
   fill: var(--pulse-secondary);
   font-family: var(--font-regular);
   font-size: 11px;
 }
 
-.legend {
-  display: flex;
-  font-size: 12px;
-  gap: 24px;
-  margin: 6px 0 4px;
+.emptyCaption {
+  fill: var(--pulse-secondary);
+  font-family: var(--font-regular);
+  font-size: 12.5px;
 }
 
-.legendMeasured::before {
-  background-color: var(--pulse-ink);
-  border-radius: 2px;
-  content: '';
-  display: inline-block;
-  height: 4px;
-  margin-right: 8px;
-  vertical-align: middle;
-  width: 20px;
+.baseline,
+.tick,
+.track {
+  stroke: var(--pulse-hairline);
+  stroke-width: 1;
 }
 
-.legendPraos::before {
-  border-left: 2px dashed var(--pulse-secondary);
-  content: '';
-  display: inline-block;
-  height: 14px;
-  margin-right: 8px;
-  vertical-align: middle;
+.limit {
+  opacity: 0.8;
+  stroke: var(--pulse-secondary);
+  stroke-dasharray: 5 5;
+  stroke-width: 1.2;
 }
 
-.caption {
-  font-size: 13px;
-  line-height: 1.5;
-  margin: 8px 0 0;
-  max-width: 720px;
+.praos {
+  stroke: var(--pulse-secondary);
+  stroke-dasharray: 4 4;
+  stroke-width: 1.5;
 }
 
-.propagationRow {
-  align-items: center;
-  display: grid;
-  gap: 16px;
-  grid-template-columns: 96px 1fr 72px;
-  margin-bottom: 8px;
+.praosHalo {
+  stroke: var(--pulse-sheet);
+  stroke-width: 4;
 }
 
-.propagationLabel {
-  font-size: 13px;
+.dryTrack {
+  fill: none;
+  opacity: 0.28;
+  stroke: var(--pulse-ink);
+  stroke-dasharray: 0.1 6;
+  stroke-linecap: round;
+  stroke-width: 2;
 }
 
-.propagationBar {
-  display: block;
-  height: 20px;
-  width: 100%;
+.before {
+  opacity: 0.6;
 }
 
-.propagationValue {
-  color: var(--pulse-ink);
+.beforeLine {
+  stroke: var(--pulse-secondary);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+}
+
+.hatch {
+  stroke: var(--pulse-hairline);
+  stroke-width: 1;
+}
+
+.barLabel {
+  fill: var(--pulse-secondary);
+  font-family: var(--font-regular);
+  font-size: 11.5px;
+}
+
+.barRatio {
+  fill: var(--pulse-ink);
   font-family: var(--font-medium);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  font-size: 12px;
+}
+
+// The wash: thin pigment in its own layer under the timeline's strokes. Its
+// strengths are in networkPulseWash.ts.
+
+.washLayer {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity 0.15s;
+
+  svg {
+    display: block;
+  }
+}
+
+.drift {
+  position: relative;
+  will-change: transform;
+}
+
+.washInk {
+  fill: var(--pulse-ink);
+}
+
+.washIndigo {
+  fill: var(--pulse-indigo);
+}
+
+.washLift {
+  fill: #000;
+  stroke: #000;
+  stroke-linejoin: round;
+}
+
+.washFresh {
+  animation: wash-in 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+// Motion: an ink-in reveal as the page opens, a mark growing from the line
+// at each arrival, the seal pressed at each block, the timeline drifting
+// left between readings, and the propagation strokes brushed again or
+// re-wetted.
+
+.ink {
+  transform-box: fill-box;
+}
+
+.up .ink {
+  transform-origin: 50% 100%;
+}
+
+.down .ink {
+  transform-origin: 50% 0%;
+}
+
+.reveal .mark .ink {
+  animation: ink-in 0.55s cubic-bezier(0.25, 0.8, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+.mark.isNew .ink {
+  animation: ink-in 0.7s cubic-bezier(0.25, 0.8, 0.3, 1) both;
+}
+
+.reveal .washLayer {
+  animation: wash-reveal 1.1s 0.3s ease-out both;
+}
+
+.driftA {
+  animation: drift-a 2s linear forwards;
+}
+
+.driftB {
+  animation: drift-b 2s linear forwards;
+}
+
+.revealRect {
+  animation: rebrush 0.8s cubic-bezier(0.3, 0.7, 0.25, 1) both;
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+
+.ghost {
+  animation: ghost-out 0.9s ease-in both;
+}
+
+.rewet {
+  animation: rewet 1.7s ease-out both;
+  animation-delay: var(--wd, 0ms);
+  opacity: 0;
 }
 
 @keyframes ink-in {
+  0% {
+    opacity: 0.1;
+    transform: scaleY(0.05);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes press {
+  0% {
+    opacity: 0;
+    transform: scale(1.14) rotate(-2.2deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(0.97) rotate(-0.8deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-0.8deg);
+  }
+}
+
+@keyframes wash-reveal {
   from {
     opacity: 0;
-    transform: scale(0.3, 0.3);
+  }
+}
+
+@keyframes wash-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.35, 0.1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Two identical keyframes: alternating between them restarts the drift at
+// each reading without remounting the marks.
+@keyframes drift-a {
+  from {
+    transform: translateX(0);
   }
 
   to {
+    transform: translateX(var(--drift));
+  }
+}
+
+@keyframes drift-b {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(var(--drift));
+  }
+}
+
+@keyframes rebrush {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes ghost-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rewet {
+  0% {
+    opacity: 0;
+  }
+
+  24% {
     opacity: 1;
-    transform: scale(1, 1);
+  }
+
+  100% {
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stroke {
-    animation: none;
+  .component *,
+  .component *::before,
+  .component *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ghost,
+  .rewet {
+    display: none;
   }
 }

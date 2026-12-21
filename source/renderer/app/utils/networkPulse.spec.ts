@@ -1,22 +1,35 @@
 import {
   CATCH_UP_MIN_BLOCKS,
   MAX_READING_GAP_MS,
+  PULSE_STROKE_FLOOR,
   activeSlotCoefficientFrom,
   blockBodyLimitFrom,
   addPulseSample,
+  endorserStrokeShare,
   hasBlockMetrics,
-  hasLeiosMetrics,
   hasThroughputMetrics,
   isPulseCatchingUp,
   praosCeiling,
-  pulseBlocks,
-  pulseEndorsements,
+  propagationLevel,
+  pulseFigures,
   pulseIntervals,
+  pulseLastTransactionsAt,
+  pulseMeasuredSeconds,
   pulsePropagation,
+  pulseReadingsSince,
   pulseThroughput,
+  pulseTimeline,
+  rankingStrokeShare,
+  throughputComparison,
 } from './networkPulse';
 import type { PulseSample } from './networkPulse';
 import type { NodeMetricValues } from '../../../common/types/node-metrics.types';
+import {
+  BUSY_READING_END,
+  busyPulse,
+  firstMinutePulse,
+  quietPulse,
+} from './__fixtures__/networkPulseSamples';
 
 const START = 1797772554;
 
@@ -55,10 +68,17 @@ describe('addPulseSample', () => {
     ).toEqual([sample(200).takenAt, sample(350).takenAt]);
   });
 
-  it('drops a reading no newer than the last one', () => {
+  it('drops a reading taken at the same time as the last one', () => {
     const samples = [sample(0), sample(2)];
     expect(addPulseSample(samples, sample(2))).toBe(samples);
-    expect(addPulseSample(samples, sample(1))).toBe(samples);
+  });
+
+  it('starts the window again from a reading taken before the last one, as when the clock steps back', () => {
+    const samples = [sample(0), sample(2), sample(4)];
+    expect(addPulseSample(samples, sample(1))).toEqual([sample(1)]);
+    expect(
+      addPulseSample(addPulseSample(samples, sample(1)), sample(3))
+    ).toEqual([sample(1), sample(3)]);
   });
 });
 
@@ -128,6 +148,8 @@ describe('pulseThroughput', () => {
       transactionsPerSecond: 50 / 118,
       bytesPerSecond: 25000 / 118,
       seconds: 118,
+      transactions: 50,
+      bytes: 25000,
     });
   });
 
@@ -223,99 +245,6 @@ describe('isPulseCatchingUp', () => {
   });
 });
 
-describe('pulseBlocks', () => {
-  it('marks each new block at the reading that first showed it, with its size', () => {
-    expect(
-      pulseBlocks([
-        sample(0, { blockNum: 100, blockfetchclient_blocksize: 4000 }),
-        sample(2, { blockNum: 100, blockfetchclient_blocksize: 4000 }),
-        sample(4, { blockNum: 101, blockfetchclient_blocksize: 26302 }),
-      ])
-    ).toEqual([{ at: sample(4).takenAt, blockNum: 101, bytes: 26302 }]);
-  });
-
-  it('gives the latest block alone a size when several arrive between readings', () => {
-    expect(
-      pulseBlocks([
-        sample(0, { blockNum: 100 }),
-        sample(2, { blockNum: 102, blockfetchclient_blocksize: 9000 }),
-      ])
-    ).toEqual([
-      { at: sample(2).takenAt, blockNum: 101, bytes: null },
-      { at: sample(2).takenAt, blockNum: 102, bytes: 9000 },
-    ]);
-  });
-
-  it('marks no blocks while the node catches up, across a restart or in a rollback', () => {
-    expect(
-      pulseBlocks([sample(0, { blockNum: 1 }), sample(2, { blockNum: 900 })])
-    ).toEqual([]);
-    expect(
-      pulseBlocks([
-        sample(0, { blockNum: 100 }),
-        {
-          takenAt: sample(2).takenAt,
-          metrics: { node_start_time: START + 9, blockNum: 101 },
-        },
-      ])
-    ).toEqual([]);
-    expect(
-      pulseBlocks([sample(0, { blockNum: 100 }), sample(2, { blockNum: 99 })])
-    ).toEqual([]);
-  });
-
-  it('gives a block without a reported size no size', () => {
-    expect(
-      pulseBlocks([sample(0, { blockNum: 7 }), sample(2, { blockNum: 8 })])
-    ).toEqual([{ at: sample(2).takenAt, blockNum: 8, bytes: null }]);
-  });
-});
-
-describe('pulseEndorsements', () => {
-  it('marks the intervals in which the node fetched endorser block data', () => {
-    expect(
-      pulseEndorsements([
-        sample(0, {
-          leiosFetchBodyGoodBytes: 1000,
-          leiosFetchTxsGoodBytes: 50000,
-        }),
-        sample(2, {
-          leiosFetchBodyGoodBytes: 1000,
-          leiosFetchTxsGoodBytes: 50000,
-        }),
-        sample(4, {
-          leiosFetchBodyGoodBytes: 1400,
-          leiosFetchTxsGoodBytes: 290000,
-        }),
-      ])
-    ).toEqual([
-      { from: sample(2).takenAt, to: sample(4).takenAt, bytes: 240400 },
-    ]);
-  });
-
-  it('reads one counter when the node serves only that one', () => {
-    expect(
-      pulseEndorsements([
-        sample(0, { leiosFetchTxsGoodBytes: 10 }),
-        sample(2, { leiosFetchTxsGoodBytes: 70 }),
-      ])
-    ).toEqual([{ from: sample(0).takenAt, to: sample(2).takenAt, bytes: 60 }]);
-  });
-
-  it('marks nothing without Leios metrics or across a restart', () => {
-    expect(pulseEndorsements(steadyNode(10))).toEqual([]);
-    expect(
-      pulseEndorsements([
-        sample(0, { leiosFetchTxsGoodBytes: 10 }),
-        {
-          takenAt: sample(2).takenAt,
-          metrics: { node_start_time: START + 2, leiosFetchTxsGoodBytes: 900 },
-        },
-      ])
-    ).toEqual([]);
-  });
-});
-
 describe('hasThroughputMetrics', () => {
   it('tells whether any reading carries both cumulative counters', () => {
     expect(hasThroughputMetrics(steadyNode(3))).toBe(true);
@@ -339,15 +268,6 @@ describe('hasBlockMetrics', () => {
       ])
     ).toBe(false);
     expect(hasBlockMetrics([])).toBe(false);
-  });
-});
-
-describe('hasLeiosMetrics', () => {
-  it('tells whether any reading carries a Leios fetch counter', () => {
-    expect(hasLeiosMetrics(steadyNode(3))).toBe(false);
-    expect(
-      hasLeiosMetrics([sample(0), sample(2, { leiosFetchBodyGoodBytes: 0 })])
-    ).toBe(true);
   });
 });
 
@@ -471,5 +391,364 @@ describe('pulsePropagation', () => {
   it('gives nothing when the node reports no propagation metrics', () => {
     expect(pulsePropagation(steadyNode(2))).toBeNull();
     expect(pulsePropagation([])).toBeNull();
+  });
+});
+
+// Two readings either side of a block's arrival, with the counters' rise
+// across them.
+const arrival = (
+  added: number,
+  {
+    size = 974 as number | null,
+    txs = 1922 as number | null,
+    txBytes = 2591057 as number | null,
+    delay = 0.55,
+  } = {}
+): Array<PulseSample> => [
+  sample(0, {
+    blockNum: 15000,
+    cumulativeTxs: 1_000_000,
+    cumulativeTxBytes: 1_500_000_000,
+  }),
+  sample(2, {
+    blockNum: 15000 + added,
+    blockfetchclient_blocksize: size,
+    blockfetchclient_blockdelay: delay,
+    cumulativeTxs: txs == null ? undefined : 1_000_000 + txs,
+    cumulativeTxBytes: txBytes == null ? undefined : 1_500_000_000 + txBytes,
+  }),
+];
+
+describe('pulseTimeline', () => {
+  it.each([
+    ['empty', { size: 865, txs: 0, txBytes: 0 }, 'empty'],
+    [
+      'with its own transactions',
+      { size: 84134, txs: 64, txBytes: 83200 },
+      'own',
+    ],
+    ['certifying', { size: 974, txs: 1922, txBytes: 2591057 }, 'certifying'],
+    [
+      'certifying a small endorser block',
+      { size: 974, txs: 19, txBytes: 24700 },
+      'certifying',
+    ],
+    [
+      'with its own transactions filling it',
+      { size: 90112, txs: 70, txBytes: 90112 },
+      'own',
+    ],
+  ])('reads a block %s from the counters against its size', (_, rise, kind) => {
+    const [block] = pulseTimeline(arrival(1, rise), 90112).blocks;
+    expect(block.kind).toBe(kind);
+  });
+
+  it('places each new block at the reading that first showed it, with its size, delay and what it applied', () => {
+    const { blocks } = pulseTimeline(
+      arrival(1, { size: 84134, txs: 64, txBytes: 83200 }),
+      90112
+    );
+    expect(blocks).toEqual([
+      {
+        at: sample(2).takenAt,
+        blockNum: 15001,
+        bytes: 84134,
+        kind: 'own',
+        lag: 0,
+        together: null,
+        transactions: 64,
+        transactionBytes: 83200,
+        delaySeconds: 0.55,
+      },
+    ]);
+  });
+
+  it('hangs an endorser stroke from each certifying block, with what was applied with it', () => {
+    expect(pulseTimeline(arrival(1), 90112).certificates).toEqual([
+      {
+        at: sample(2).takenAt,
+        blockNum: 15001,
+        transactions: 1922,
+        bytes: 2591057,
+        together: null,
+      },
+    ]);
+  });
+
+  it('gives blocks that arrived in one reading no kind of their own, and the latest alone a size', () => {
+    const { blocks } = pulseTimeline(
+      arrival(2, { size: 84134, txs: 2000, txBytes: 2675224 }),
+      90112
+    );
+    expect(
+      blocks.map(({ blockNum, kind, lag, bytes, together, delaySeconds }) => ({
+        blockNum,
+        kind,
+        lag,
+        bytes,
+        together,
+        delaySeconds,
+      }))
+    ).toEqual([
+      {
+        blockNum: 15001,
+        kind: 'unknown',
+        lag: 1,
+        bytes: null,
+        together: { first: 15001, last: 15002 },
+        delaySeconds: null,
+      },
+      {
+        blockNum: 15002,
+        kind: 'unknown',
+        lag: 0,
+        bytes: 84134,
+        together: { first: 15001, last: 15002 },
+        delaySeconds: 0.55,
+      },
+    ]);
+  });
+
+  it('hangs one certificate at the last of blocks that arrived together when more was applied than they could hold', () => {
+    const together = arrival(2, { size: 84134, txs: 2000, txBytes: 2675224 });
+    expect(pulseTimeline(together, 90112).certificates).toEqual([
+      {
+        at: sample(2).takenAt,
+        blockNum: 15002,
+        transactions: 2000,
+        bytes: 2675224,
+        together: { first: 15001, last: 15002 },
+      },
+    ]);
+    const couldHold = arrival(2, { size: 84134, txs: 120, txBytes: 170000 });
+    expect(pulseTimeline(couldHold, 90112).certificates).toEqual([]);
+    expect(pulseTimeline(together, null).certificates).toEqual([]);
+  });
+
+  it('gives a block whose size or counters are missing no kind, and no certificate', () => {
+    for (const missing of [{ size: null }, { txs: null }, { txBytes: null }]) {
+      const timeline = pulseTimeline(arrival(1, missing), 90112);
+      expect(timeline.blocks.map(({ kind }) => kind)).toEqual(['unknown']);
+      expect(timeline.certificates).toEqual([]);
+    }
+  });
+
+  it('places no blocks while the node catches up, across a restart or in a rollback', () => {
+    expect(
+      pulseTimeline(
+        [sample(0, { blockNum: 1 }), sample(2, { blockNum: 900 })],
+        90112
+      ).blocks
+    ).toEqual([]);
+    expect(
+      pulseTimeline(
+        [
+          sample(0, { blockNum: 100 }),
+          {
+            takenAt: sample(2).takenAt,
+            metrics: { node_start_time: START + 9, blockNum: 101 },
+          },
+        ],
+        90112
+      ).blocks
+    ).toEqual([]);
+    expect(
+      pulseTimeline(
+        [sample(0, { blockNum: 100 }), sample(2, { blockNum: 99 })],
+        90112
+      ).blocks
+    ).toEqual([]);
+  });
+
+  it('reads the busy Musashi window as 16 blocks, one every 19 s, 7 with their own transactions and 9 certifying', () => {
+    const { blocks, certificates, meanGapMs } = pulseTimeline(
+      busyPulse().samples,
+      90112
+    );
+    const count = (kind: string) =>
+      blocks.filter((block) => block.kind === kind).length;
+    expect(blocks).toHaveLength(16);
+    expect(count('own')).toBe(7);
+    expect(count('certifying')).toBe(9);
+    expect(certificates).toHaveLength(9);
+    expect(Math.round((meanGapMs || 0) / 1000)).toBe(19);
+  });
+
+  it('reads the busy window with blocks 15,706 and 15,707 in one reading as one certificate of 2,000 transactions', () => {
+    const { blocks, certificates } = pulseTimeline(
+      busyPulse({ together: true }).samples,
+      90112
+    );
+    expect(
+      blocks
+        .filter(({ together }) => together != null)
+        .map(({ blockNum }) => blockNum)
+    ).toEqual([15706, 15707]);
+    expect(
+      certificates.filter(({ together }) => together != null)
+    ).toMatchObject([{ blockNum: 15707, transactions: 2000, bytes: 2675224 }]);
+  });
+
+  it('reads the quiet window as empty blocks only', () => {
+    const { blocks, certificates } = pulseTimeline(
+      quietPulse(BUSY_READING_END).samples,
+      90112
+    );
+    expect(blocks.length).toBeGreaterThan(10);
+    expect(blocks.every(({ kind }) => kind === 'empty')).toBe(true);
+    expect(certificates).toEqual([]);
+  });
+
+  it('keeps only the later block when a rollback brings a block number back, with its certificate if it has one', () => {
+    const reading = (seconds: number, blockNum: number, txs: number) =>
+      sample(seconds, {
+        blockNum,
+        blockfetchclient_blocksize: 974,
+        cumulativeTxs: 1_000_000 + txs,
+        cumulativeTxBytes: 1_500_000_000 + txs * 1300,
+      });
+    const { blocks, certificates } = pulseTimeline(
+      [
+        reading(0, 100, 0),
+        reading(2, 101, 1900),
+        reading(4, 100, 1900),
+        reading(6, 101, 1900),
+      ],
+      90112
+    );
+    expect(blocks.map(({ blockNum, at }) => [blockNum, at])).toEqual([
+      [101, sample(6).takenAt],
+    ]);
+    expect(blocks[0].kind).toBe('empty');
+    expect(certificates).toEqual([]);
+  });
+});
+
+describe('rankingStrokeShare', () => {
+  it('stands every block a third of the way up and the rest by the square root of its size', () => {
+    expect(rankingStrokeShare(0, 90112)).toBeCloseTo(PULSE_STROKE_FLOOR);
+    expect(rankingStrokeShare(90112, 90112)).toBeCloseTo(1);
+    expect(rankingStrokeShare(90112 / 4, 90112)).toBeCloseTo(
+      PULSE_STROKE_FLOOR + (1 - PULSE_STROKE_FLOOR) / 2
+    );
+  });
+
+  it('stops at the limit, and stands a block of unknown size at half', () => {
+    expect(rankingStrokeShare(200000, 90112)).toBeCloseTo(1);
+    expect(rankingStrokeShare(null, 90112)).toBe(0.5);
+    expect(rankingStrokeShare(4000, null)).toBe(0.5);
+  });
+});
+
+describe('endorserStrokeShare', () => {
+  it('measures against the largest in view', () => {
+    expect(endorserStrokeShare(2675224, 2675224)).toBeCloseTo(1);
+    expect(endorserStrokeShare(2675224 / 4, 2675224)).toBeCloseTo(
+      PULSE_STROKE_FLOOR + (1 - PULSE_STROKE_FLOOR) / 2
+    );
+  });
+});
+
+describe('pulseFigures', () => {
+  it('reads the figures of the newest reading', () => {
+    expect(pulseFigures(busyPulse().samples)).toEqual({
+      blockNum: 15714,
+      epoch: 15,
+      slotInEpoch: 10850,
+      nodeStartedAt: BUSY_READING_END - (2 * 3600 + 14 * 60) * 1000,
+      totalTransactions: 1387449,
+      totalTransactionBytes: 1833801141,
+      mempoolTransactions: 3522,
+      volatileEndorserBlocks: 105,
+      immutableEndorserBlocks: 3296,
+      endorserDataFetched: 1630374783,
+    });
+  });
+
+  it('gives a figure the node does not serve as missing', () => {
+    const figures = pulseFigures([sample(0, { blockNum: 5 })]);
+    expect(figures.mempoolTransactions).toBeNull();
+    expect(figures.endorserDataFetched).toBeNull();
+    expect(pulseFigures([]).blockNum).toBeNull();
+  });
+});
+
+describe('pulseThroughput on the busy reading', () => {
+  it('measures 53.1 transactions and 70.8 kB per second', () => {
+    const throughput = pulseThroughput(busyPulse().samples);
+    expect(throughput?.transactionsPerSecond.toFixed(1)).toBe('53.1');
+    expect(((throughput?.bytesPerSecond || 0) / 1000).toFixed(1)).toBe('70.8');
+  });
+});
+
+describe('pulseMeasuredSeconds', () => {
+  it('counts the seconds of usable readings so far', () => {
+    expect(
+      pulseMeasuredSeconds(firstMinutePulse(BUSY_READING_END).samples)
+    ).toBe(24);
+    expect(pulseMeasuredSeconds(busyPulse().samples)).toBe(300);
+  });
+});
+
+describe('pulseReadingsSince', () => {
+  it('gives when the readings began while they cover less than the window', () => {
+    const { samples } = firstMinutePulse(BUSY_READING_END);
+    expect(pulseReadingsSince(samples)).toBe(samples[0].takenAt);
+    expect(pulseReadingsSince(busyPulse().samples)).toBeNull();
+    expect(pulseReadingsSince([])).toBeNull();
+  });
+});
+
+describe('pulseLastTransactionsAt', () => {
+  it('moves to a reading across which the transaction counter rose', () => {
+    const [from, to] = arrival(1);
+    expect(pulseLastTransactionsAt(null, from, to)).toBe(to.takenAt);
+  });
+
+  it('keeps the previous time when the counter did not rise, across a restart, or without a previous reading', () => {
+    const [from, to] = arrival(1, { txs: 0, txBytes: 0 });
+    expect(pulseLastTransactionsAt(7, from, to)).toBe(7);
+    const restarted = {
+      ...arrival(1)[1],
+      metrics: { ...arrival(1)[1].metrics, node_start_time: START + 9 },
+    };
+    expect(pulseLastTransactionsAt(7, from, restarted)).toBe(7);
+    expect(pulseLastTransactionsAt(7, undefined, to)).toBe(7);
+  });
+
+  it('drops a time later than a reading taken after the clock stepped back', () => {
+    const [from, to] = arrival(1);
+    const earlier = { ...to, takenAt: from.takenAt - 5000 };
+    expect(pulseLastTransactionsAt(from.takenAt, from, earlier)).toBeNull();
+    expect(pulseLastTransactionsAt(earlier.takenAt - 1, from, earlier)).toBe(
+      earlier.takenAt - 1
+    );
+    expect(pulseLastTransactionsAt(null, from, earlier)).toBeNull();
+  });
+});
+
+describe('propagationLevel', () => {
+  it('judges the 5 s share against the 95 % line and the 90 % step', () => {
+    expect(propagationLevel(1)).toBe('on');
+    expect(propagationLevel(0.95)).toBe('on');
+    expect(propagationLevel(0.9316)).toBe('below');
+    expect(propagationLevel(0.9)).toBe('below');
+    expect(propagationLevel(0.8417)).toBe('well');
+    expect(propagationLevel(null)).toBeNull();
+  });
+});
+
+describe('throughputComparison', () => {
+  it('scales the bar past the larger rate and names the ratio once clearly above Praos', () => {
+    expect(throughputComparison(70830, 4505.6)).toEqual({
+      scale: 70830 * 1.15,
+      timesPraos: 70830 / 4505.6,
+    });
+    expect(throughputComparison(4600, 4505.6).timesPraos).toBeNull();
+    expect(throughputComparison(0, 4505.6).scale).toBeCloseTo(4505.6 * 1.15);
+    expect(throughputComparison(null, null)).toEqual({
+      scale: 1,
+      timesPraos: null,
+    });
   });
 });

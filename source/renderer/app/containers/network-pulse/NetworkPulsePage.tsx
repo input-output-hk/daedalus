@@ -3,15 +3,10 @@ import { inject, observer } from 'mobx-react';
 import MainLayout from '../MainLayout';
 import NetworkPulse from '../../components/network-pulse/NetworkPulse';
 import { getDojoNetworkName } from '../../utils/networkDisplay';
-import {
-  MIN_THROUGHPUT_SECONDS,
-  PULSE_POLL_MS,
-  PULSE_WINDOW_MS,
-} from '../../utils/networkPulse';
 import type { InjectedProps } from '../../types/injectedPropsType';
 
-// A Dojo build's network pulse. The node's metrics are read only while this
-// page is mounted.
+// A Dojo build's network pulse, shown from the readings the store keeps
+// while the application runs.
 @inject('stores')
 @observer
 class NetworkPulsePage extends Component<InjectedProps> {
@@ -20,14 +15,6 @@ class NetworkPulsePage extends Component<InjectedProps> {
     stores: null,
   };
 
-  componentDidMount() {
-    this.props.stores.networkPulse.startReading();
-  }
-
-  componentWillUnmount() {
-    this.props.stores.networkPulse.stopReading();
-  }
-
   render() {
     const { networkPulse } = this.props.stores;
     return (
@@ -35,19 +22,18 @@ class NetworkPulsePage extends Component<InjectedProps> {
         <NetworkPulse
           networkName={getDojoNetworkName()}
           status={networkPulse.status}
-          pollSeconds={PULSE_POLL_MS / 1000}
-          windowMs={PULSE_WINDOW_MS}
-          minThroughputSeconds={MIN_THROUGHPUT_SECONDS}
           latestReadingAt={networkPulse.latestReadingAt}
           throughput={networkPulse.throughput}
+          measuredSeconds={networkPulse.measuredSeconds}
           praos={networkPulse.praos}
-          maxBlockBodySize={networkPulse.blockBodyLimit}
+          blockBodyLimit={networkPulse.blockBodyLimit}
           blockBodyLimitSource={networkPulse.blockBodyLimitSource}
-          blocks={networkPulse.blocks}
-          endorsements={networkPulse.endorsements}
+          timeline={networkPulse.timeline}
+          figures={networkPulse.figures}
+          readingsSince={networkPulse.readingsSince}
+          lastTransactionsAt={networkPulse.lastTransactionsAt}
           hasThroughputMetrics={networkPulse.hasThroughputMetrics}
           hasBlockMetrics={networkPulse.hasBlockMetrics}
-          hasLeiosMetrics={networkPulse.hasLeiosMetrics}
           isCatchingUp={networkPulse.isCatchingUp}
           propagation={networkPulse.propagation}
         />

@@ -8,9 +8,12 @@ export const NODE_METRIC_NAMES = [
   // transactions count with the ranking block that certifies it.
   'cumulativeTxs',
   'cumulativeTxBytes',
-  // The block number and slot of the node's tip.
+  // The block number and slot of the node's tip, and the tip's epoch and
+  // slot within that epoch.
   'blockNum',
   'slotNum',
+  'epoch',
+  'slotInEpoch',
   // The size in bytes of the latest block the node fetched, and the seconds
   // from the start of its slot until the fetch completed.
   'blockfetchclient_blocksize',
@@ -24,6 +27,11 @@ export const NODE_METRIC_NAMES = [
   // the node fetched because it needed them.
   'leiosFetchBodyGoodBytes',
   'leiosFetchTxsGoodBytes',
+  // Endorser blocks the node holds in its volatile and immutable stores.
+  'leiosDbVolatileEbs',
+  'leiosDbImmutableEbs',
+  // Transactions waiting in the node's mempool.
+  'txsInMempool',
   // When the node process started, in seconds since the Unix epoch.
   'node_start_time',
 ] as const;
