@@ -39,6 +39,7 @@
       printf "  ''${yellow}Workflow''${reset}\n"
       printf "  ''${green}1. sign''${reset}     drt sign installers/<cluster>/ --version <gitrev-or-tag> --env <cluster>\n"
       printf "  ''${dim}            Builds/fetches unsigned inputs, signs locally, notarizes and staples macOS. No fetch step required.''${reset}\n"
+      printf "  ''${dim}            OS workers run concurrently. After all finish, press Enter to begin GPG signing.''${reset}\n"
       printf "  ''${dim}            APPLE_*  WIN_PKCS11_*  WIN_SIGN_*  GPG_USER from .envrc.local''${reset}\n"
       printf "  ''${green}2. serve''${reset}    drt serve --installers installers/<cluster>/\n"
       printf "  ''${dim}            test locally before releasing''${reset}\n"

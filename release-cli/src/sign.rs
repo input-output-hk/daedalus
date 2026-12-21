@@ -4,7 +4,7 @@
 //! * `build_windows` — Windows installer assembly via a local token
 
 use anyhow::{Context, Result, bail};
-use std::io::{BufRead, BufReader, Read, Seek, Write};
+use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -101,29 +101,25 @@ pub fn sign_file(path: &Path, gpg_user: Option<&str>) -> Result<()> {
 /// Obtain and run the selected Windows builder. Its payload comes from Nix,
 /// never from an extracted CI installer. Token operations stay sequential.
 pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<std::path::PathBuf> {
-    eprintln!("Windows: checking Nix builder signing protocol");
-    let protocol = Command::new("nix")
-        .args([
+    crate::progress!("Windows: checking Nix builder signing protocol");
+    let protocol = crate::progress::command_output(
+        Command::new("nix").args([
             "eval",
             "--json",
             &format!("{flake_ref}.localSigningProtocol"),
-        ])
-        .stderr(if verbose {
-            Stdio::inherit()
-        } else {
-            Stdio::piped()
-        })
-        .output()
-        .context("checking Windows local signing protocol")?;
+        ]),
+        verbose,
+    )
+    .context("checking Windows local signing protocol")?;
     anyhow::ensure!(
         protocol.status.success() && protocol.stdout == b"1\n",
         "selected revision does not support local Windows signing protocol 1; select a commit containing this release's DRT integration: {}",
         String::from_utf8_lossy(&protocol.stderr)
     );
     let mut command = Command::new("nix");
-    eprintln!("Windows: building installer payload (using cache when available)");
+    crate::progress!("Windows: building installer payload (using cache when available)");
     if verbose {
-        eprintln!("Windows builder: {flake_ref}");
+        crate::progress!("Windows builder: {flake_ref}");
     }
     command
         .arg("run")
@@ -133,18 +129,12 @@ pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<s
         command.args(["-L", "--verbose"]);
     }
     command.arg(flake_ref);
-    // A file avoids a full stderr pipe blocking the builder while stdout is
-    // consumed for phase updates. It is private and removed after the attempt.
-    let mut diagnostics = tempfile::tempfile()?;
     let mut child = command
-        .stderr(if verbose {
-            Stdio::inherit()
-        } else {
-            Stdio::from(diagnostics.try_clone()?)
-        })
+        .stderr(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .context("running Windows installer builder")?;
+    let diagnostics = crate::progress::capture_stderr(&mut child, verbose)?;
     let mut final_path = None;
     let mut signing_payload = false;
     let mut assembling = false;
@@ -156,15 +146,15 @@ pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<s
     for line in BufReader::new(stdout).lines() {
         let line = line.context("reading Windows builder output")?;
         if verbose {
-            eprintln!("{line}");
+            crate::progress!("{line}");
         } else if line.starts_with("Signing:") && !signing_payload {
-            eprintln!("Windows: signing payload files");
+            crate::progress!("Windows: signing payload files");
             signing_payload = true;
         } else if line.starts_with("~~~ Generating installer") {
-            eprintln!("Windows: assembling NSIS installer");
+            crate::progress!("Windows: assembling NSIS installer");
             assembling = true;
         } else if assembling && line.starts_with("Signing:") {
-            eprintln!("Windows: signing final installer");
+            crate::progress!("Windows: signing final installer");
             assembling = false;
         }
         if let Some(path) = line.trim().strip_prefix("Final installer: ") {
@@ -175,13 +165,11 @@ pub fn build_windows(flake_ref: &str, staging: &Path, verbose: bool) -> Result<s
         }
         stdout_tail.push_back(line);
     }
-    let status = child
-        .wait()
-        .context("waiting for Windows installer builder")?;
+    let status = child.wait();
+    let stderr = crate::progress::stderr_result(diagnostics)?;
+    let status = status.context("waiting for Windows installer builder")?;
     if !status.success() {
-        diagnostics.rewind()?;
-        let mut stderr = String::new();
-        diagnostics.read_to_string(&mut stderr)?;
+        let stderr = String::from_utf8_lossy(&stderr);
         bail!(
             "Windows builder failed ({status}):\n{}\n{stderr}",
             stdout_tail.into_iter().collect::<Vec<_>>().join("\n")

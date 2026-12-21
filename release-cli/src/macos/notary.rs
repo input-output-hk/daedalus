@@ -298,12 +298,12 @@ pub(super) fn finish_recovery(
             );
             state.upload_intended = true;
             atomic_json(&checkpoint, &state)?;
-            eprintln!("macOS: uploading signed package to Apple for notarization");
+            crate::progress!("macOS: uploading signed package to Apple for notarization");
             let id = service.submit(signed, &mut |id| {
                 valid_id(id)?;
                 state.submission_id = Some(id.to_owned());
                 atomic_json(&checkpoint, &state)?;
-                eprintln!("Apple notarization submission (saved before upload): {id}");
+                crate::progress!("Apple notarization submission (saved before upload): {id}");
                 Ok(())
             }).context("Apple upload did not complete; retain the attempt and its recorded ID; APPLE_NOTARY_RETRY_UPLOAD=1 explicitly starts a new submission of the same bytes when an ID is known")?;
             valid_id(&id)?;
@@ -325,9 +325,9 @@ pub(super) fn finish_recovery(
         .submission_id
         .as_deref()
         .context("missing submission ID")?;
-    println!("Apple notarization submission: {id}");
+    crate::progress!("Apple notarization submission: {id}");
     if !state.accepted {
-        eprintln!(
+        crate::progress!(
             "macOS: waiting for Apple notarization (rerun the same command to resume after timeout)"
         );
         let accepted = service.wait(id).context(
@@ -355,7 +355,8 @@ pub(super) fn finish_recovery(
         );
     }
     // A ticket propagation error leaves Accepted intact, so reruns only retry this lookup.
-    eprintln!("macOS: retrieving and stapling Apple notarization ticket");
+    crate::progress!("macOS: notarization accepted ({id})");
+    crate::progress!("macOS: retrieving and stapling Apple notarization ticket");
     let ticket = service.ticket(signed).context("notarization accepted but ticket unavailable; rerun to retry stapling without uploading again")?;
     ensure!(
         !ticket.is_empty() && ticket.len() <= 4 * 1024 * 1024,
@@ -369,6 +370,7 @@ pub(super) fn finish_recovery(
     ensure!(has_ticket(&final_path)?, "stapled ticket missing");
     state.final_sha256 = Some(crate::hash::hash_file(&final_path)?.sha256);
     atomic_json(&checkpoint, &state)?;
+    crate::progress!("macOS: notarized package stapled and verified");
     Ok(final_path)
 }
 

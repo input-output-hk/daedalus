@@ -30,6 +30,13 @@ verified existing macOS packages do not require Apple credentials.
 Full Nix/build logs, evaluation warnings and detailed Windows assembly output
 are shown only with `--verbose` or when the corresponding operation fails.
 Normal output contains acquisition/signing stages and completion status.
+DRT launches workers in Windows, macOS ARM, macOS Intel, then Linux order.
+They run concurrently; each macOS worker can wait for notarization while the
+others continue. Linux obtains its four package formats in one worker. All
+worker messages go through a single stdout coordinator with platform labels;
+even verbose subprocess diagnostics are emitted as complete messages.
+If a worker fails, DRT waits for the remaining workers and retains completed
+outputs and notarization checkpoints, then reports the failure without GPG signing.
 Repetitive `apple_codesign` warnings from all modules are hidden unless
 `--verbose` is supplied; library errors remain visible.
 macOS acquisition reports Hydra discovery, waiting, download and verification
@@ -61,6 +68,16 @@ without loading the HSM. An unsigned/invalid installer is replaced only after
 successful construction and verification of a staged candidate. Its stale `.asc`
 is removed when bytes change. GPG signs missing signatures using a terminal
 loopback prompt and verifies existing detached signatures before reusing them.
+GPG starts only after every selected worker succeeds, including notarization
+and stapling for both selected macOS architectures. If signatures are missing,
+DRT pauses once: have the passphrase ready from your vault, press Enter, then
+paste it only into GPG's passphrase prompt. `--no-gpg-pause` explicitly bypasses
+this checkpoint for unattended use; it does not supply a passphrase or change
+pinentry. Noninteractive runs with missing selected installers, missing GPG
+signatures or code requiring signing fail before workers or Apple preflight
+unless that flag or `--skip-gpg` is supplied. A rerun that only verifies existing
+detached signatures does not pause. If rebuilt bytes invalidate an existing
+signature, DRT checks terminal availability again before the GPG checkpoint.
 
 Remote signing and `--skip-upload` have been removed. Both macOS architectures
 obtain unsigned native PKGs from Hydra's Daedalus project. DRT searches its
@@ -76,7 +93,8 @@ Each requested platform has a six-hour acquisition deadline; set
 three times, downloads up to five with backoff. Deadline/failure leaves existing
 installers and verified cache entries intact; rerun to resume.
 Discovery is bounded to 100 pages per jobset and errors if that limit is exceeded.
-Successful acquisition records the eval URL in `meta.json`.
+Successful evaluation discovery records the eval URL in `meta.json`, including
+when a subsequent acquisition or signing operation fails.
 
 The Hydra project must have a jobset evaluating the requested upstream revision.
 Its automation may create `master` on the first master push after merge. Before

@@ -17,6 +17,7 @@ in their own configuration.
 | [005 Windows local signing](005-windows-local-signing/spec.md) | Imported from master; see tasks for signing and platform evidence |
 | [006 Direct Nix signing](006-direct-nix-signing/spec.md) | Imported from master; see tasks for acquisition and signing evidence |
 | [007 Native Trezor USB](007-trezor-native-usb/spec.md) | Direct USB and recovery guidance; see [validation](007-trezor-native-usb/validation.md) for pending physical acceptance |
+| [008 Parallel release signing](008-parallel-release-signing/spec.md) | Concurrent workers and GPG checkpoint; see tasks for checks and pending live acceptance |
 
 Related sibling features `002-quetzal-wallet` and `003-daedalus-architecture`
 are not imported here. Number `003` was concurrently
