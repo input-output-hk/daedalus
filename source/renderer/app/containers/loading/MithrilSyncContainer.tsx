@@ -141,6 +141,7 @@ class MithrilSyncContainer extends Component<InjectedProps> {
           <MithrilDecisionView
             chainRemoved={chainRemoved && lastErrorCode !== WIPE_FAILED_CODE}
             installUnfinished={installUnfinished}
+            offersMithril={backend.offersMithril}
             onAccept={() => backend.startMithril()}
             onDecline={() => backend.startNode()}
           />

@@ -322,6 +322,11 @@
         "id": "environment.network.preview"
       },
       {
+        "defaultMessage": "!!!Dojo",
+        "description": "\"Dojo\" Cardano network",
+        "id": "environment.network.dojo"
+      },
+      {
         "defaultMessage": "!!!Development",
         "description": "\"development\" Cardano network",
         "id": "environment.network.development"
@@ -1540,6 +1545,11 @@
         "defaultMessage": "!!!Preview",
         "description": "Label for preview with version.",
         "id": "test.environment.previewLabel"
+      },
+      {
+        "defaultMessage": "!!!Dojo",
+        "description": "Label for dojo with version.",
+        "id": "test.environment.dojoLabel"
       },
       {
         "defaultMessage": "!!!Development vx",
@@ -4272,6 +4282,11 @@
         "id": "loading.chainDamage.body"
       },
       {
+        "defaultMessage": "!!!Your wallets and funds are safe, and you do not need your recovery phrase. Mithril fast sync is not available on this network, so Daedalus cannot rebuild the blockchain data.",
+        "description": "Reassurance on the damaged blockchain data screen of a network without Mithril fast sync, which offers no rebuild",
+        "id": "loading.chainDamage.bodyWithoutMithril"
+      },
+      {
         "defaultMessage": "!!!Detected: {kind} at slot {slot}",
         "description": "Technical detail line naming the kind of damage and the slot, for quoting in a support request",
         "id": "loading.chainDamage.detail"
@@ -4350,6 +4365,16 @@
         "defaultMessage": "!!!Blockchain Sync from Genesis",
         "description": "Button label to decline Mithril bootstrap.",
         "id": "loading.mithrilBootstrap.decline"
+      },
+      {
+        "defaultMessage": "!!!Sync the blockchain",
+        "description": "Headline for the blockchain sync prompt of a network without Mithril fast sync.",
+        "id": "loading.mithrilBootstrap.genesisOnlyTitle"
+      },
+      {
+        "defaultMessage": "!!!Mithril fast sync is not available on this network. Daedalus syncs the blockchain from genesis.",
+        "description": "Description for the blockchain sync prompt of a network without Mithril fast sync.",
+        "id": "loading.mithrilBootstrap.genesisOnlyDescription"
       },
       {
         "defaultMessage": "!!!Snapshot",
@@ -9108,6 +9133,21 @@
       }
     ],
     "path": "source/renderer/app/components/wallet/skins/AmountInputSkin.tsx"
+  },
+  {
+    "descriptors": [
+      {
+        "defaultMessage": "!!!This wallet has no ada yet. Request test ada for it from the network faucet.",
+        "description": "Text beside the faucet link on the wallet summary page, shown when the wallet is synced and its balance is zero",
+        "id": "wallet.summary.faucet.text"
+      },
+      {
+        "defaultMessage": "!!!Open faucet",
+        "description": "Label of the button on the wallet summary page that opens the network faucet in the browser",
+        "id": "wallet.summary.faucet.linkLabel"
+      }
+    ],
+    "path": "source/renderer/app/components/wallet/summary/WalletFaucetNotice.tsx"
   },
   {
     "descriptors": [

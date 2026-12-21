@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 
-import { readDappRuntimeConfig } from './config';
+import { parseFaucetUrl, readDappRuntimeConfig } from './config';
 
 jest.mock('fs', () => ({ readFileSync: jest.fn() }));
 
@@ -136,6 +136,7 @@ it.each([
 it.each([
   ['mainnet', false, 'mainnet'],
   ['selfnode', false, 'selfnode'],
+  ['dojo', false, 'dojo'],
   ['preprod', true, 'preprod'],
   ['preview', true, 'preview'],
   ['mainnet-flight', true, 'mainnet'],
@@ -163,6 +164,36 @@ it.each([
     expect(Object.isFrozen(result)).toBe(true);
   }
 );
+
+it('rejects a dojo configuration that enables CIP-30', () => {
+  (readFileSync as jest.Mock).mockReturnValue(
+    JSON.stringify({
+      ...config,
+      cip30Enabled: true,
+      dappSandboxPackageCluster: 'dojo',
+      dappNetwork: { ...config.dappNetwork, cluster: 'dojo' },
+    })
+  );
+
+  expect(() => readDappRuntimeConfig('/config/daedalus-config.json')).toThrow(
+    'Invalid Daedalus configuration'
+  );
+});
+
+it('rejects a dojo package that names another network', () => {
+  (readFileSync as jest.Mock).mockReturnValue(
+    JSON.stringify({
+      ...config,
+      cip30Enabled: false,
+      dappSandboxPackageCluster: 'dojo',
+      dappNetwork: { ...config.dappNetwork, cluster: 'mainnet' },
+    })
+  );
+
+  expect(() => readDappRuntimeConfig('/config/daedalus-config.json')).toThrow(
+    'Invalid Daedalus configuration'
+  );
+});
 
 it.each([undefined, null, 0, 1, '', 'true', 'false', [], {}])(
   'rejects missing or malformed CIP-30 capability %p',
@@ -200,3 +231,18 @@ it.each([
     );
   }
 );
+
+describe('parseFaucetUrl', () => {
+  it('keeps an https URL', () => {
+    expect(
+      parseFaucetUrl('https://faucet.leios.play.dev.cardano.org/basic-faucet')
+    ).toBe('https://faucet.leios.play.dev.cardano.org/basic-faucet');
+  });
+
+  it.each([[undefined], [''], ['http://faucet.example'], ['not a url']])(
+    'offers no faucet for %p',
+    (value) => {
+      expect(parseFaucetUrl(value)).toBeUndefined();
+    }
+  );
+});

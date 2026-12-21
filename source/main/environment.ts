@@ -10,6 +10,7 @@ import {
   checkIsVasilDev,
   checkIsPreprod,
   checkIsPreview,
+  checkIsDojo,
   checkIsShelleyQA,
   checkIsDev,
   checkIsTest,
@@ -47,9 +48,11 @@ const isAlonzoPurple = checkIsAlonzoPurple(NETWORK);
 const isVasilDev = checkIsVasilDev(NETWORK);
 const isPreprod = checkIsPreprod(NETWORK);
 const isPreview = checkIsPreview(NETWORK);
+const isDojo = checkIsDojo(NETWORK);
 const isShelleyQA = checkIsShelleyQA(NETWORK);
 const isDevelopment = checkIsDevelopment(NETWORK);
-const analyticsFeatureEnabled = true;
+// The Dojo test network reports nothing to the analytics service.
+const analyticsFeatureEnabled = !isDojo;
 const keepLocalClusterRunning = process.env.KEEP_LOCAL_CLUSTER_RUNNING;
 const CARDANO_WALLET_VERSION = process.env.CARDANO_WALLET_VERSION || 'dev';
 const CARDANO_NODE_VERSION = process.env.CARDANO_NODE_VERSION || 'dev';
@@ -105,6 +108,7 @@ export const environment: Environment = Object.assign(
     isVasilDev,
     isPreprod,
     isPreview,
+    isDojo,
     isShelleyQA,
     isDevelopment,
     build: BUILD,

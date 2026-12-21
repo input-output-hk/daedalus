@@ -1,0 +1,40 @@
+{
+  "NetworkMagic": 164,
+  "NodeToClientVersion": 23,
+  "Point": {
+    "blockPointHash": "e7ec164717f35dcc3ebbefeac851bad237989e2d0e7bdea2f28e3090b9936e57",
+    "blockPointSlot": 59462
+  },
+  "bigLedgerPools": [
+    {
+      "accumulatedStake": 0.3548387096774194,
+      "relativeStake": 0.3548387096774194,
+      "relays": [
+        {
+          "address": "leios-node.play.dev.cardano.org",
+          "port": 3001
+        }
+      ]
+    },
+    {
+      "accumulatedStake": 0.6774193548387096,
+      "relativeStake": 0.3225806451612903,
+      "relays": [
+        {
+          "address": "leios-node.play.dev.cardano.org",
+          "port": 3001
+        }
+      ]
+    },
+    {
+      "accumulatedStake": 1,
+      "relativeStake": 0.3225806451612903,
+      "relays": [
+        {
+          "address": "leios-node.play.dev.cardano.org",
+          "port": 3001
+        }
+      ]
+    }
+  ]
+}

@@ -38,7 +38,7 @@ class WalletAddPage extends Component<Props> {
     const { restoreWalletStep, restoreWalletUseNewProcess, environment } =
       wallets;
     const { walletMigrationStep } = walletMigration;
-    const { isMainnet, isTestnet, isPreprod, isPreview, isProduction } =
+    const { isMainnet, isTestnet, isPreprod, isPreview, isDojo, isProduction } =
       environment;
     const onCreateWallet = () =>
       actions.dialogs.open.trigger({
@@ -93,6 +93,7 @@ class WalletAddPage extends Component<Props> {
           isTestnet={isTestnet}
           isPreprod={isPreprod}
           isPreview={isPreview}
+          isDojo={isDojo}
           isProduction={isProduction}
         />
         {activeDialog}

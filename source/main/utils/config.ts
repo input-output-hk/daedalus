@@ -6,6 +6,7 @@ const PACKAGE_CLUSTERS = [
   'mainnet-flight',
   'preprod',
   'preview',
+  'dojo',
   'selfnode',
 ] as const;
 type DappPackageCluster = (typeof PACKAGE_CLUSTERS)[number];
@@ -99,5 +100,18 @@ export const readDappRuntimeConfig = (
     });
   } catch {
     throw new Error('Invalid Daedalus configuration');
+  }
+};
+
+// The faucet a network's entry names, or undefined when it names none or
+// names anything other than an https URL.
+export const parseFaucetUrl = (
+  value: string | undefined
+): string | undefined => {
+  if (!value) return undefined;
+  try {
+    return new URL(value).protocol === 'https:' ? value : undefined;
+  } catch {
+    return undefined;
   }
 };

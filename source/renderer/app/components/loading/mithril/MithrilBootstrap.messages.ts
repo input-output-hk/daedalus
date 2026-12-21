@@ -29,6 +29,19 @@ const messages: Record<string, ReactIntlMessage> = defineMessages({
     defaultMessage: '!!!Blockchain Sync from Genesis',
     description: 'Button label to decline Mithril bootstrap.',
   },
+  genesisOnlyTitle: {
+    id: 'loading.mithrilBootstrap.genesisOnlyTitle',
+    defaultMessage: '!!!Sync the blockchain',
+    description:
+      'Headline for the blockchain sync prompt of a network without Mithril fast sync.',
+  },
+  genesisOnlyDescription: {
+    id: 'loading.mithrilBootstrap.genesisOnlyDescription',
+    defaultMessage:
+      '!!!Mithril fast sync is not available on this network. Daedalus syncs the blockchain from genesis.',
+    description:
+      'Description for the blockchain sync prompt of a network without Mithril fast sync.',
+  },
   selectLabel: {
     id: 'loading.mithrilBootstrap.selectLabel',
     defaultMessage: '!!!Snapshot',

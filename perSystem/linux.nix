@@ -12,7 +12,11 @@
     lib.mkIf (system == "x86_64-linux") (let
       clusters = common.sourceLib.installerClusters;
       inherit (common) sourceLib daedalusConfigs;
-      inherit (linuxBuild) originalPackageJson daedalusJs newPackage;
+      # Experimental networks get the system packages and the installer, but
+      # no NixOS package or sandbox.
+      experimentalClusters = sourceLib.experimentalClustersFor "x86_64-linux";
+      genPackaged = lib.genAttrs (clusters ++ experimentalClusters);
+      inherit (linuxBuild) daedalusJs newPackage;
       genClusters = lib.genAttrs clusters;
       pilotProfiles = common.installerProducts.pilot.profiles;
       pilotLaunchers = import ../packaging/linux/pilot-launchers.nix {
@@ -21,16 +25,20 @@
       };
       legacyPilotPackages = map (profile: "daedalus-${profile}") pilotProfiles;
 
-      commonPackagingArgs = cluster: {
-        inherit pkgs lib cluster;
-        bundle = systemPackageBundle.${cluster};
-        icon = daedalusConfigs.${cluster}.installerConfig.iconPath.base + "/512x512.png";
-        version = originalPackageJson.version;
-        inherit (sourceLib) buildCounter buildRev buildRevShort;
-        sourceDateEpoch = inputs.self.lastModified or sourceLib.daedalusEpoch;
-      };
+      commonPackagingArgs = cluster:
+        {
+          inherit pkgs lib cluster;
+          bundle = systemPackageBundle.${cluster};
+          icon = daedalusConfigs.${cluster}.installerConfig.iconPath.base + "/512x512.png";
+          version = sourceLib.versionFor cluster;
+          inherit (sourceLib) buildCounter buildRev buildRevShort;
+          sourceDateEpoch = inputs.self.lastModified or sourceLib.daedalusEpoch;
+        }
+        // lib.optionalAttrs (sourceLib.experimentalNetworks ? ${cluster}) {
+          stateName = sourceLib.stateNameFor cluster;
+        };
 
-      systemPackageBundle = genClusters (cluster:
+      systemPackageBundle = genPackaged (cluster:
         pkgs.stdenv.mkDerivation {
           name = "daedalus-system-package-bundle";
           dontUnpack = true;
@@ -86,6 +94,9 @@
         buildRevShort,
         sourceDateEpoch,
         debCompression ? "-Zxz -z9",
+        # The state directory below DAEDALUS_DIR, which an experimental
+        # network keeps per network and respin.
+        stateName ? cluster,
       }: let
         packageVersion = "${version}+build${toString buildCounter}.git${buildRevShort}-1";
         installRoot = "/opt/daedalus/${cluster}";
@@ -151,12 +162,12 @@
           export CHROME_DEVEL_SANDBOX='${installRoot}/libexec/bundle-electron/lib/electron/chrome-sandbox'
           export XDG_DATA_HOME="''${XDG_DATA_HOME:-''${HOME}/.local/share}"
           export DAEDALUS_DIR="''${XDG_DATA_HOME}/Daedalus"
-          mkdir -p "''${DAEDALUS_DIR}/${cluster}/Logs/pub" "''${DAEDALUS_DIR}/${cluster}/Secrets"
-          cd "''${DAEDALUS_DIR}/${cluster}"
+          mkdir -p "''${DAEDALUS_DIR}/${stateName}/Logs/pub" "''${DAEDALUS_DIR}/${stateName}/Secrets"
+          cd "''${DAEDALUS_DIR}/${stateName}"
           exec '${installRoot}/libexec/cardano-watchdog' \
             --config '${installRoot}/config/daedalus-config.json' \
-            --pub-logs-dir "''${DAEDALUS_DIR}/${cluster}/Logs/pub" \
-            --tls-dir "''${DAEDALUS_DIR}/${cluster}/tls"
+            --pub-logs-dir "''${DAEDALUS_DIR}/${stateName}/Logs/pub" \
+            --tls-dir "''${DAEDALUS_DIR}/${stateName}/tls"
           EOF
           cat >"$root/libexec/daedalus-frontend" <<'EOF'
           #!/bin/sh
@@ -324,6 +335,9 @@
         sourceDateEpoch,
         binaryPayload ? "w9.xzdio",
         devBuild ? false,
+        # The state directory below DAEDALUS_DIR, which an experimental
+        # network keeps per network and respin.
+        stateName ? cluster,
       }: let
         installRoot = "/opt/daedalus/${cluster}";
         packageName = "daedalus-${cluster}";
@@ -409,12 +423,12 @@
           export CHROME_DEVEL_SANDBOX='${installRoot}/libexec/bundle-electron/lib/electron/chrome-sandbox'
           export XDG_DATA_HOME="''${XDG_DATA_HOME:-''${HOME}/.local/share}"
           export DAEDALUS_DIR="''${XDG_DATA_HOME}/Daedalus"
-          mkdir -p "''${DAEDALUS_DIR}/${cluster}/Logs/pub" "''${DAEDALUS_DIR}/${cluster}/Secrets"
-          cd "''${DAEDALUS_DIR}/${cluster}"
+          mkdir -p "''${DAEDALUS_DIR}/${stateName}/Logs/pub" "''${DAEDALUS_DIR}/${stateName}/Secrets"
+          cd "''${DAEDALUS_DIR}/${stateName}"
           exec '${installRoot}/libexec/cardano-watchdog' \
             --config '${installRoot}/config/daedalus-config.json' \
-            --pub-logs-dir "''${DAEDALUS_DIR}/${cluster}/Logs/pub" \
-            --tls-dir "''${DAEDALUS_DIR}/${cluster}/tls"
+            --pub-logs-dir "''${DAEDALUS_DIR}/${stateName}/Logs/pub" \
+            --tls-dir "''${DAEDALUS_DIR}/${stateName}/tls"
           EOF
           cat >"$root/libexec/daedalus-frontend" <<'EOF'
           #!/bin/sh
@@ -586,6 +600,9 @@
         buildRevShort,
         sourceDateEpoch,
         zstdLevel ? 19,
+        # The state directory below DAEDALUS_DIR, which an experimental
+        # network keeps per network and respin.
+        stateName ? cluster,
       }: let
         installRoot = "/opt/daedalus/${cluster}";
         packageName = "daedalus-${cluster}";
@@ -656,12 +673,12 @@
           export CHROME_DEVEL_SANDBOX='${installRoot}/libexec/bundle-electron/lib/electron/chrome-sandbox'
           export XDG_DATA_HOME="''${XDG_DATA_HOME:-''${HOME}/.local/share}"
           export DAEDALUS_DIR="''${XDG_DATA_HOME}/Daedalus"
-          mkdir -p "''${DAEDALUS_DIR}/${cluster}/Logs/pub" "''${DAEDALUS_DIR}/${cluster}/Secrets"
-          cd "''${DAEDALUS_DIR}/${cluster}"
+          mkdir -p "''${DAEDALUS_DIR}/${stateName}/Logs/pub" "''${DAEDALUS_DIR}/${stateName}/Secrets"
+          cd "''${DAEDALUS_DIR}/${stateName}"
           exec '${installRoot}/libexec/cardano-watchdog' \
             --config '${installRoot}/config/daedalus-config.json' \
-            --pub-logs-dir "''${DAEDALUS_DIR}/${cluster}/Logs/pub" \
-            --tls-dir "''${DAEDALUS_DIR}/${cluster}/tls"
+            --pub-logs-dir "''${DAEDALUS_DIR}/${stateName}/Logs/pub" \
+            --tls-dir "''${DAEDALUS_DIR}/${stateName}/tls"
           EOF
           cat >"$root/libexec/daedalus-frontend" <<'EOF'
           #!/bin/sh
@@ -801,16 +818,16 @@
           sha256sum "$target" >"$out/SHA256SUMS"
         '';
 
-      debInstaller = genClusters (cluster: mkDebInstaller (commonPackagingArgs cluster));
+      debInstaller = genPackaged (cluster: mkDebInstaller (commonPackagingArgs cluster));
       debInstallerDev = genClusters (cluster: mkDebInstaller ((commonPackagingArgs cluster) // {debCompression = "-Zzstd -z1";}));
-      rpmInstaller = genClusters (cluster: mkRpmInstaller (commonPackagingArgs cluster));
+      rpmInstaller = genPackaged (cluster: mkRpmInstaller (commonPackagingArgs cluster));
       rpmInstallerDev = genClusters (cluster:
         mkRpmInstaller ((commonPackagingArgs cluster)
           // {
             binaryPayload = "w1T16.zstdio";
             devBuild = true;
           }));
-      archInstaller = genClusters (cluster: mkArchInstaller (commonPackagingArgs cluster));
+      archInstaller = genPackaged (cluster: mkArchInstaller (commonPackagingArgs cluster));
       archInstallerDev = genClusters (cluster: mkArchInstaller ((commonPackagingArgs cluster) // {zstdLevel = 1;}));
 
       nixosPackage = genClusters (cluster: let
@@ -1091,6 +1108,56 @@
           cardano-wallet-musl = common.walletBackends.upstream.packages.cardano-wallet;
           cardano-wallet-cip30-musl = common.walletBackends.cip30.packages.cardano-wallet;
           cardano-wallet-repairs-musl = common.walletBackends.repairs.packages.cardano-wallet;
-        };
+        }
+        # Experimental networks, for the targets their entries name.
+        // lib.listToAttrs (lib.concatMap (cluster: [
+            {
+              name = "deb-installer-${cluster}";
+              value = debInstaller.${cluster};
+            }
+            {
+              name = "rpm-installer-${cluster}";
+              value = rpmInstaller.${cluster};
+            }
+            {
+              name = "arch-installer-${cluster}";
+              value = archInstaller.${cluster};
+            }
+            {
+              name = "daedalus-${cluster}";
+              value = newPackage.${cluster};
+            }
+            {
+              name = "installer-${cluster}";
+              value = linuxBuild.unsignedInstaller.${cluster};
+            }
+            {
+              name = "daedalus-bridge-${cluster}";
+              value = common.daedalus-bridge.${cluster};
+            }
+          ])
+          experimentalClusters)
+        // lib.listToAttrs (lib.concatMap (cluster: [
+          {
+            name = "daedalus-x86_64-windows-${cluster}";
+            value = windowsBuild.package.${cluster};
+          }
+          {
+            name = "installer-x86_64-windows-${cluster}";
+            value = windowsBuild.unsignedInstaller.${cluster};
+          }
+          {
+            name = "makeSignedInstaller-x86_64-windows-${cluster}";
+            value = windowsBuild.makeSignedInstaller.${cluster};
+          }
+          {
+            name = "windows-${cluster}-nsis";
+            value = windowsBuild.nsisFiles.${cluster};
+          }
+          {
+            name = "daedalus-bridge-x86_64-windows-${cluster}";
+            value = windowsBuild.daedalus-bridge.${cluster};
+          }
+        ]) (sourceLib.experimentalClustersFor "x86_64-windows"));
     });
 }

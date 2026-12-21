@@ -383,6 +383,9 @@ async fn main() -> Result<()> {
             .map(|d| format!("{d}/electron.log"))
             .unwrap_or_else(|| "/dev/null".to_string());
         let watchdog_pid = std::process::id();
+        // Announced to each Electron instance, so the UI offers a Mithril
+        // sync only when the configuration has a Mithril block.
+        let mithril = config.mithril.is_some();
 
         // Per-instance forwarding: the long-lived drain task forwards from
         // event_rx to whichever Electron instance is current. current_tx is
@@ -575,6 +578,7 @@ async fn main() -> Result<()> {
                             protocol::emit(&protocol::Event::WatchdogStarted {
                                 pid: watchdog_pid,
                                 node_extra_args: payload.node_extra_args,
+                                mithril,
                             });
                             if let Some(phase) = payload.startup_phase {
                                 protocol::emit(&protocol::Event::NodeStartupStatus { phase });
@@ -679,6 +683,7 @@ async fn main() -> Result<()> {
                             protocol::emit(&protocol::Event::WatchdogStarted {
                                 pid: watchdog_pid,
                                 node_extra_args: payload.node_extra_args,
+                                mithril,
                             });
                             if let Some(phase) = payload.startup_phase {
                                 protocol::emit(&protocol::Event::NodeStartupStatus { phase });

@@ -16,6 +16,7 @@ import {
   DEVELOPMENT,
   PREPROD,
   PREVIEW,
+  DOJO,
 } from '../../../common/types/environment.types';
 
 // Networks served by explorer.cardano.org, which expects
@@ -27,6 +28,11 @@ const EXPLORER_NETWORK_PATHS: Record<string, string> = {
   [MAINNET]: 'mainnet',
   [PREPROD]: 'preprod',
   [PREVIEW]: 'preview',
+};
+// Networks with an explorer of their own, given as the base that the
+// `/{tx|address|drep}/{identifier}` path is appended to.
+const DEDICATED_EXPLORER_BASES: Record<string, string> = {
+  [DOJO]: 'https://kleioscan.com/#/musashi',
 };
 export const DEFAULT_EXPLORER_NETWORK_PATH = EXPLORER_NETWORK_PATHS[MAINNET];
 
@@ -45,10 +51,12 @@ export const getNetworkExplorerUrlByType = (
   type: 'tx' | 'address' | 'drep',
   param: string,
   network?: string
-): string =>
-  `${getNetworkExplorerUrl()}/${getNetworkExplorerPath(
-    network
-  )}/${type}/${param}`;
+): string => {
+  const base =
+    DEDICATED_EXPLORER_BASES[network] ||
+    `${getNetworkExplorerUrl()}/${getNetworkExplorerPath(network)}`;
+  return `${base}/${type}/${param}`;
+};
 export const getNewsURL = (network: string): string => {
   // sets default to mainnet in case env.NETWORK is undefined
   let newsUrl = MAINNET_NEWS_URL;

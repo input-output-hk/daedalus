@@ -41,6 +41,17 @@ describe('ChainDataSection', () => {
     ).toBeEnabled();
   });
 
+  it('shows the status without the rebuild on a network without Mithril', () => {
+    renderSection({ chainDamage: damage, offersRebuild: false });
+    const time = new Date(damage.detectedAt).toLocaleString('en-US');
+    expect(
+      screen.getByText(`Damage detected at slot 200102408 (${time})`)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Rebuild blockchain data' })
+    ).toBeNull();
+  });
+
   it('shows the slot and time of the last detection', () => {
     renderSection({ chainDamage: damage });
     const time = new Date(damage.detectedAt).toLocaleString('en-US');

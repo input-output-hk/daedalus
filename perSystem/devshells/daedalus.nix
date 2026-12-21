@@ -19,6 +19,8 @@
       else null;
 
     installerClusters = common.sourceLib.installerClusters;
+    # Experimental networks built for this system get a shell too.
+    shellClusters = installerClusters ++ common.sourceLib.experimentalClustersFor system;
 
     rustToolchain = with inputs'.fenix.packages;
       combine [
@@ -73,7 +75,7 @@
             ]
           );
         buildCommand = "export >$out";
-        CARDANO_NODE_VERSION = common.cardanoNodeVersion;
+        CARDANO_NODE_VERSION = common.cardanoNodeVersionFor cluster;
         CARDANO_WALLET_VERSION = common.cardanoWalletVersion cluster;
         DAEDALUS_CLUSTER = daedalusConfigs.daedalusConfig.cluster;
         DAEDALUS_NETWORK_NAME = daedalusConfigs.daedalusConfig.networkName;
@@ -139,7 +141,11 @@
           ''}
 
           ${lib.optionalString pkgs.stdenv.isLinux ''
+            # Electron downloads its binary on first use, so a fresh clone has no dist/ and
+            # no path.txt; with both in place, electron's index.js runs the linked binary.
+            mkdir -p ./node_modules/electron/dist
             ln -svf ${platformBuild.relocatableElectron}/bin/electron ./node_modules/electron/dist/electron
+            [ -s ./node_modules/electron/path.txt ] || printf electron > ./node_modules/electron/path.txt
           ''}
 
           export DAEDALUS_STATE_DIR="${daedalusConfigs.daedalusConfig.stateDir}"
@@ -155,7 +161,7 @@
         '';
       };
 
-    daedalusShells = pkgs.lib.genAttrs installerClusters mkDaedalusShell;
+    daedalusShells = pkgs.lib.genAttrs shellClusters mkDaedalusShell;
   in {
     devShells = daedalusShells // {default = daedalusShells.mainnet;};
     # Exposed as a package so `nix run .#patch-electron-rebuild` works from

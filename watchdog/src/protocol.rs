@@ -122,6 +122,9 @@ pub enum Event {
     WatchdogStarted {
         pid: u32,
         node_extra_args: Vec<String>,
+        /// Whether the configuration has a Mithril block. Without one the
+        /// watchdog runs no Mithril sync, so the UI offers none.
+        mithril: bool,
     },
     NodeStarted {
         pid: u32,
@@ -461,9 +464,11 @@ mod tests {
         let j = to_json(&Event::WatchdogStarted {
             pid: 1234,
             node_extra_args: vec![],
+            mithril: false,
         });
         assert_eq!(j["event"], "watchdog_started");
         assert_eq!(j["pid"], 1234);
+        assert_eq!(j["mithril"], false);
     }
 
     #[test]

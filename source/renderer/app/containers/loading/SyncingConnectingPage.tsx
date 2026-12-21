@@ -75,8 +75,9 @@ class LoadingSyncingConnectingPage extends Component<Props> {
     // The silence prompt takes the Mithril prompt's place while both apply.
     // While damage to the blockchain data is known, the prompt's partial sync
     // would move the symptom without repairing it, so only the rebuild is
-    // offered.
+    // offered. A watchdog without a Mithril configuration gets no prompt.
     const showMithrilPrompt =
+      backend.offersMithril &&
       !showSilencePrompt &&
       !isNodeStopping &&
       lastChainDamage === null &&

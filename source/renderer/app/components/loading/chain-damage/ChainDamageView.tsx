@@ -24,6 +24,9 @@ type Props = {
   onRebuild: () => void;
   // Not now; without it the choice offers only the rebuild
   onDismiss?: () => void;
+  // False when the watchdog has no Mithril configuration, so no rebuild
+  // can run and none is offered
+  offersRebuild?: boolean;
 };
 
 type State = {
@@ -66,7 +69,7 @@ export default class ChainDamageView extends Component<Props, State> {
   }
 
   renderChoiceView() {
-    const { damage, onDismiss } = this.props;
+    const { damage, onDismiss, offersRebuild = true } = this.props;
     const { intl } = this.context;
     const symptom = messages[SYMPTOM_BY_KIND[damage.kind]];
 
@@ -75,7 +78,11 @@ export default class ChainDamageView extends Component<Props, State> {
         <div className={styles.header}>
           <h1>{intl.formatMessage(messages.title)}</h1>
           {symptom && <p>{intl.formatMessage(symptom)}</p>}
-          <p>{intl.formatMessage(messages.body)}</p>
+          <p>
+            {intl.formatMessage(
+              offersRebuild ? messages.body : messages.bodyWithoutMithril
+            )}
+          </p>
         </div>
         <div className={styles.detail}>{this.renderDetail()}</div>
         <div className={styles.actions}>
@@ -87,12 +94,14 @@ export default class ChainDamageView extends Component<Props, State> {
               onClick={onDismiss}
             />
           )}
-          <Button
-            className={styles.primaryAction}
-            skin={ButtonSkin}
-            label={intl.formatMessage(messages.rebuild)}
-            onClick={this.showConfirmation}
-          />
+          {offersRebuild && (
+            <Button
+              className={styles.primaryAction}
+              skin={ButtonSkin}
+              label={intl.formatMessage(messages.rebuild)}
+              onClick={this.showConfirmation}
+            />
+          )}
         </div>
       </div>
     );

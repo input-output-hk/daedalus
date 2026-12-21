@@ -15,6 +15,7 @@ const environment: Environment = {
   isVasilDev: false,
   isPreprod: false,
   isPreview: false,
+  isDojo: false,
   isShelleyQA: false,
   isDevelopment: true,
   build: 'storybook',

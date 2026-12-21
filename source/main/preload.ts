@@ -11,6 +11,7 @@ import {
   legacyStateDir,
   isFlight,
   smashUrl,
+  faucetUrl,
 } from './config';
 
 const _process = process;
@@ -50,6 +51,7 @@ process.once('loaded', () => {
     isFlight,
     legacyStateDir,
     smashUrl,
+    faucetUrl,
   });
 
   // Expose require for Spectron!

@@ -243,6 +243,11 @@ export default defineMessages({
     defaultMessage: '!!!Preview',
     description: '"Preview" Cardano network',
   },
+  network_dojo: {
+    id: 'environment.network.dojo',
+    defaultMessage: '!!!Dojo',
+    description: '"Dojo" Cardano network',
+  },
   network_development: {
     id: 'environment.network.development',
     defaultMessage: '!!!Development',

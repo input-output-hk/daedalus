@@ -29,6 +29,39 @@
     in rec {
       installerClusters = readClustersFile (inputs.self + "/installer-clusters.cfg");
 
+      # The networks of packaging/experimental-networks.toml, by cluster name.
+      # None of them is an installer cluster.
+      experimentalNetworks = builtins.fromTOML (builtins.readFile (inputs.self + "/packaging/experimental-networks.toml"));
+
+      # The experimental clusters built for a target system.
+      experimentalClustersFor = targetSystem:
+        builtins.filter
+        (cluster: builtins.elem targetSystem experimentalNetworks.${cluster}.platforms)
+        (builtins.attrNames experimentalNetworks);
+
+      # The application version of a cluster's build: the version of its entry
+      # in the experimental networks file when it has one, otherwise the version
+      # in package.json.
+      versionFor = cluster:
+        experimentalNetworks.${cluster}.version or (builtins.fromJSON (builtins.readFile ../package.json)).version;
+
+      # The directory that holds a cluster's state below the cluster's own
+      # state directory: none for a release network, and "<network>-<respin>"
+      # for an experimental one, so that neither a reset of its network nor
+      # another network under the same product opens older state.
+      stateSubdirFor = cluster:
+        if experimentalNetworks ? ${cluster}
+        then "${experimentalNetworks.${cluster}.network}-${experimentalNetworks.${cluster}.respin}"
+        else null;
+
+      # A cluster's state directory below DAEDALUS_DIR on Linux.
+      stateNameFor = cluster: let
+        subdir = stateSubdirFor cluster;
+      in
+        if subdir == null
+        then cluster
+        else "${cluster}/${subdir}";
+
       forEach = xs: fun:
         builtins.listToAttrs
         (builtins.map (cluster: {
@@ -71,6 +104,18 @@
 
       flake-compat = import inputs.flake-compat;
 
+      # A GitHub revision pinned in packaging/experimental-networks.toml, as
+      # flake-compat takes a source: the unpacked archive and its revision.
+      # flake-compat keeps a source given with an outPath as it is, so the
+      # flake's `self.rev` is the pinned revision.
+      fetchPinned = pin: {
+        outPath = builtins.fetchTarball {
+          url = "https://github.com/${pin.owner}/${pin.repo}/archive/${pin.rev}.tar.gz";
+          inherit (pin) sha256;
+        };
+        inherit (pin) rev;
+      };
+
       walletBackends = let
         fixMuslWallet = import ../packaging/linux/wallet-musl.nix {inherit lib;};
         fixDarwinWallet = import ../packaging/darwin/wallet.nix {inherit lib;};
@@ -100,12 +145,18 @@
         upstream = mkBackend inputs.cardano-wallet;
         cip30 = mkBackend inputs.cardano-wallet-cip30;
         repairs = mkBackend inputs.cardano-wallet-repairs;
+        # The wallet each experimental network pins, by cluster.
+        experimental =
+          lib.mapAttrs (_: network: mkBackend (fetchPinned network.wallet))
+          sourceLib.experimentalNetworks;
       };
 
       cip30PackageClusters = ["preprod" "preview" "mainnet-flight"];
 
       walletBackendForCluster = cluster:
-        if !(builtins.elem cluster sourceLib.installerClusters)
+        if sourceLib.experimentalNetworks ? ${cluster}
+        then walletBackends.experimental.${cluster}
+        else if !(builtins.elem cluster sourceLib.installerClusters)
         then throw "Unsupported Daedalus wallet cluster: ${cluster}"
         else if builtins.elem cluster cip30PackageClusters
         then walletBackends.cip30
@@ -116,14 +167,37 @@
           src = inputs.cardano-node;
         }).defaultNix;
 
-      nodePackages =
+      nodePackagesOf = flake:
         {
-          x86_64-windows = nodeFlake.legacyPackages.x86_64-linux.hydraJobs.windows; # a bug in ${cardano-node}/flake.nix
-          x86_64-linux = nodeFlake.hydraJobs.x86_64-linux.musl;
-          x86_64-darwin = nodeFlake.packages.x86_64-darwin;
-          aarch64-darwin = nodeFlake.packages.aarch64-darwin;
+          x86_64-windows = flake.legacyPackages.x86_64-linux.hydraJobs.windows; # a bug in ${cardano-node}/flake.nix
+          x86_64-linux = flake.hydraJobs.x86_64-linux.musl;
+          x86_64-darwin = flake.packages.x86_64-darwin;
+          aarch64-darwin = flake.packages.aarch64-darwin;
         }.${
           targetSystem
+        };
+
+      nodePackages = nodePackagesOf nodeFlake;
+
+      # The node each experimental network pins, by cluster, selected for the
+      # target as the release node is.
+      experimentalNodes =
+        lib.mapAttrs (_: network: let
+          flake = (flake-compat {src = fetchPinned network.node;}).defaultNix;
+        in {
+          inherit flake;
+          inherit (network.node) rev;
+          packages = nodePackagesOf flake;
+        })
+        sourceLib.experimentalNetworks;
+
+      nodeForCluster = cluster:
+        if experimentalNodes ? ${cluster}
+        then experimentalNodes.${cluster}
+        else {
+          flake = nodeFlake;
+          inherit (nodeFlake) rev;
+          packages = nodePackages;
         };
 
       mithrilPackages = {
@@ -240,6 +314,7 @@
       }: let
         backend = walletBackendForCluster cluster;
         cardano-wallet = backend.packages.cardano-wallet;
+        inherit ((nodeForCluster cluster).packages) cardano-node cardano-cli snapshot-converter;
       in
         pkgs.runCommandCC "daedalus-cardano-bridge" {
           passthru = {
@@ -286,11 +361,18 @@
           ''}
         '';
 
+      # The clusters this target builds configurations and bridges for.
+      targetClusters = sourceLib.installerClusters ++ sourceLib.experimentalClustersFor targetSystem;
+
       daedalus-bridge =
-        pkgs.lib.genAttrs sourceLib.installerClusters (cluster:
+        pkgs.lib.genAttrs targetClusters (cluster:
           mkDaedalusBridge {inherit cluster;});
 
       cardanoNodeVersion = cardano-node.identifier.version + "-" + builtins.substring 0 9 nodeFlake.rev;
+      cardanoNodeVersionFor = cluster: let
+        node = nodeForCluster cluster;
+      in
+        node.packages.cardano-node.identifier.version + "-" + builtins.substring 0 9 node.rev;
       cardanoWalletVersion = cluster: (walletBackendForCluster cluster).version;
 
       # ---------------------------------------------------------------------------
@@ -312,14 +394,29 @@
             targetSystem
           };
 
-        clustersAvailable = rec {
-          mainnet = fromCardanoPlayground "mainnet";
-          "mainnet-flight" = mainnet;
-          shelley_qa = fromCardanoPlayground "shelley_qa";
-          vasil_dev = fromCardanoPlayground "vasil-dev";
-          preprod = fromCardanoPlayground "preprod";
-          preview = fromCardanoPlayground "preview";
-        };
+        # The experimental network this cluster is, or null.
+        experimental = sourceLib.experimentalNetworks.${network} or null;
+
+        clustersAvailable =
+          rec {
+            mainnet = fromCardanoPlayground "mainnet";
+            "mainnet-flight" = mainnet;
+            shelley_qa = fromCardanoPlayground "shelley_qa";
+            vasil_dev = fromCardanoPlayground "vasil-dev";
+            preprod = fromCardanoPlayground "preprod";
+            preview = fromCardanoPlayground "preview";
+          }
+          # An experimental network's configuration is in the repository, at
+          # the path its entry names. It has no token metadata server.
+          // lib.mapAttrs (cluster: entry:
+            fromConfigDir {
+              envName = cluster;
+              originalFiles = builtins.path {
+                name = "daedalus-config-${cluster}";
+                path = inputs.self + "/${entry.config.path}";
+              };
+            })
+          sourceLib.experimentalNetworks;
 
         smashServers = {
           mainnet = "https://smash.cardano-mainnet.iohk.io";
@@ -333,12 +430,25 @@
           preview = "https://metadata.world.dev.cardano.org";
         };
 
-        fromCardanoPlayground = envName: let
-          originalFiles = builtins.path {
-            name = "cardano-playground-config-${envName}";
-            path = inputs.cardano-playground + ("/docs/environments-pre/" + envName);
+        fromCardanoPlayground = envName:
+          fromConfigDir {
+            inherit envName;
+            originalFiles = builtins.path {
+              name = "cardano-playground-config-${envName}";
+              path = inputs.cardano-playground + ("/docs/environments-pre/" + envName);
+            };
+            extraEnv = {
+              metadataUrl = tokenMetadataServers.${envName};
+            };
           };
 
+        # A network's settings from the directory of its node configuration,
+        # topology, peer snapshot and genesis files.
+        fromConfigDir = {
+          envName,
+          originalFiles,
+          extraEnv ? {},
+        }: let
           originalNodeConfig = builtins.fromJSON (builtins.unsafeDiscardStringContext (
             builtins.readFile (originalFiles + "/config.json")
           ));
@@ -357,6 +467,13 @@
                 ConwayGenesisFile = originalFiles + "/" + originalNodeConfig.ConwayGenesisFile;
               }
               else {}
+            )
+            // (
+              if originalNodeConfig ? DijkstraGenesisFile
+              then {
+                DijkstraGenesisFile = originalFiles + "/" + originalNodeConfig.DijkstraGenesisFile;
+              }
+              else {}
             );
         in {
           cluster = envName;
@@ -366,8 +483,8 @@
               inherit nodeConfig;
               topologyFile = originalFiles + "/topology.json";
               peerSnapshotFile = originalFiles + "/peer-snapshot.json";
-              metadataUrl = tokenMetadataServers.${envName};
             }
+            // extraEnv
             // (let
               checkpointsFile = originalFiles + "/checkpoints.json";
             in
@@ -436,18 +553,20 @@
           else "shelley";
 
         installDirectorySuffix = let
-          supportedNetworks = {
-            mainnet = "Mainnet";
-            "mainnet-flight" = "Flight";
-            local = "Local";
-            staging = "Staging";
-            testnet = "Testnet";
-            shelley_qa = "Shelley QA";
-            alonzo_purple = "Alonzo Purple";
-            vasil_dev = "Vasil-Dev";
-            preprod = "Pre-Prod";
-            preview = "Preview";
-          };
+          supportedNetworks =
+            {
+              mainnet = "Mainnet";
+              "mainnet-flight" = "Flight";
+              local = "Local";
+              staging = "Staging";
+              testnet = "Testnet";
+              shelley_qa = "Shelley QA";
+              alonzo_purple = "Alonzo Purple";
+              vasil_dev = "Vasil-Dev";
+              preprod = "Pre-Prod";
+              preview = "Preview";
+            }
+            // lib.mapAttrs (_: entry: entry.install-suffix) sourceLib.experimentalNetworks;
           unsupported = "Unsupported";
           networkSupported = __hasAttr network supportedNetworks;
         in
@@ -467,13 +586,21 @@
           base = ../installers/icons + "/${network'}";
         };
 
+        # The directory below a network's state root that holds its state, or
+        # null; see sourceLib.stateSubdirFor.
+        stateSubdir = sourceLib.stateSubdirFor network;
+        withStateSubdir = path:
+          if stateSubdir == null
+          then path
+          else "${path}${dirSep}${stateSubdir}";
+
         dataDir = let
           path.linux = "\${XDG_DATA_HOME}/Daedalus/${network}";
           path.macos64 = "\${HOME}/Library/Application Support/${spacedName}";
           path.macos64-arm = "\${HOME}/Library/Application Support/${spacedName}";
           path.windows = "\${APPDATA}\\${spacedName}";
         in
-          path.${os};
+          withStateSubdir path.${os};
 
         legacyDataDir = let
           path.linux = "\${XDG_DATA_HOME}/Daedalus/mainnet";
@@ -571,12 +698,14 @@
         # 49152 on Windows and macOS), and apart from 12798, the port the
         # shipped configuration used for every network, and from 12788, the EKG
         # port of older node configurations.
-        metricsPorts = {
-          mainnet = 12831;
-          "mainnet-flight" = 12832;
-          preprod = 12833;
-          preview = 12834;
-        };
+        metricsPorts =
+          {
+            mainnet = 12831;
+            "mainnet-flight" = 12832;
+            preprod = 12833;
+            preview = 12834;
+          }
+          // lib.mapAttrs (_: entry: entry.metrics-port) sourceLib.experimentalNetworks;
         metricsPort = metricsPorts.${network} or null;
 
         mkConfigFiles = nodeConfigFiles: daedalusConfig: installerConfig: dappRuntimeConfig: let
@@ -585,9 +714,9 @@
 
           wStateDir =
             if devShell
-            then "\${DAEDALUS_DEV_ROOT}/state-${network}"
+            then withStateSubdir "\${DAEDALUS_DEV_ROOT}/state-${network}"
             else if isLinux
-            then "\${DAEDALUS_DIR}/${network}"
+            then withStateSubdir "\${DAEDALUS_DIR}/${network}"
             else dataDir;
 
           wSocketPath =
@@ -684,6 +813,12 @@
                 // lib.optionalAttrs (metricsPort != null) {
                   metrics_port = metricsPort;
                   peer_watch = {};
+                }
+                # The ledger state encoding of the node's snapshots, so the
+                # watchdog's ledger snapshot check reads them as this node does.
+                # Without it the check considers every node it knows.
+                // lib.optionalAttrs (experimental ? node.ledger-snapshot-encoding) {
+                  ledger_snapshot_encoding = experimental.node.ledger-snapshot-encoding;
                 };
               wallet = {
                 exe = wWalletBin;
@@ -731,6 +866,9 @@
                   }
                   // lib.optionalAttrs (daedalusConfig ? smashUrl) {
                     DAEDALUS_SMASH_URL = daedalusConfig.smashUrl;
+                  }
+                  // lib.optionalAttrs (daedalusConfig ? faucetUrl) {
+                    DAEDALUS_FAUCET_URL = daedalusConfig.faucetUrl;
                   };
               };
             }
@@ -763,7 +901,7 @@
             ${lib.optionalString (envCfg.nodeConfig ? ByronGenesisFile) "cp ${envCfg.nodeConfig.ByronGenesisFile} $out/genesis-byron.json"}
             ${lib.optionalString (envCfg.nodeConfig ? ShelleyGenesisFile) "cp ${envCfg.nodeConfig.ShelleyGenesisFile} $out/genesis-shelley.json"}
             ${lib.optionalString (envCfg.nodeConfig ? AlonzoGenesisFile) "cp ${envCfg.nodeConfig.AlonzoGenesisFile} $out/genesis-alonzo.json"}
-            ${lib.optionalString (envCfg.nodeConfig ? ConwayGenesisFile) "cp ${envCfg.nodeConfig.ConwayGenesisFile} $out/genesis-conway.json"}
+            ${lib.optionalString (envCfg.nodeConfig ? ConwayGenesisFile) "cp ${envCfg.nodeConfig.ConwayGenesisFile} $out/genesis-conway.json"}${lib.optionalString (envCfg.nodeConfig ? DijkstraGenesisFile) "\ncp ${envCfg.nodeConfig.DijkstraGenesisFile} $out/genesis-dijkstra.json"}
             # Ensure ledger is configured with lsm backend and relative path, and an
             # explicit snapshot policy: a ledger snapshot every 21600 slots (6 hours of
             # chain), taken 300 to 600 seconds after the boundary is crossed. The
@@ -806,6 +944,20 @@
               mkNetworkCfg "pre-release-preview"
               "https://aggregator.pre-release-preview.api.mithril.network/aggregator";
           };
+          # The Mithril aggregator and keys of this cluster, or null for none.
+          # A release network takes its entry in mithrilNetworkCfgs. An
+          # experimental network takes Mithril only from a mithril table of its
+          # own, so a name it shares with that table switches nothing on.
+          mithrilCfg =
+            if experimental == null
+            then mithrilNetworkCfgs.${network} or null
+            else if experimental ? mithril
+            then {
+              aggregatorUrl = experimental.mithril.aggregator-url;
+              genesisVkey = experimental.mithril.genesis-vkey;
+              ancillaryVkey = experimental.mithril.ancillary-vkey;
+            }
+            else null;
           withMetricsPort = config:
             if metricsPort == null || !(config ? TraceOptions) || !((config.TraceOptions."" or {}) ? backends)
             then config
@@ -852,6 +1004,13 @@
                   if nodeConfigAttrs ? ConwayGenesisFile
                   then {
                     ConwayGenesisFile = "genesis-conway.json";
+                  }
+                  else {}
+                )
+                // (
+                  if nodeConfigAttrs ? DijkstraGenesisFile
+                  then {
+                    DijkstraGenesisFile = "genesis-dijkstra.json";
                   }
                   else {}
                 )))));
@@ -944,11 +1103,14 @@
             // (lib.optionalAttrs (__hasAttr network smashServers) {
               smashUrl = smashServers.${network};
             })
-            // (lib.optionalAttrs (mithrilNetworkCfgs ? ${network}) {
+            // (lib.optionalAttrs (experimental ? faucet) {
+              faucetUrl = experimental.faucet;
+            })
+            // (lib.optionalAttrs (mithrilCfg != null) {
               inherit mithrilBin snapshotConverterBin;
-              mithrilAggregatorUrl = mithrilNetworkCfgs.${network}.aggregatorUrl;
-              mithrilGenesisVkey = mithrilNetworkCfgs.${network}.genesisVkey;
-              mithrilAncillaryVkey = mithrilNetworkCfgs.${network}.ancillaryVkey;
+              mithrilAggregatorUrl = mithrilCfg.aggregatorUrl;
+              mithrilGenesisVkey = mithrilCfg.genesisVkey;
+              mithrilAncillaryVkey = mithrilCfg.ancillaryVkey;
               mithrilConverterConfig = mkConfigPath nodeConfigFiles "config.yaml";
             });
           dappRuntimeConfig = {
@@ -977,23 +1139,29 @@
             };
           };
 
-          installerConfig = {
-            installDirectory =
-              if os == "linux"
-              then "Daedalus/${network}"
-              else spacedName;
-            inherit spacedName iconPath;
-            uglyName = "daedalus";
-            macPackageName = "Daedalus${network}";
-            dataDir = dataDir;
-            installerWinBinaries = [
-              "cardano-watchdog.exe"
-              "cardano-node.exe"
-              "cardano-wallet.exe"
-              "cardano-cli.exe"
-              "cardano-address.exe"
-            ];
-          };
+          installerConfig =
+            {
+              installDirectory =
+                if os == "linux"
+                then "Daedalus/${network}"
+                else spacedName;
+              inherit spacedName iconPath;
+              uglyName = "daedalus";
+              macPackageName = "Daedalus${network}";
+              dataDir = dataDir;
+              installerWinBinaries = [
+                "cardano-watchdog.exe"
+                "cardano-node.exe"
+                "cardano-wallet.exe"
+                "cardano-cli.exe"
+                "cardano-address.exe"
+              ];
+            }
+            # The directory below APPDATA that the Windows installer prepares for
+            # the state, where it is not the install directory.
+            // lib.optionalAttrs (os == "windows" && stateSubdir != null) {
+              stateDirectory = "${spacedName}\\${stateSubdir}";
+            };
         in {
           inherit nodeConfigFiles daedalusConfig installerConfig;
           inherit
@@ -1019,7 +1187,7 @@
         "Unsupported Daedalus installer product/profile combination";
           mkDaedalusConfigsImpl {inherit devShell cluster product;};
 
-      daedalusConfigs = pkgs.lib.genAttrs sourceLib.installerClusters (cluster:
+      daedalusConfigs = pkgs.lib.genAttrs targetClusters (cluster:
         mkDaedalusConfigs {
           devShell = false;
           inherit cluster;
@@ -1230,6 +1398,8 @@
         walletBackendForCluster
         nodeFlake
         nodePackages
+        experimentalNodes
+        nodeForCluster
         mithrilPackages
         cardano-watchdog
         cardano-address
@@ -1241,6 +1411,7 @@
         cardano-launcher
         daedalus-bridge
         cardanoNodeVersion
+        cardanoNodeVersionFor
         cardanoWalletVersion
         mkDaedalusConfigs
         daedalusConfigs

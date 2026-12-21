@@ -137,6 +137,17 @@ describe('ChainDamageView', () => {
     jest.restoreAllMocks();
   });
 
+  it('offers no rebuild on a network without Mithril', () => {
+    renderView(damage(), { offersRebuild: false });
+    expect(
+      screen.getByText(/Mithril fast sync is not available on this network/)
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Rebuild blockchain data' })
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeEnabled();
+  });
+
   it('dismisses from Not now without rebuilding', () => {
     const { onRebuild, onDismiss } = renderView();
     clickButton('Not now');

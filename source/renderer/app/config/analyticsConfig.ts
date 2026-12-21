@@ -8,7 +8,11 @@ export const PRIVACY_POLICY_LINK =
 export const DEV_MODE_SITE_MAP_ID = 11;
 
 // IDs used when Daedalus is launched as a binary (installed with installer)
-export const NETWORK_TO_ANALYTICS_SITE_ID_MAP: Record<Network, number> = {
+// The Dojo test network has no analytics site: analytics is disabled for it.
+export const NETWORK_TO_ANALYTICS_SITE_ID_MAP: Record<
+  Exclude<Network, 'dojo'>,
+  number
+> = {
   mainnet: 2,
   'mainnet-flight': 12,
   testnet: 3,

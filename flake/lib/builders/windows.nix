@@ -51,12 +51,12 @@
             };
         };
       cardanoWalletVersion = commonWindows.cardanoWalletVersion;
-      cardanoNodeVersion = commonWindows.cardanoNodeVersion;
+      cardanoNodeVersionFor = commonWindows.cardanoNodeVersionFor;
       patchElectronRebuild = common.patchElectronRebuild;
       setupCacheAndGypDirs = common.setupCacheAndGypDirs;
       temporaryNodeModulesPatches = common.temporaryNodeModulesPatches;
 
-      genClusters = lib.genAttrs (installerClusters ++ ["pilot"]);
+      genClusters = lib.genAttrs (installerClusters ++ ["pilot"] ++ sourceLib.experimentalClustersFor "x86_64-windows");
 
       # node_modules is reused from Linux build
       node_modules = linuxBuild.node_modules;
@@ -470,7 +470,12 @@
           }
         else let
           ic = daedalusConfigs.${cluster}.installerConfig;
-          ver = originalPackageJson.version;
+          # The directory below APPDATA that holds the state.
+          stateDirectory = ic.stateDirectory or ic.installDirectory;
+          # DLLs an experimental network's node and wallet bring beyond the
+          # ones below, from its entry in packaging/experimental-networks.toml.
+          extraFiles = sourceLib.experimentalNetworks.${cluster}.windows.extra-files or [];
+          ver = sourceLib.versionFor cluster;
           verParts = lib.splitString "." ver;
           viProductVersion =
             if builtins.length verParts == 4
@@ -677,15 +682,15 @@
               SetOutPath "$INSTDIR"
               AllowSkipFiles off
               WriteRegStr HKLM "Software\${ic.spacedName}" "Install_Dir" "$INSTDIR"
-              CreateDirectory "$APPDATA\${ic.installDirectory}\Secrets-1.0"
-              CreateDirectory "$APPDATA\${ic.installDirectory}\Logs"
-              CreateDirectory "$APPDATA\${ic.installDirectory}\Logs\pub"
+              CreateDirectory "$APPDATA\${stateDirectory}\Secrets-1.0"
+              CreateDirectory "$APPDATA\${stateDirectory}\Logs"
+              CreateDirectory "$APPDATA\${stateDirectory}\Logs\pub"
 
               IfFileExists "$INSTDIR\*.*" 0 +2
                 RMDir /r "$INSTDIR"
 
-              IfFileExists "$APPDATA\${ic.installDirectory}\Wallet-1.0\open\*.*" 0 +2
-                RMDir "$APPDATA\${ic.installDirectory}\Wallet-1.0\open"
+              IfFileExists "$APPDATA\${stateDirectory}\Wallet-1.0\open\*.*" 0 +2
+                RMDir "$APPDATA\${stateDirectory}\Wallet-1.0\open"
 
               File "cardano-node.exe"
               File "cardano-wallet.exe"
@@ -714,7 +719,7 @@
               File "libgcc_s_seh-1.dll"
               File "zlib1.dll"
               File "libz.dll"
-              File "libsnappy.dll"
+              File "libsnappy.dll"${lib.concatMapStrings (file: "\n  File \"${file}\"") extraFiles}
               File "daedalus-config.json"
               File /r "..\release\win32-x64\${ic.spacedName}-win32-x64\"
 
@@ -872,7 +877,7 @@
             then "mainnet-flight"
             else cluster
           );
-          CARDANO_NODE_VERSION = cardanoNodeVersion;
+          CARDANO_NODE_VERSION = cardanoNodeVersionFor cluster;
           CI = "nix";
           NETWORK = daedalusConfigs.${cluster}.daedalusConfig.networkName;
           BUILD_REV = sourceLib.buildRev;
@@ -893,6 +898,7 @@
           patchedPackageJson = pkgs.writeText "package.json" (builtins.toJSON (
             pkgs.lib.recursiveUpdate originalPackageJson {
               productName = daedalusConfigs.${cluster}.installerConfig.spacedName;
+              version = sourceLib.versionFor cluster;
             }
           ));
           buildPhase = ''

@@ -57,6 +57,25 @@ describe('environment selected by the shortcut configuration', () => {
     }
   );
 
+  it('identifies the dojo network and turns analytics off for it', () => {
+    process.env.NETWORK = 'dojo';
+    const environment = load();
+    expect(environment.network).toBe('dojo');
+    expect(environment.isDojo).toBe(true);
+    expect(environment.isMainnet).toBe(false);
+    expect(environment.analyticsFeatureEnabled).toBe(false);
+  });
+
+  it.each(['mainnet', 'preprod', 'preview'])(
+    'keeps analytics on for %s',
+    (network) => {
+      process.env.NETWORK = network;
+      const environment = load();
+      expect(environment.isDojo).toBe(false);
+      expect(environment.analyticsFeatureEnabled).toBe(true);
+    }
+  );
+
   it('preserves the development fallback without either network variable', () => {
     delete process.env.NETWORK;
     expect(load().isDevelopment).toBe(true);

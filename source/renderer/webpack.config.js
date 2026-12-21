@@ -3,8 +3,18 @@ const webpack = require('webpack');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const ReactRefreshWebpackPlugin = require('@pmmmwh/react-refresh-webpack-plugin');
+const { parseDevServerPort } = require('../../scripts/dev-server-port.cjs');
 
 const isDevelopment = process.env.NODE_ENV === 'development';
+// DAEDALUS_DEV_PORT applies to development only: a production build keeps the
+// default in its Content-Security-Policy. When the variable is set, the dev
+// server takes exactly that port and fails if it is held; unset, it keeps its
+// own choice of port.
+const devServerPortSetting = isDevelopment
+  ? process.env.DAEDALUS_DEV_PORT
+  : undefined;
+const devServerPort = parseDevServerPort(devServerPortSetting);
+const explicitDevServerPort = devServerPortSetting ? devServerPort : undefined;
 
 module.exports = {
   entry: {
@@ -24,6 +34,7 @@ module.exports = {
     minimize: false,
   },
   devServer: {
+    ...(explicitDevServerPort ? { port: explicitDevServerPort } : {}),
     hot: true,
     static: {
       directory: path.join(__dirname, '../../dist'),
@@ -156,6 +167,7 @@ module.exports = {
     }),
     new HtmlWebpackPlugin({
       template: 'source/renderer/index.ejs',
+      templateParameters: { devServerPort },
       inject: 'body',
       scriptLoading: 'blocking',
     }),
