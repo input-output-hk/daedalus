@@ -45,7 +45,8 @@ source-revision = "27df61a75a1f8dca1b81646bd0052d94e9f78911"
 [dojo.node]
 owner = "IntersectMBO"
 repo = "cardano-node"
-rev = "008eb71bd5f17b9b17dad1f45eadebb4d6f34971"
+# The commit the 11.3.0 tag points at.
+rev = "7dbbe7a9217ba3a7f8d1c1cbc7aad7e66f0ee917"
 # builtins.fetchTarball of https://github.com/<owner>/<repo>/archive/<rev>.tar.gz
 sha256 = "1mdbfp0hf5c8jccba397dgplgkhanavxhg3vaf39d9lkw7wgi7b4"
 # The encoding version of the ledger state in the node's snapshots, for the
