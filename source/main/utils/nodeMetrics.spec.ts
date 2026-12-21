@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import http from 'http';
 import type { AddressInfo } from 'net';
+import path from 'path';
 import {
   createNodeMetricsReader,
   expandPlaceholders,
@@ -81,12 +82,16 @@ describe('expandPlaceholders', () => {
   });
 });
 
-const files =
-  (contents: Record<string, string>) =>
-  (filePath: string): string => {
-    if (!(filePath in contents)) throw new Error(`ENOENT ${filePath}`);
-    return contents[filePath];
+const files = (contents: Record<string, string>) => {
+  const byPath = new Map(
+    Object.entries(contents).map(([key, value]) => [path.resolve(key), value])
+  );
+  return (filePath: string): string => {
+    const resolved = path.resolve(filePath);
+    if (!byPath.has(resolved)) throw new Error(`ENOENT ${filePath}`);
+    return byPath.get(resolved);
   };
+};
 
 const launcherConfig = (node: Record<string, unknown>) =>
   JSON.stringify({ node: { exe: 'cardano-node', ...node } });
