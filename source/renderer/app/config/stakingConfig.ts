@@ -31,6 +31,11 @@ export const SMASH_SERVER_TYPES: Record<string, SmashServerType> = {
   CUSTOM: 'custom',
   DIRECT: 'direct',
 };
+// A Dojo build runs on an experimental network with no IOHK SMASH server, so it
+// has no URL for one and offers neither it nor a default that depends on it.
+// Every other build keeps the IOHK server, whether or not its URL is set.
+export const hasIohkSmashServer = (): boolean =>
+  Boolean(SMASH_SERVERS_LIST.iohk.url) || !global.isDojo;
 export const SMASH_SERVER_INVALID_TYPES: Record<string, SmashServerType> = {
   NONE: 'none',
 };

@@ -16,6 +16,7 @@ import {
   REDEEM_ITN_REWARDS_STEPS as steps,
   INITIAL_DELEGATION_FUNDS,
   SMASH_SERVERS_LIST,
+  hasIohkSmashServer,
   SMASH_SERVER_TYPES,
   SMASH_SERVER_INVALID_TYPES,
   CIRCULATING_SUPPLY,
@@ -203,16 +204,26 @@ export default class StakingStore extends Store {
     // @ts-ignore ts-migrate(2339) FIXME: Property 'api' does not exist on type 'StakingStor... Remove this comment to see the full error message
     const localSmashServer = await this.api.localStorage.getSmashServer();
 
-    // If the server wasn't set, sets it for IOHK
+    const hasIohk = hasIohkSmashServer();
+
+    // If the server wasn't set, sets it for IOHK, or, where the network has no
+    // IOHK server, to the metadata the pools register themselves
     if (
       !smashServerUrl ||
       smashServerUrl === SMASH_SERVER_INVALID_TYPES.NONE ||
       (smashServerUrl === SMASH_SERVER_TYPES.DIRECT &&
         localSmashServer !== SMASH_SERVER_TYPES.DIRECT)
     ) {
-      smashServerUrl = SMASH_SERVERS_LIST.iohk.url;
+      smashServerUrl = hasIohk
+        ? SMASH_SERVERS_LIST.iohk.url
+        : SMASH_SERVERS_LIST.direct.url;
       // @ts-ignore ts-migrate(1320) FIXME: Type of 'await' operand must either be a valid pro... Remove this comment to see the full error message
       await this.updateSmashSettingsRequest.execute(smashServerUrl);
+
+      if (!hasIohk) {
+        // Recorded as a user's choice of direct is, so the next start keeps it
+        await this.api.localStorage.setSmashServer(smashServerUrl);
+      }
     }
 
     runInAction(() => {
