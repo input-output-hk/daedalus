@@ -94,7 +94,8 @@
           # Experimental networks whose entries ask for Hydra builds. Each gets
           # a job set under `experimental-networks`, which none of the other
           # jobs reads, so the network's pinned sources are fetched for its own
-          # jobs alone, and `experimental` collects them.
+          # jobs alone, and `experimental` collects all but the Apple Silicon
+          # ones.
           experimentalNetworks = builtins.fromTOML (builtins.readFile ./packaging/experimental-networks.toml);
           experimentalClusters = builtins.filter (cluster: experimentalNetworks.${cluster}.hydra) (builtins.attrNames experimentalNetworks);
           experimentalJobs = cluster: let
@@ -109,6 +110,15 @@
             arch-installer = linux "arch-installer";
             checks.x86_64-linux = self.packages.x86_64-linux."${cluster}-checks";
           };
+          # The Apple Silicon jobs of an experimental network. Hydra builds them
+          # under `experimental-networks` beside the jobs above, and no aggregate
+          # names them: a named constituent that fails to evaluate fails its
+          # aggregate, and Hydra then records nothing of the evaluation.
+          experimentalDarwinJobs = cluster:
+            lib.optionalAttrs (builtins.elem "aarch64-darwin" experimentalNetworks.${cluster}.platforms) {
+              bridge.aarch64-darwin = self.packages.aarch64-darwin."daedalus-bridge-${cluster}";
+              installer.aarch64-darwin = self.packages.aarch64-darwin."installer-${cluster}";
+            };
         in {
           # Hydra resolves this named constituent per evaluation, ensuring
           # aggregate notifications follow the current source revision.
@@ -168,9 +178,10 @@
               ++ systemJobNames "checks" (removeAttrs self.hydraJobs.checks ["x86_64-linux"])
               ++ ["gitrev"];
           };
-          experimental-networks = lib.genAttrs experimentalClusters experimentalJobs;
-          # The experimental networks' jobs. Nothing requires this aggregate,
-          # so their builds are reported without holding up a merge.
+          experimental-networks = lib.genAttrs experimentalClusters (cluster: lib.recursiveUpdate (experimentalJobs cluster) (experimentalDarwinJobs cluster));
+          # The experimental networks' jobs, apart from the Apple Silicon ones.
+          # Nothing requires this aggregate, so their builds are reported
+          # without holding up a merge.
           experimental = pkgs.releaseTools.aggregate {
             name = "github-experimental";
             meta.description = "Jobs of the experimental networks, built by Hydra and required by nothing";

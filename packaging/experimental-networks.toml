@@ -1,7 +1,8 @@
 # Experimental networks, built beside the release networks of
 # installer-clusters.cfg. Their outputs stay out of `checks` and out of the
-# release jobs: Hydra builds them in the `experimental` aggregate, and their own
-# checks are `packages.x86_64-linux.dojo-checks`.
+# release jobs: Hydra builds them under `experimental-networks`, the
+# `experimental` aggregate collects all but the Apple Silicon ones, and their
+# own checks are `packages.x86_64-linux.dojo-checks`.
 
 # Daedalus Dojo, on Musashi, the Leios testnet.
 [dojo]
@@ -28,7 +29,7 @@ faucet = "https://faucet.leios.play.dev.cardano.org/basic-faucet"
 # The host this build reads its newsfeed and the feed's hash from, over http or
 # https. Both are read from this host at the paths every build uses.
 newsfeed-url = "https://feed.daedaluswallet.io"
-platforms = ["x86_64-linux", "x86_64-windows"]
+platforms = ["x86_64-linux", "x86_64-windows", "aarch64-darwin"]
 hydra = true
 # Asserted false by dojo-checks; it switches nothing.
 cip30 = false

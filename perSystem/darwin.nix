@@ -7,7 +7,9 @@
     ...
   }:
     lib.mkIf (system == "x86_64-darwin" || system == "aarch64-darwin") (let
-      clusters = darwinBuild.common.sourceLib.installerClusters;
+      # The release networks, and the experimental networks built for this
+      # system.
+      clusters = darwinBuild.common.sourceLib.installerClusters ++ darwinBuild.common.sourceLib.experimentalClustersFor system;
     in {
       packages =
         lib.listToAttrs (lib.concatMap (cluster: [

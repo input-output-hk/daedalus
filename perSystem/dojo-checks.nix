@@ -53,7 +53,7 @@
 
       mkChecks = cluster: let
         entry = sourceLib.experimentalNetworks.${cluster};
-        targets = builtins.filter (target: builtins.elem target entry.platforms) ["x86_64-linux" "x86_64-windows"];
+        targets = builtins.filter (target: builtins.elem target entry.platforms) ["x86_64-linux" "x86_64-windows" "aarch64-darwin"];
         files = target: (configsFor target).${cluster}.configFiles;
         devFiles =
           (common.mkDaedalusConfigs {
@@ -124,6 +124,10 @@
                     jq -e --arg url ${lib.escapeShellArg entry.newsfeed-url} '.electron.env.DAEDALUS_NEWS_URL == $url and .electron.env.DAEDALUS_NEWS_HASH_URL == $url' "$launcher"
                 ''}
                 ${mithrilExpect target "$launcher"}
+                ${lib.optionalString (target == "aarch64-darwin") ''
+                  expect "${target}: the frontend acts on update items with the installer" \
+                    jq -e '.electron.env.DAEDALUS_UPDATE_MODE == "installer-managed"' "$launcher"
+                ''}
 
                 for genesis in Byron:byron Shelley:shelley Alonzo:alonzo Conway:conway Dijkstra:dijkstra; do
                   key="''${genesis%%:*}GenesisFile"
@@ -189,10 +193,11 @@
             respin=${lib.escapeShellArg respin}
 
             # every_path <what> <json file>: the file has paths below a state
-            # root (DAEDALUS_DIR, XDG_DATA_HOME, APPDATA), and each names $respin.
+            # root (DAEDALUS_DIR, XDG_DATA_HOME, APPDATA, the macOS home's
+            # Library), and each names $respin.
             every_path() {
               local what=$1 file=$2 paths
-              paths=$(jq -r '[.. | strings | select(contains("DAEDALUS_DIR}") or contains("XDG_DATA_HOME}") or contains("APPDATA}"))] | .[]' "$file")
+              paths=$(jq -r '[.. | strings | select(contains("DAEDALUS_DIR}") or contains("XDG_DATA_HOME}") or contains("APPDATA}") or contains("HOME}/Library/"))] | .[]' "$file")
               if [ -z "$paths" ]; then
                 echo "FAILED: $what: no state path in $file" >&2
                 exit 1
