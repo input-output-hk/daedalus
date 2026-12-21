@@ -790,6 +790,11 @@
         "defaultMessage": "!!!https://developers.cardano.org/en/testnets/cardano/get-started/wallet/",
         "description": "\"manualUpdateButtonUrl\" for the App Update Overlay on Testnet",
         "id": "appUpdate.overlay.manualUpdate.button.url.testnet"
+      },
+      {
+        "defaultMessage": "!!!https://dojo.daedaluswallet.io/download/",
+        "description": "\"manualUpdateButtonUrl\" for the App Update Overlay on Dojo",
+        "id": "appUpdate.overlay.manualUpdate.button.url.dojo"
       }
     ],
     "path": "source/renderer/app/components/appUpdate/AppUpdateOverlay.tsx"

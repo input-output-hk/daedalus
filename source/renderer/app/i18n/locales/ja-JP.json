@@ -45,6 +45,7 @@
   "appUpdate.overlay.downloadTimeLeft": "残り{downloadTimeLeft}",
   "appUpdate.overlay.installingUpdate.link.label": "更新をインストールしています...",
   "appUpdate.overlay.manualUpdate.button.label": "指示に従い手動で更新してください",
+  "appUpdate.overlay.manualUpdate.button.url.dojo": "https://dojo.daedaluswallet.io/download/",
   "appUpdate.overlay.manualUpdate.button.url.flight": "https://daedaluswallet.io/ja/flight/",
   "appUpdate.overlay.manualUpdate.button.url.mainnet": "https://daedaluswallet.io/ja/download/",
   "appUpdate.overlay.manualUpdate.button.url.testnet": "https://developers.cardano.org/en/testnets/cardano/get-started/wallet/",

@@ -112,6 +112,11 @@ const messages = defineMessages({
     description:
       '"manualUpdateButtonUrl" for the App Update Overlay on Testnet',
   },
+  manualUpdateButtonUrlForDojo: {
+    id: 'appUpdate.overlay.manualUpdate.button.url.dojo',
+    defaultMessage: '!!!https://dojo.daedaluswallet.io/download/',
+    description: '"manualUpdateButtonUrl" for the App Update Overlay on Dojo',
+  },
 });
 type Props = {
   // @ts-ignore ts-migrate(2503) FIXME: Cannot find namespace 'News'.
@@ -133,6 +138,7 @@ type Props = {
   isLinux: boolean;
   isFlight: boolean;
   isTestnet: boolean;
+  isDojo: boolean;
 };
 type State = {
   areTermsOfUseAccepted: boolean;
@@ -277,6 +283,7 @@ class AppUpdateOverlay extends Component<Props, State> {
       isLinux,
       isFlight,
       isTestnet,
+      isDojo,
     } = this.props;
     const errorMessage = isLinux
       ? messages.manualUpdateDescriptionErrorLinux
@@ -294,6 +301,12 @@ class AppUpdateOverlay extends Component<Props, State> {
     if (isFlight) {
       manualUpdateButtonUrl = intl.formatMessage(
         messages.manualUpdateButtonUrlForFlight
+      );
+    }
+
+    if (isDojo) {
+      manualUpdateButtonUrl = intl.formatMessage(
+        messages.manualUpdateButtonUrlForDojo
       );
     }
 
