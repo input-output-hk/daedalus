@@ -263,6 +263,32 @@ export const activeSlotCoefficientFrom = (
     ? reported.quantity / 100
     : null;
 
+export type BlockBodyLimitSource = 'wallet' | 'genesis';
+
+// The wallet's block body limit in bytes when its unit is byte and it is a
+// positive integer, otherwise null.
+export const walletBlockBodyLimit = (
+  reported: { quantity: number; unit?: string } | null | undefined
+): number | null =>
+  reported != null &&
+  reported.unit === 'byte' &&
+  Number.isInteger(reported.quantity) &&
+  reported.quantity > 0
+    ? reported.quantity
+    : null;
+
+// The block body limit in bytes and where it came from: the wallet's value
+// when it is usable, otherwise the fallback read from genesis.
+export const blockBodyLimitFrom = (
+  reported: { quantity: number; unit?: string } | null | undefined,
+  fallback: number | null
+): { limit: number | null; source: BlockBodyLimitSource } => {
+  const fromWallet = walletBlockBodyLimit(reported);
+  return fromWallet != null
+    ? { limit: fromWallet, source: 'wallet' }
+    : { limit: fallback, source: 'genesis' };
+};
+
 export type PulsePropagation = {
   // Shares, from 0 to 1, of the node's recently fetched blocks that arrived
   // within 1, 3 and 5 seconds of the start of their slot. The node reports

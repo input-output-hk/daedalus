@@ -16,13 +16,16 @@ const reading = (takenAt: number, blockNum: number) => ({
   metrics: { node_start_time: 1, blockNum },
 });
 
-const createStore = () => {
+const createStore = (extraParameters: Record<string, unknown> = {}) => {
   const store = new NetworkPulseStore({} as any, {} as any, {} as any);
   store.configure({
     networkStatus: {
       slotLength: 1,
       getNetworkParametersRequest: {
-        result: { activeSlotCoefficient: { quantity: 5, unit: 'percent' } },
+        result: {
+          activeSlotCoefficient: { quantity: 5, unit: 'percent' },
+          ...extraParameters,
+        },
       },
     },
   } as unknown as StoresMap);
@@ -140,4 +143,36 @@ describe('NetworkPulseStore', () => {
     });
     store.stopReading();
   });
+
+  it('prefers the wallet block body limit over the genesis limit', async () => {
+    request.mockImplementation(async () => reading(Date.now(), 7));
+    const store = createStore({
+      maximumBlockBodySize: { quantity: 180224, unit: 'byte' },
+    });
+    store.startReading();
+    await settle();
+    expect(store.blockBodyLimit).toBe(180224);
+    expect(store.blockBodyLimitSource).toBe('wallet');
+    expect(store.praos?.maxBlockBodySize).toBe(180224);
+    store.stopReading();
+  });
+
+  it.each([
+    ['a quantity of zero', { quantity: 0, unit: 'byte' }],
+    ['a negative quantity', { quantity: -1, unit: 'byte' }],
+    ['a fractional quantity', { quantity: 1024.5, unit: 'byte' }],
+    ['another unit', { quantity: 180224, unit: 'kilobyte' }],
+    ['no value', undefined],
+  ])(
+    'keeps the genesis limit and source for %s from the wallet',
+    async (_name, maximumBlockBodySize) => {
+      request.mockImplementation(async () => reading(Date.now(), 7));
+      const store = createStore({ maximumBlockBodySize });
+      store.startReading();
+      await settle();
+      expect(store.blockBodyLimit).toBe(90112);
+      expect(store.blockBodyLimitSource).toBe('genesis');
+      store.stopReading();
+    }
+  );
 });

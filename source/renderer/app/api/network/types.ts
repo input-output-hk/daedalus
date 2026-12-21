@@ -88,6 +88,12 @@ export type HardforkAt = {
   epoch_start_time: string;
   epoch_number: number;
 };
+// The wallet's size fields are quantity objects with the unit "byte". The
+// field is omitted when the wallet has no value.
+export type MaximumBlockBodySize = {
+  quantity: number;
+  unit: string;
+};
 export type GetNetworkParametersResponse = {
   genesisBlockHash: string;
   blockchainStartTime: number;
@@ -98,6 +104,7 @@ export type GetNetworkParametersResponse = {
   decentralizationLevel: DecentralizationLevel;
   desiredPoolNumber: number;
   minimumUtxoValue: MinimumUtxoValue;
+  maximumBlockBodySize?: MaximumBlockBodySize;
   eras: {
     byron?: HardforkAt;
     shelley?: HardforkAt;
@@ -115,6 +122,7 @@ export type GetNetworkParametersApiResponse = {
   decentralization_level: DecentralizationLevel;
   desired_pool_number: number;
   minimum_utxo_value: MinimumUtxoValue;
+  maximum_block_body_size?: MaximumBlockBodySize;
   eras: {
     byron?: HardforkAt;
     shelley?: HardforkAt;

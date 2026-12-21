@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import type { Intl } from '../../types/i18nTypes';
 import { formattedNumber } from '../../utils/formatters';
 import type {
+  BlockBodyLimitSource,
   PraosCeiling,
   PulseBlock,
   PulseEndorsement,
@@ -101,6 +102,13 @@ export const messages = defineMessages({
     description:
       'What the dashed Praos line in the throughput section measures. {size} is a size such as "90.1 kB", {interval} a duration such as "20 s".',
   },
+  praosNoteCurrent: {
+    id: 'networkPulse.throughput.praosNoteCurrent',
+    defaultMessage:
+      '!!!The dashed line is the most Praos alone could carry here: one block body of at most {size} every {interval} on average. The limit is the one this network currently allows; the interval is the slot length divided by the active slot coefficient.',
+    description:
+      'What the dashed Praos line in the throughput section measures when the wallet reports the limit. {size} is a size such as "90.1 kB", {interval} a duration such as "20 s".',
+  },
   measuredLegend: {
     id: 'networkPulse.throughput.measuredLegend',
     defaultMessage: '!!!Measured',
@@ -129,6 +137,13 @@ export const messages = defineMessages({
       "!!!The dashed line is the largest block body this network's genesis allows, {size}.",
     description:
       'What the dashed line in the blocks timeline shows. {size} is a size such as "90.1 kB".',
+  },
+  blocksLimitCurrent: {
+    id: 'networkPulse.blocks.limitCurrent',
+    defaultMessage:
+      '!!!The dashed line is the largest block body this network currently allows, {size}.',
+    description:
+      'What the dashed line in the blocks timeline shows when the wallet reports the limit. {size} is a size such as "90.1 kB".',
   },
   blocksUnknownSize: {
     id: 'networkPulse.blocks.unknownSize',
@@ -252,6 +267,8 @@ type Props = {
   throughput: PulseThroughput | null;
   praos: PraosCeiling | null;
   maxBlockBodySize: number | null;
+  // Where the limit came from: the wallet, or the network's genesis.
+  blockBodyLimitSource: BlockBodyLimitSource;
   blocks: Array<PulseBlock>;
   endorsements: Array<PulseEndorsement>;
   // Whether any reading carries the metrics a section is drawn from; a
@@ -549,6 +566,7 @@ function NetworkPulse({
   throughput,
   praos,
   maxBlockBodySize,
+  blockBodyLimitSource,
   blocks,
   endorsements,
   hasThroughputMetrics,
@@ -661,13 +679,18 @@ function NetworkPulse({
                   </p>
                   {praos && (
                     <p className={styles.caption}>
-                      {intl.formatMessage(messages.praosNote, {
-                        size: formatSize(intl, praos.maxBlockBodySize),
-                        interval: formatDuration(
-                          intl,
-                          praos.blockIntervalSeconds
-                        ),
-                      })}
+                      {intl.formatMessage(
+                        blockBodyLimitSource === 'wallet'
+                          ? messages.praosNoteCurrent
+                          : messages.praosNote,
+                        {
+                          size: formatSize(intl, praos.maxBlockBodySize),
+                          interval: formatDuration(
+                            intl,
+                            praos.blockIntervalSeconds
+                          ),
+                        }
+                      )}
                     </p>
                   )}
                 </>
@@ -700,9 +723,14 @@ function NetworkPulse({
                 {maxBlockBodySize != null && (
                   <>
                     {' '}
-                    {intl.formatMessage(messages.blocksLimit, {
-                      size: formatSize(intl, maxBlockBodySize),
-                    })}
+                    {intl.formatMessage(
+                      blockBodyLimitSource === 'wallet'
+                        ? messages.blocksLimitCurrent
+                        : messages.blocksLimit,
+                      {
+                        size: formatSize(intl, maxBlockBodySize),
+                      }
+                    )}
                   </>
                 )}
               </p>

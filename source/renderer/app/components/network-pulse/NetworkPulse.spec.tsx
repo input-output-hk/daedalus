@@ -29,6 +29,7 @@ const pulse = (props: Partial<PulseProps> = {}) =>
           bytesPerSecond: 4505.6,
         }}
         maxBlockBodySize={90112}
+        blockBodyLimitSource="genesis"
         blocks={[
           { at: NOW - 40000, blockNum: 12490, bytes: 12000 },
           { at: NOW - 2000, blockNum: 12491, bytes: 26302 },
@@ -87,6 +88,27 @@ describe('NetworkPulse', () => {
     expect(container).toHaveTextContent(
       'fetched endorser block data it needed, 240.4 kB in this window'
     );
+  });
+
+  it('names the limit as current when the wallet supplied it', () => {
+    const container = pulse({ blockBodyLimitSource: 'wallet' });
+    expect(container).toHaveTextContent(
+      'The dashed line is the largest block body this network currently allows, 90.1 kB.'
+    );
+    expect(container).toHaveTextContent(
+      'The limit is the one this network currently allows;'
+    );
+    expect(container).not.toHaveTextContent("this network's genesis");
+    expect(container).not.toHaveTextContent('!!!');
+  });
+
+  it('names the limit as the genesis limit when the genesis supplied it', () => {
+    const container = pulse({ blockBodyLimitSource: 'genesis' });
+    expect(container).toHaveTextContent(
+      "The limit is the one in this network's genesis;"
+    );
+    expect(container).not.toHaveTextContent('currently allows');
+    expect(container).not.toHaveTextContent('!!!');
   });
 
   it('hides the Praos comparison and the washes when their inputs are missing', () => {

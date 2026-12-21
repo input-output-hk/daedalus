@@ -2,6 +2,7 @@ import {
   CATCH_UP_MIN_BLOCKS,
   MAX_READING_GAP_MS,
   activeSlotCoefficientFrom,
+  blockBodyLimitFrom,
   addPulseSample,
   hasBlockMetrics,
   hasLeiosMetrics,
@@ -392,6 +393,47 @@ describe('activeSlotCoefficientFrom', () => {
       activeSlotCoefficientFrom({ quantity: 0, unit: 'percent' })
     ).toBeNull();
     expect(activeSlotCoefficientFrom(null)).toBeNull();
+  });
+});
+
+describe('blockBodyLimitFrom', () => {
+  it('takes the wallet quantity and names the wallet as the source', () => {
+    expect(
+      blockBodyLimitFrom({ quantity: 1048576, unit: 'byte' }, 90112)
+    ).toEqual({ limit: 1048576, source: 'wallet' });
+  });
+
+  it('keeps the fallback from genesis when the wallet reports nothing usable', () => {
+    const genesis = { limit: 90112, source: 'genesis' };
+    expect(blockBodyLimitFrom(undefined, 90112)).toEqual(genesis);
+    expect(blockBodyLimitFrom(null, 90112)).toEqual(genesis);
+    expect(blockBodyLimitFrom({ quantity: 0, unit: 'byte' }, 90112)).toEqual(
+      genesis
+    );
+    expect(blockBodyLimitFrom({ quantity: -5, unit: 'byte' }, 90112)).toEqual(
+      genesis
+    );
+    expect(blockBodyLimitFrom(undefined, null)).toEqual({
+      limit: null,
+      source: 'genesis',
+    });
+  });
+
+  it('keeps the fallback when the quantity is not a finite integer', () => {
+    const limit = (quantity: number) =>
+      blockBodyLimitFrom({ quantity, unit: 'byte' }, 90112);
+    const genesis = { limit: 90112, source: 'genesis' };
+    expect(limit(Number.NaN)).toEqual(genesis);
+    expect(limit(Number.POSITIVE_INFINITY)).toEqual(genesis);
+    expect(limit(1024.5)).toEqual(genesis);
+  });
+
+  it('keeps the fallback when the unit is not byte', () => {
+    const genesis = { limit: 90112, source: 'genesis' };
+    expect(
+      blockBodyLimitFrom({ quantity: 1048576, unit: 'kilobyte' }, 90112)
+    ).toEqual(genesis);
+    expect(blockBodyLimitFrom({ quantity: 1048576 }, 90112)).toEqual(genesis);
   });
 });
 

@@ -4,6 +4,7 @@ import { nodeMetricsChannel } from '../ipc/nodeMetricsChannel';
 import {
   PULSE_POLL_MS,
   activeSlotCoefficientFrom,
+  blockBodyLimitFrom,
   addPulseSample,
   hasBlockMetrics,
   hasLeiosMetrics,
@@ -16,6 +17,7 @@ import {
   pulseThroughput,
 } from '../utils/networkPulse';
 import type {
+  BlockBodyLimitSource,
   PraosCeiling,
   PulseBlock,
   PulseEndorsement,
@@ -143,13 +145,35 @@ export default class NetworkPulseStore extends Store {
     return pulsePropagation(this.samples);
   }
 
-  // The Praos ceiling from the block body limit in the node's genesis and the
-  // slot length and active slot coefficient the wallet reports.
+  // The block body limit and its source: the wallet's value when it reports
+  // one, otherwise the limit in the node's genesis.
+  @computed
+  get blockBodyLimitReading(): {
+    limit: number | null;
+    source: BlockBodyLimitSource;
+  } {
+    return blockBodyLimitFrom(
+      this.stores.networkStatus.getNetworkParametersRequest.result
+        ?.maximumBlockBodySize,
+      this.maxBlockBodySize
+    );
+  }
+
+  get blockBodyLimit(): number | null {
+    return this.blockBodyLimitReading.limit;
+  }
+
+  get blockBodyLimitSource(): BlockBodyLimitSource {
+    return this.blockBodyLimitReading.source;
+  }
+
+  // The Praos ceiling from the block body limit and the slot length and
+  // active slot coefficient the wallet reports.
   @computed
   get praos(): PraosCeiling | null {
     const { networkStatus } = this.stores;
     return praosCeiling({
-      maxBlockBodySize: this.maxBlockBodySize,
+      maxBlockBodySize: this.blockBodyLimit,
       slotLength: networkStatus.slotLength,
       activeSlotCoefficient: activeSlotCoefficientFrom(
         networkStatus.getNetworkParametersRequest.result?.activeSlotCoefficient

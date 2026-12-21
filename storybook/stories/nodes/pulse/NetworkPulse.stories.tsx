@@ -38,6 +38,7 @@ const liveProps: Omit<ComponentProps<typeof NetworkPulse>, 'intl'> = {
     bytesPerSecond: 4505.6,
   },
   maxBlockBodySize: 90112,
+  blockBodyLimitSource: 'genesis',
   blocks,
   endorsements,
   hasThroughputMetrics: true,

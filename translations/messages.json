@@ -1442,6 +1442,11 @@
         "id": "networkPulse.throughput.praosNote"
       },
       {
+        "defaultMessage": "!!!The dashed line is the most Praos alone could carry here: one block body of at most {size} every {interval} on average. The limit is the one this network currently allows; the interval is the slot length divided by the active slot coefficient.",
+        "description": "What the dashed Praos line in the throughput section measures when the wallet reports the limit. {size} is a size such as \"90.1 kB\", {interval} a duration such as \"20 s\".",
+        "id": "networkPulse.throughput.praosNoteCurrent"
+      },
+      {
         "defaultMessage": "!!!Measured",
         "description": "Legend of the measured throughput bar.",
         "id": "networkPulse.throughput.measuredLegend"
@@ -1465,6 +1470,11 @@
         "defaultMessage": "!!!The dashed line is the largest block body this network's genesis allows, {size}.",
         "description": "What the dashed line in the blocks timeline shows. {size} is a size such as \"90.1 kB\".",
         "id": "networkPulse.blocks.limit"
+      },
+      {
+        "defaultMessage": "!!!The dashed line is the largest block body this network currently allows, {size}.",
+        "description": "What the dashed line in the blocks timeline shows when the wallet reports the limit. {size} is a size such as \"90.1 kB\".",
+        "id": "networkPulse.blocks.limitCurrent"
       },
       {
         "defaultMessage": "!!!A short pale stroke is a block that arrived with another between two readings; the node reports the size of the latest block alone.",

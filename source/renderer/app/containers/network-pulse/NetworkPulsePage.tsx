@@ -41,7 +41,8 @@ class NetworkPulsePage extends Component<InjectedProps> {
           latestReadingAt={networkPulse.latestReadingAt}
           throughput={networkPulse.throughput}
           praos={networkPulse.praos}
-          maxBlockBodySize={networkPulse.maxBlockBodySize}
+          maxBlockBodySize={networkPulse.blockBodyLimit}
+          blockBodyLimitSource={networkPulse.blockBodyLimitSource}
           blocks={networkPulse.blocks}
           endorsements={networkPulse.endorsements}
           hasThroughputMetrics={networkPulse.hasThroughputMetrics}
