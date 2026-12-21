@@ -56,7 +56,7 @@ struct Source {
     path: PathBuf,
 }
 
-fn resolve(reference: &str, verbose: bool) -> Result<Source> {
+fn validate_reference(reference: &str) -> Result<()> {
     ensure!(
         !reference.is_empty()
             && reference
@@ -64,6 +64,11 @@ fn resolve(reference: &str, verbose: bool) -> Result<Source> {
                 .all(|b| b.is_ascii_alphanumeric() || b"-._/".contains(&b)),
         "--version must be a Daedalus Git revision or tag"
     );
+    Ok(())
+}
+
+fn resolve(reference: &str, verbose: bool) -> Result<Source> {
+    validate_reference(reference)?;
     let requested = format!("github:input-output-hk/daedalus/{reference}");
     let data = nix_json(
         &[
@@ -792,6 +797,14 @@ mod source_tests {
             entry_version("[dojo]\nnetwork = \"musashi\"\n", "11.7.0", "dojo").unwrap(),
             "11.7.0"
         );
+    }
+
+    #[test]
+    fn a_dojo_release_tag_is_an_accepted_reference() {
+        validate_reference("dojo-12.0.1").unwrap();
+        validate_reference("11.7.0").unwrap();
+        assert!(validate_reference("dojo 12.0.1").is_err());
+        assert!(validate_reference("").is_err());
     }
 
     #[test]

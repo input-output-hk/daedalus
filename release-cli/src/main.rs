@@ -257,12 +257,13 @@ async fn cmd_release(opts: ReleaseOptions<'_>) -> Result<()> {
     // Before anything is hashed, signed or uploaded: do these artifacts come
     // from one commit, and is it the commit the release tag names?
     println!("=== Checking provenance ===");
+    let tag = provenance::release_tag(&installer_dir)?;
     let tag_rev = if skip_tag_check {
         println!("  tag check skipped (--skip-tag-check)");
         None
     } else {
         let client = github_client()?;
-        Some(provenance::resolve_tag_commit(&client, repo, &installer_dir.version).await?)
+        Some(provenance::resolve_tag_commit(&client, repo, &tag).await?)
     };
     provenance::verify(&installer_dir, tag_rev.as_deref())?;
     println!();
