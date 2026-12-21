@@ -15,6 +15,7 @@ import delegationProgressIcon from '../assets/images/sidebar/delegation-progress
 import networkInfoLogo from '../assets/images/sidebar/network-info-logo-cardano-ic.inline.svg';
 // @ts-ignore ts-migrate(2307) FIXME: Cannot find module '../assets/images/sidebar/votin... Remove this comment to see the full error message
 import votingIcon from '../assets/images/sidebar/voting-ic.inline.svg';
+import networkPulseIcon from '../assets/images/sidebar/network-pulse-ic.inline.svg';
 
 export type SidebarCategoryInfo = {
   name: string;
@@ -69,6 +70,12 @@ export const CATEGORIES_BY_NAME = {
     route: ROUTES.GOVERNANCE.ROOT,
     tooltipTextId: 'governance',
   },
+  // A Dojo build's network badge, which opens the network pulse.
+  NETWORK_PULSE: {
+    name: 'NETWORK_PULSE',
+    icon: networkPulseIcon,
+    route: ROUTES.NETWORK_PULSE,
+  },
 };
 export const CATEGORIES_WITH_DELEGATION_COUNTDOWN = [
   CATEGORIES_BY_NAME.WALLETS,
@@ -92,6 +99,7 @@ export const CATEGORIES_LIST = [
   CATEGORIES_BY_NAME.GOVERNANCE,
   CATEGORIES_BY_NAME.SETTINGS,
   CATEGORIES_BY_NAME.NETWORK_INFO,
+  CATEGORIES_BY_NAME.NETWORK_PULSE,
 ];
 export const sidebarConfig = {
   CATEGORIES_BY_NAME,

@@ -22,6 +22,8 @@ gulp.task('prepare:themes:daedalus', () =>
       'source/renderer/app/themes/daedalus/cardano.ts',
       'source/renderer/app/themes/daedalus/dark-blue.ts',
       'source/renderer/app/themes/daedalus/dark-cardano.ts',
+      'source/renderer/app/themes/daedalus/dark-dojo.ts',
+      'source/renderer/app/themes/daedalus/dojo.ts',
       'source/renderer/app/themes/daedalus/flight-candidate.ts',
       'source/renderer/app/themes/daedalus/incentivized-testnet.ts',
       'source/renderer/app/themes/daedalus/index.ts',

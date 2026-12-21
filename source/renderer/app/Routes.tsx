@@ -53,6 +53,7 @@ import DRepDirectoryPage from './containers/governance/DRepDirectoryPage';
 import DRepDetailPage from './containers/governance/DRepDetailPage';
 import GovernanceWalletsPage from './containers/governance/GovernanceWalletsPage';
 import GovernanceRootRedirect from './containers/governance/GovernanceRootRedirect';
+import NetworkPulsePage from './containers/network-pulse/NetworkPulsePage';
 
 export const Routes = withRouter(({ location }) => {
   // Root renders the empty-wallet landing without children on a fresh profile.
@@ -308,6 +309,9 @@ export const Routes = withRouter(({ location }) => {
               />
             </Governance>
           </Route>
+          {global.isDojo && (
+            <Route path={ROUTES.NETWORK_PULSE} component={NetworkPulsePage} />
+          )}
         </Switch>
       </Root>
     </Route>

@@ -3,6 +3,8 @@ export const ROUTES = {
   PAPER_WALLET_CREATE_CERTIFICATE: '/paper-wallet/create-certificate',
   REDEEM_ITN_REWARDS: '/redeem-itn-wallets',
   NETWORK_INFO: '/network-info',
+  // A Dojo build's view of the local node's metrics.
+  NETWORK_PULSE: '/network-pulse',
   APPS: {
     ROOT: '/apps',
     PAGE: '/apps/:id',

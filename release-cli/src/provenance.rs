@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 /// split on that character.
 ///
 /// Kept in step with the systems the installers are built for; the name is
-/// assembled in `nix/internal/any-darwin.nix:26`.
+/// assembled in `flake/lib/builders/linux.nix:444` and by the other builders.
 const KNOWN_SYSTEMS: [&str; 4] = [
     "x86_64-linux",
     "x86_64-darwin",
@@ -29,19 +29,31 @@ const KNOWN_SYSTEMS: [&str; 4] = [
 ];
 
 /// Placeholder `buildRevShort` emits when the source tree was not clean
-/// (`nix/internal/source-lib.nix:42-45`). Never acceptable in a release.
+/// (`perSystem/common.nix:82-87`). Never acceptable in a release.
 const DIRTY_REV: &str = "dirty";
 
 /// The git revision recorded in an installer filename.
 ///
 /// Names are built as
 /// `daedalus-<version>-<build>-<cluster>-<revShort>-<system>.<ext>`
-/// (`nix/internal/any-darwin.nix:26`). Parsed from the right, because the
-/// system component contains a `-` and a prerelease version could too.
+/// (`flake/lib/builders/linux.nix:444`, and by the other builders). Parsed
+/// from the right, because the system component contains a `-` and a prerelease version could too.
 ///
 /// The build counter is decimal and therefore also valid hex, so matching on
 /// "looks like a hex string" would be ambiguous. Position is not.
 pub fn rev_from_filename(filename: &str) -> Option<&str> {
+    name_parts(filename).map(|(_, rev)| rev)
+}
+
+/// The last hyphen-separated field before the revision in an installer
+/// filename. That is the whole cluster only when the cluster name has no
+/// hyphen: for `mainnet-flight` it is `flight`.
+pub fn cluster_from_filename(filename: &str) -> Option<&str> {
+    name_parts(filename).map(|(cluster, _)| cluster)
+}
+
+/// The `(cluster, revision)` components of an installer filename.
+fn name_parts(filename: &str) -> Option<(&str, &str)> {
     // Arch packages have a compound extension; removing only `.zst` leaves
     // `.pkg.tar` after the system and prevents the suffix match below.
     let stem = filename
@@ -53,11 +65,77 @@ pub fn rev_from_filename(filename: &str) -> Option<&str> {
             .and_then(|rest| rest.strip_suffix('-'))
     })?;
 
-    let (_, rev) = without_system.rsplit_once('-')?;
+    let (rest, rev) = without_system.rsplit_once('-')?;
     if rev.is_empty() {
         return None;
     }
-    Some(rev)
+    let (_, cluster) = rest.rsplit_once('-')?;
+    Some((cluster, rev))
+}
+
+/// The environment whose installers use their own `dojo-` tag namespace.
+const DOJO_CLUSTER: &str = "dojo";
+
+/// The tag that names a release: the plain version for mainnet and the
+/// testnets, `dojo-<version>` for Dojo, whose version numbers run on their own
+/// line and would otherwise collide with mainnet's.
+///
+/// When `meta.json` records an environment, it decides: `dojo` gives the Dojo
+/// tag and anything else the plain version, and every installer name must
+/// contain `-{env}-{rev}-`, as `drt sign` requires. Without a recorded
+/// environment the last cluster field of the file names decides, and a
+/// directory mixing Dojo and other installers is an error rather than a guess.
+pub fn release_tag(dir: &InstallerDir) -> Result<String> {
+    let names_dojo = if let Some(env) = dir.meta.env.as_deref() {
+        for installer in &dir.installers {
+            let rev = rev_from_filename(&installer.filename).with_context(|| {
+                format!(
+                    "cannot read a git revision from '{}'; expected \
+                     daedalus-<version>-<build>-<cluster>-<rev>-<system>.<ext>",
+                    installer.filename
+                )
+            })?;
+            anyhow::ensure!(
+                installer.filename.contains(&format!("-{env}-{rev}-")),
+                "meta.json records environment {env}, but '{}' is not named for it; \
+                 the directory holds artifacts from a different build than its \
+                 metadata describes",
+                installer.filename
+            );
+        }
+        env == DOJO_CLUSTER
+    } else {
+        let mut dojo = Vec::new();
+        let mut other = Vec::new();
+        for installer in &dir.installers {
+            let cluster = cluster_from_filename(&installer.filename).with_context(|| {
+                format!(
+                    "cannot read a cluster from '{}'; expected \
+                     daedalus-<version>-<build>-<cluster>-<rev>-<system>.<ext>",
+                    installer.filename
+                )
+            })?;
+            if cluster == DOJO_CLUSTER {
+                dojo.push(installer.filename.as_str());
+            } else {
+                other.push(installer.filename.as_str());
+            }
+        }
+        if !dojo.is_empty() && !other.is_empty() {
+            anyhow::bail!(
+                "the directory mixes Dojo installers ({}) with others ({}); a release \
+                 is either Dojo or not",
+                dojo.join(", "),
+                other.join(", ")
+            );
+        }
+        !dojo.is_empty()
+    };
+    Ok(if names_dojo {
+        format!("{DOJO_CLUSTER}-{}", dir.version)
+    } else {
+        dir.version.clone()
+    })
 }
 
 /// Shortest abbreviation accepted when comparing two revisions.
@@ -183,6 +261,7 @@ pub fn verify(dir: &InstallerDir, tag_rev: Option<&str>) -> Result<()> {
     if dir.installers.is_empty() {
         anyhow::bail!("no installers found in {}", dir.dir.display());
     }
+    let tag = release_tag(dir)?;
 
     // Group by revision so a mismatch can name every file on each side rather
     // than just the first disagreement.
@@ -236,16 +315,13 @@ pub fn verify(dir: &InstallerDir, tag_rev: Option<&str>) -> Result<()> {
                  Publishing would claim a version corresponds to a commit it \
                  was not built from. Either the tag is on the wrong commit, or \
                  these are the wrong artifacts.",
-                dir.version,
+                tag,
                 tag_rev,
                 rev
             );
         }
         Some(tag_rev) => {
-            println!(
-                "  provenance: {rev} matches tag {} ({tag_rev})",
-                dir.version
-            );
+            println!("  provenance: {rev} matches tag {tag} ({tag_rev})");
         }
         None => {
             println!("  provenance: {rev}, consistent across all installers");
@@ -258,6 +334,124 @@ pub fn verify(dir: &InstallerDir, tag_rev: Option<&str>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::installers::{Installer, Meta, Platform};
+    use std::path::PathBuf;
+
+    fn release_dir(version: &str, env: Option<&str>, names: &[&str]) -> InstallerDir {
+        InstallerDir {
+            dir: PathBuf::from("."),
+            version: version.into(),
+            meta: Meta {
+                version: version.into(),
+                gitrev: None,
+                nar_hash: None,
+                env: env.map(Into::into),
+                eval_url: None,
+            },
+            installers: names
+                .iter()
+                .map(|name| Installer {
+                    path: PathBuf::from(name),
+                    filename: (*name).into(),
+                    platform: Platform::from_filename(name).unwrap(),
+                })
+                .collect(),
+        }
+    }
+
+    const DOJO_EXE: &str = "daedalus-12.0.1-89476-dojo-7cd045af4-x86_64-windows.exe";
+    const MAINNET_EXE: &str = "daedalus-11.7.0-89476-mainnet-7cd045af4-x86_64-windows.exe";
+
+    #[test]
+    fn cluster_from_installer_names() {
+        assert_eq!(cluster_from_filename(DOJO_EXE), Some("dojo"));
+        assert_eq!(cluster_from_filename(MAINNET_EXE), Some("mainnet"));
+        assert_eq!(
+            cluster_from_filename(
+                "daedalus-11.5.0-rc1-87782-preprod-8783726cb-x86_64-linux.pkg.tar.zst"
+            ),
+            Some("preprod")
+        );
+    }
+
+    #[test]
+    fn a_mainnet_release_is_tagged_with_its_plain_version() {
+        let dir = release_dir("11.7.0", Some("mainnet"), &[MAINNET_EXE]);
+        assert_eq!(release_tag(&dir).unwrap(), "11.7.0");
+        let no_meta_env = release_dir("11.7.0", None, &[MAINNET_EXE]);
+        assert_eq!(release_tag(&no_meta_env).unwrap(), "11.7.0");
+    }
+
+    #[test]
+    fn a_dojo_release_is_tagged_dojo_dash_version() {
+        let dir = release_dir("12.0.1", Some("dojo"), &[DOJO_EXE]);
+        assert_eq!(release_tag(&dir).unwrap(), "dojo-12.0.1");
+        let no_meta_env = release_dir("12.0.1", None, &[DOJO_EXE]);
+        assert_eq!(release_tag(&no_meta_env).unwrap(), "dojo-12.0.1");
+    }
+
+    #[test]
+    fn dojo_installers_with_a_non_dojo_environment_are_an_error() {
+        let dir = release_dir("12.0.1", Some("mainnet"), &[DOJO_EXE]);
+        let error = release_tag(&dir).unwrap_err().to_string();
+        assert!(
+            error.contains("meta.json records environment mainnet"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn other_installers_with_a_dojo_environment_are_an_error() {
+        let dir = release_dir("11.7.0", Some("dojo"), &[MAINNET_EXE]);
+        let error = release_tag(&dir).unwrap_err().to_string();
+        assert!(
+            error.contains("meta.json records environment dojo"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_directory_mixing_dojo_and_other_installers_is_an_error() {
+        let dir = release_dir("12.0.1", None, &[DOJO_EXE, MAINNET_EXE]);
+        let error = release_tag(&dir).unwrap_err().to_string();
+        assert!(error.contains("mixes Dojo installers"), "{error}");
+    }
+
+    const FLIGHT_EXE: &str = "daedalus-11.7.0-89476-mainnet-flight-7cd045af4-x86_64-windows.exe";
+
+    #[test]
+    fn mainnet_flight_is_tagged_with_its_plain_version() {
+        let with_env = release_dir("11.7.0", Some("mainnet-flight"), &[FLIGHT_EXE]);
+        assert_eq!(release_tag(&with_env).unwrap(), "11.7.0");
+        let without_env = release_dir("11.7.0", None, &[FLIGHT_EXE]);
+        assert_eq!(release_tag(&without_env).unwrap(), "11.7.0");
+    }
+
+    #[test]
+    fn an_installer_not_named_for_the_recorded_environment_is_an_error() {
+        let dir = release_dir("11.7.0", Some("mainnet"), &[MAINNET_EXE, FLIGHT_EXE]);
+        let error = release_tag(&dir).unwrap_err().to_string();
+        assert!(error.contains(FLIGHT_EXE), "{error}");
+    }
+
+    #[test]
+    fn verify_without_a_tag_revision_checks_the_directory_only() {
+        let dojo = release_dir("12.0.1", Some("dojo"), &[DOJO_EXE]);
+        verify(&dojo, None).unwrap();
+        let mismatched = release_dir("12.0.1", Some("mainnet"), &[DOJO_EXE]);
+        assert!(verify(&mismatched, None).is_err());
+        let mixed = release_dir("12.0.1", None, &[DOJO_EXE, MAINNET_EXE]);
+        assert!(verify(&mixed, None).is_err());
+    }
+
+    #[test]
+    fn a_tag_mismatch_names_the_dojo_tag() {
+        let dir = release_dir("12.0.1", Some("dojo"), &[DOJO_EXE]);
+        let error = verify(&dir, Some("0000000000000000000000000000000000000000"))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("tag dojo-12.0.1 points at"), "{error}");
+    }
 
     #[test]
     fn rev_from_linux_installer_name() {

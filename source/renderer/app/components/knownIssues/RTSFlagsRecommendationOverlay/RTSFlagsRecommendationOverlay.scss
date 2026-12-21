@@ -6,8 +6,8 @@
 
 .component {
   align-items: center;
-  background-color: rgba(255, 185, 35, 0.98);
-  color: #2d2d2d;
+  background-color: var(--theme-news-feed-alert-overlay-background-color);
+  color: var(--theme-news-feed-alert-overlay-text-color);
   display: flex;
   flex-direction: column;
   font-family: var(--font-regular);
@@ -21,10 +21,10 @@
 
   .actionBtn {
     background-color: rgba(45, 45, 45, 0.1);
-    border: 1px solid #2d2d2d;
+    border: 1px solid var(--theme-news-feed-alert-overlay-text-color);
     border-radius: 5px;
     box-sizing: border-box;
-    color: #2d2d2d;
+    color: var(--theme-news-feed-alert-overlay-text-color);
     font-family: var(--font-medium);
     line-height: 1.36;
     margin-bottom: 22.5px;
@@ -32,7 +32,7 @@
     width: 360px;
 
     &:hover {
-      background-color: #2d2d2d;
+      background-color: var(--theme-news-feed-alert-overlay-text-color);
       color: #fff;
     }
   }
@@ -63,11 +63,11 @@
       width: 12px;
 
       polygon {
-        fill: #2d2d2d;
+        fill: var(--theme-news-feed-alert-overlay-text-color);
       }
 
       path {
-        stroke: #2d2d2d;
+        stroke: var(--theme-news-feed-alert-overlay-text-color);
       }
     }
   }
@@ -114,8 +114,8 @@
   }
 
   .decideLaterLink {
-    border-bottom: 1px solid #2d2d2d;
-    color: #2d2d2d;
+    border-bottom: 1px solid var(--theme-news-feed-alert-overlay-text-color);
+    color: var(--theme-news-feed-alert-overlay-text-color);
     cursor: pointer;
     display: inline-block;
     font-family: var(--font-regular);

@@ -10,8 +10,12 @@ import {
   dappRuntimeConfig,
   legacyStateDir,
   isFlight,
+  isDojo,
+  dojoNetwork,
   smashUrl,
   faucetUrl,
+  newsUrl,
+  newsHashUrl,
 } from './config';
 
 const _process = process;
@@ -49,9 +53,13 @@ process.once('loaded', () => {
       warn: (...args) => electronLog.warn(...args),
     },
     isFlight,
+    isDojo,
+    dojoNetwork,
     legacyStateDir,
     smashUrl,
     faucetUrl,
+    newsUrl,
+    newsHashUrl,
   });
 
   // Expose require for Spectron!

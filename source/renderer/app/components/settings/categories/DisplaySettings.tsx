@@ -21,6 +21,8 @@ import themeShelleyTestnetPreview from '../../../assets/images/themes/shelley-te
 import themeYellowPreview from '../../../assets/images/themes/yellow.png';
 // @ts-ignore ts-migrate(2307) FIXME: Cannot find module '../../../assets/images/themes/... Remove this comment to see the full error message
 import themeWhitePreview from '../../../assets/images/themes/white.png';
+import themeDojoPreview from '../../../assets/images/themes/dojo.png';
+import themeDarkDojoPreview from '../../../assets/images/themes/dark-dojo.png';
 import { THEMES } from '../../../themes/index';
 
 const messages = defineMessages({
@@ -56,6 +58,16 @@ const messages = defineMessages({
     defaultMessage: '!!!Dark Cardano',
     description:
       'Name of the "Dark cardano" theme on the display settings page.',
+  },
+  themeDojo: {
+    id: 'settings.display.themeNames.dojo',
+    defaultMessage: '!!!Dojo',
+    description: 'Name of the "Dojo" theme on the display settings page.',
+  },
+  themeDarkDojo: {
+    id: 'settings.display.themeNames.darkDojo',
+    defaultMessage: '!!!Dark Dojo',
+    description: 'Name of the "Dark Dojo" theme on the display settings page.',
   },
   themeFlightCandidate: {
     id: 'settings.display.themeNames.flightCandidate',
@@ -95,8 +107,16 @@ class DisplaySettings extends Component<Props> {
     const { theme, selectTheme } = this.props;
     const { intl } = this.context;
     // @ts-ignore ts-migrate(2339) FIXME: Property 'isFlight' does not exist on type 'typeof... Remove this comment to see the full error message
-    const { isFlight, environment } = global;
+    const { isFlight, isDojo, environment } = global;
     const { isDev } = environment;
+    const themeDojoClasses = classnames([
+      theme === THEMES.DOJO ? styles.active : styles.inactive,
+      styles.themeImageWrapper,
+    ]);
+    const themeDarkDojoClasses = classnames([
+      theme === THEMES.DARK_DOJO ? styles.active : styles.inactive,
+      styles.themeImageWrapper,
+    ]);
     const themeIncentivizedTestnetClasses = classnames([
       theme === THEMES.INCENTIVIZED_TESTNET ? styles.active : styles.inactive,
       styles.themeImageWrapper,
@@ -138,6 +158,38 @@ class DisplaySettings extends Component<Props> {
         <div className={styles.label}>
           {intl.formatMessage(messages.themeLabel)}
         </div>
+
+        {isDojo && (
+          <div className={styles.themesRowWrapper}>
+            <button
+              className={themeDojoClasses}
+              onClick={selectTheme.bind(this, {
+                theme: THEMES.DOJO,
+              })}
+            >
+              <img
+                src={themeDojoPreview}
+                role="presentation"
+                draggable="false"
+              />
+              <span>{intl.formatMessage(messages.themeDojo)}</span>
+            </button>
+
+            <button
+              className={themeDarkDojoClasses}
+              onClick={selectTheme.bind(this, {
+                theme: THEMES.DARK_DOJO,
+              })}
+            >
+              <img
+                src={themeDarkDojoPreview}
+                role="presentation"
+                draggable="false"
+              />
+              <span>{intl.formatMessage(messages.themeDarkDojo)}</span>
+            </button>
+          </div>
+        )}
 
         <div className={styles.themesRowWrapper}>
           <button

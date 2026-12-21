@@ -2,7 +2,7 @@ import moment from 'moment';
 import { defineMessages } from 'react-intl';
 import { generateAddressPDFChannel } from '../ipc/generateAddressPDFChannel';
 import type { Network } from '../../../common/types/environment.types';
-import globalMessages from '../i18n/global-messages';
+import { getNetworkDisplayName } from './networkDisplay';
 
 const messages = defineMessages({
   creationDate: {
@@ -62,7 +62,7 @@ export const addressPDFGenerator = async ({
     currentLocale,
     isMainnet,
     networkLabel: intl.formatMessage(messages.networkLabel),
-    networkName: intl.formatMessage(globalMessages[`network_${network}`]),
+    networkName: getNetworkDisplayName(intl.formatMessage, network),
     creationDate: intl.formatMessage(messages.creationDate, {
       date,
       time,

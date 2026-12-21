@@ -15,10 +15,13 @@
     .headerLogo {
       margin: auto;
       width: 61px;
-      svg {
-        g {
-          fill: var(--theme-topbar-logo-color);
-        }
+
+      &:not(.dojoMark) svg g {
+        fill: var(--theme-topbar-logo-color);
+      }
+
+      &.dojoMark {
+        color: var(--theme-topbar-logo-color);
       }
     }
   }

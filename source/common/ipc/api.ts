@@ -18,6 +18,7 @@ import type {
 } from '../types/file-dialog.types';
 import type { GenerateAddressPDFParams } from '../types/address-pdf-request.types';
 import type { GenerateVotingPDFParams } from '../types/voting-pdf-request.types';
+import type { NodeMetricsReading } from '../types/node-metrics.types';
 import type { GenerateCsvParams } from '../types/csv-request.types';
 import type { GenerateQRCodeParams } from '../types/save-qrCode.types';
 import type { CheckDiskSpaceResponse } from '../types/no-disk-space.types';
@@ -122,6 +123,11 @@ export type DownloadLogsMainResponse = void;
 export const GET_GPU_STATUS_CHANNEL = 'GET_GPU_STATUS_CHANNEL';
 export type GetGPUStatusRendererRequest = void;
 export type GetGPUStatusMainResponse = GpuStatus;
+
+// A Dojo build's network pulse: one reading of the local node's metrics.
+export const NODE_METRICS_CHANNEL = 'NODE_METRICS_CHANNEL';
+export type NodeMetricsRendererRequest = void;
+export type NodeMetricsMainResponse = NodeMetricsReading;
 
 export const CLOSE_WINDOW_CHANNEL = 'close-window';
 export type CloseWindowRendererRequest = void;

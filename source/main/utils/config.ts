@@ -115,3 +115,35 @@ export const parseFaucetUrl = (
     return undefined;
   }
 };
+
+// The host a network's entry names for its newsfeed, or undefined when it names
+// none or names anything other than an http or https URL.
+export const parseNewsUrl = (value: string | undefined): string | undefined => {
+  if (!value) return undefined;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'https:' || protocol === 'http:' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export type DojoNetwork = {
+  name: string;
+  magic: number;
+  respin: string;
+};
+
+// The network a Dojo build runs, from its entry: the name, the magic and the
+// respin id, which is the date of the network's genesis as YYYYMMDD. Undefined
+// unless all three are present and well formed.
+export const parseDojoNetwork = (
+  name: string | undefined,
+  magic: string | undefined,
+  respin: string | undefined
+): DojoNetwork | undefined => {
+  if (!name || !/^[a-z][a-z0-9_-]*$/.test(name)) return undefined;
+  if (!magic || !/^\d+$/.test(magic)) return undefined;
+  if (!respin || !/^\d{8}$/.test(respin)) return undefined;
+  return { name, magic: Number(magic), respin };
+};

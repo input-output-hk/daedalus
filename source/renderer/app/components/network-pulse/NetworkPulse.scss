@@ -1,0 +1,216 @@
+// Ink on the theme's sheet: strokes in the heading ink, captions and the
+// Praos line in secondary ink, washes in the action colour. Every colour is
+// a theme token, so the view follows Dojo, Dark Dojo and any other theme.
+.component {
+  --pulse-hairline: var(--theme-dialog-border-color);
+  --pulse-ink: var(--theme-dialog-title-color);
+  --pulse-secondary: var(--theme-input-placeholder-color);
+  --pulse-wash: var(--theme-button-primary-background-color);
+  color: var(--theme-main-body-messages-color);
+  font-family: var(--font-regular);
+  padding: 32px;
+}
+
+.header {
+  margin-bottom: 24px;
+
+  h1 {
+    color: var(--theme-main-body-messages-color);
+    font-family: var(--font-medium);
+    font-size: 24px;
+    line-height: 1.33;
+    margin: 0 0 8px;
+  }
+
+  p {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0;
+    max-width: 640px;
+  }
+}
+
+.notice {
+  background-color: var(--theme-bordered-box-background-color);
+  border: var(--theme-bordered-box-border);
+  border-radius: 4px;
+  color: var(--theme-bordered-box-text-color);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 16px;
+  padding: 16px;
+}
+
+.noticeError {
+  border-left: 4px solid var(--theme-color-error);
+}
+
+.section {
+  background-color: var(--theme-bordered-box-background-color);
+  border: var(--theme-bordered-box-border);
+  border-radius: 4px;
+  color: var(--theme-bordered-box-text-color);
+  margin-bottom: 16px;
+  padding: 24px;
+
+  h2 {
+    color: var(--pulse-ink);
+    font-family: var(--font-medium);
+    font-size: 16px;
+    line-height: 1.4;
+    margin: 0 0 16px;
+  }
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  margin-bottom: 12px;
+}
+
+.figure {
+  min-width: 140px;
+}
+
+.figureValue {
+  color: var(--pulse-ink);
+  font-family: var(--font-light);
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.figureLabel {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+
+.figurePraos {
+  border-left: 2px dashed var(--pulse-secondary);
+  padding-left: 16px;
+
+  .figureValue,
+  .figureLabel {
+    color: var(--pulse-secondary);
+  }
+}
+
+.strip,
+.bar {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.wash {
+  fill: var(--pulse-wash);
+}
+
+.baseline {
+  stroke: var(--pulse-hairline);
+  stroke-width: 1;
+}
+
+.limit {
+  stroke: var(--pulse-secondary);
+  stroke-dasharray: 6 5;
+  stroke-width: 1.5;
+}
+
+.stroke {
+  animation: ink-in 0.6s ease-out;
+  fill: var(--pulse-ink);
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+}
+
+// A decorative mark, not text: the block is shown, its size is not known.
+.strokeUnknownSize {
+  opacity: 0.45;
+}
+
+.axisLabel {
+  fill: var(--pulse-secondary);
+  font-family: var(--font-regular);
+  font-size: 11px;
+}
+
+.legend {
+  display: flex;
+  font-size: 12px;
+  gap: 24px;
+  margin: 6px 0 4px;
+}
+
+.legendMeasured::before {
+  background-color: var(--pulse-ink);
+  border-radius: 2px;
+  content: '';
+  display: inline-block;
+  height: 4px;
+  margin-right: 8px;
+  vertical-align: middle;
+  width: 20px;
+}
+
+.legendPraos::before {
+  border-left: 2px dashed var(--pulse-secondary);
+  content: '';
+  display: inline-block;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.caption {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+  max-width: 720px;
+}
+
+.propagationRow {
+  align-items: center;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 96px 1fr 72px;
+  margin-bottom: 8px;
+}
+
+.propagationLabel {
+  font-size: 13px;
+}
+
+.propagationBar {
+  display: block;
+  height: 20px;
+  width: 100%;
+}
+
+.propagationValue {
+  color: var(--pulse-ink);
+  font-family: var(--font-medium);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@keyframes ink-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3, 0.3);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stroke {
+    animation: none;
+  }
+}

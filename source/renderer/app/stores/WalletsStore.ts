@@ -980,6 +980,9 @@ export default class WalletsStore extends Store {
       if (!transaction) throw new Error('Collateral preparation was not sent');
       await this.stores.collateral.trackPreparation(wallet.id, transaction.id);
     }
+    // The wallet has accepted the payment: the Dojo stopwatch starts here.
+    if (global.isDojo && transaction)
+      this.stores.transactions.recordSent(wallet.id, transaction.id);
     // The following code will not be executed if the request above fails
     this.analytics.sendEvent(
       EventCategories.WALLETS,

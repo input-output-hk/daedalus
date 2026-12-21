@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import SVGInline from 'react-svg-inline';
+import classNames from 'classnames';
 import { defineMessages, intlShape, FormattedHTMLMessage } from 'react-intl';
 import { Link } from 'react-polymorph/lib/components/Link';
 import { LinkSkin } from 'react-polymorph/lib/skins/simple/LinkSkin';
@@ -8,6 +9,7 @@ import globalMessages from '../../i18n/global-messages';
 import styles from './About.scss';
 import closeCrossThin from '../../assets/images/close-cross-thin.inline.svg';
 import daedalusIcon from '../../assets/images/daedalus-logo-loading-grey.inline.svg';
+import dojoMark from '../../assets/images/dojo-mark.inline.svg';
 import cardanoIcon from '../../assets/images/cardano-logo.inline.svg';
 
 const messages = defineMessages({
@@ -93,7 +95,12 @@ export default class About extends Component<Props> {
           onClose={onClose}
         />
         <div className={styles.headerWrapper}>
-          <SVGInline svg={daedalusIcon} className={styles.daedalusIcon} />
+          <SVGInline
+            svg={global.isDojo ? dojoMark : daedalusIcon}
+            className={classNames(styles.daedalusIcon, {
+              [styles.dojoMark]: global.isDojo,
+            })}
+          />
 
           <div className={styles.daedalusTitleVersion}>
             <div className={styles.daedalusTitle}>

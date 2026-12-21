@@ -1,6 +1,11 @@
 import { readFileSync } from 'fs';
 
-import { parseFaucetUrl, readDappRuntimeConfig } from './config';
+import {
+  parseDojoNetwork,
+  parseFaucetUrl,
+  parseNewsUrl,
+  readDappRuntimeConfig,
+} from './config';
 
 jest.mock('fs', () => ({ readFileSync: jest.fn() }));
 
@@ -245,4 +250,43 @@ describe('parseFaucetUrl', () => {
       expect(parseFaucetUrl(value)).toBeUndefined();
     }
   );
+});
+
+describe('parseNewsUrl', () => {
+  it.each([['https://feed.daedaluswallet.io'], ['http://localhost:8080/news']])(
+    'keeps %p',
+    (value) => {
+      expect(parseNewsUrl(value)).toBe(value);
+    }
+  );
+
+  it.each([[undefined], [''], ['ftp://feed.example'], ['not a url']])(
+    'names no host for %p',
+    (value) => {
+      expect(parseNewsUrl(value)).toBeUndefined();
+    }
+  );
+});
+
+describe('parseDojoNetwork', () => {
+  it('reads the name, the magic and the respin of the entry', () => {
+    expect(parseDojoNetwork('musashi', '164', '20261218')).toEqual({
+      name: 'musashi',
+      magic: 164,
+      respin: '20261218',
+    });
+  });
+
+  it.each([
+    [undefined, '164', '20261218'],
+    ['', '164', '20261218'],
+    ['Musashi 2', '164', '20261218'],
+    ['musashi', undefined, '20261218'],
+    ['musashi', '16x', '20261218'],
+    ['musashi', '164', undefined],
+    ['musashi', '164', '2026-12-18'],
+    ['musashi', '164', '202612'],
+  ])('offers no network for %p, %p, %p', (name, magic, respin) => {
+    expect(parseDojoNetwork(name, magic, respin)).toBeUndefined();
+  });
 });

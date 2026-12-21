@@ -69,6 +69,30 @@ describe('TransactionsStore wallet send coordinator', () => {
   });
 });
 
+describe('TransactionsStore stopwatch start', () => {
+  const originalIsDojo = global.isDojo;
+  afterEach(() => {
+    global.isDojo = originalIsDojo;
+  });
+
+  it('remembers when the wallet accepted a payment in a Dojo build', () => {
+    global.isDojo = true;
+    const transactions = store();
+    transactions.recordSent('wallet-a', 'tx-1', 1000);
+    transactions.recordSent('wallet-b', 'tx-1', 2000);
+    expect(transactions.getSentAt('wallet-a', 'tx-1')).toBe(1000);
+    expect(transactions.getSentAt('wallet-b', 'tx-1')).toBe(2000);
+    expect(transactions.getSentAt('wallet-a', 'tx-2')).toBeNull();
+  });
+
+  it('remembers nothing in any other build', () => {
+    global.isDojo = false;
+    const transactions = store();
+    transactions.recordSent('wallet-a', 'tx-1', 1000);
+    expect(transactions.getSentAt('wallet-a', 'tx-1')).toBeNull();
+  });
+});
+
 describe('TransactionsStore durable submissions', () => {
   const originalCapability = global.cip30Enabled;
   beforeEach(() => {

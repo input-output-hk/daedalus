@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import classnames from 'classnames';
-import { map } from 'lodash';
+import { filter, map } from 'lodash';
 import { Select } from 'react-polymorph/lib/components/Select';
 import { Link } from 'react-polymorph/lib/components/Link';
 import SVGInline from 'react-svg-inline';
@@ -17,6 +17,7 @@ import styles from './StakePoolsSettings.scss';
 import {
   SMASH_SERVERS_LIST,
   SMASH_SERVER_TYPES,
+  hasIohkSmashServer,
   SMASH_URL_VALIDATOR,
 } from '../../../config/stakingConfig';
 import type { SmashServerType } from '../../../types/stakingTypes';
@@ -226,10 +227,16 @@ class StakePoolsSettings extends Component<Props, State> {
       editingSmashServerUrl || ''
     );
     const smashServerTypes = SMASH_SERVER_TYPES;
-    const smashSelectOptions = map(smashServerTypes, (value) => ({
-      label: this.smashSelectMessages[value] || value,
-      value,
-    }));
+    const smashSelectOptions = map(
+      filter(
+        smashServerTypes,
+        (value) => value !== SMASH_SERVER_TYPES.IOHK || hasIohkSmashServer()
+      ),
+      (value) => ({
+        label: this.smashSelectMessages[value] || value,
+        value,
+      })
+    );
     const selectedValue =
       !isSyncing && smashServerType
         ? this.smashSelectMessages[smashServerType] || smashServerType

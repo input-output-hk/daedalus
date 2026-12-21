@@ -70,6 +70,10 @@ export class WalletTransaction {
   hasCertificates?: boolean;
   @observable
   localSubmission?: boolean;
+  // The height of the block that holds the transaction, from the wallet. Set
+  // only in a Dojo build, whose transaction stopwatch names the block.
+  @observable
+  blockHeight?: number;
   // Raw backend evidence used before wallet ownership is applied in the store.
   hasOnlyAda?: boolean;
 
@@ -94,6 +98,7 @@ export class WalletTransaction {
     amountIsKnown?: boolean;
     hasCertificates?: boolean;
     localSubmission?: boolean;
+    blockHeight?: number;
     hasOnlyAda?: boolean;
   }) {
     Object.assign(this, data);

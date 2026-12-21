@@ -270,11 +270,15 @@ class TooltipPool extends Component<Props, State> {
             {IS_RANKING_DATA_AVAILABLE ? (
               <span
                 style={{
-                  background: getColorFromRange(ranking, {
-                    darken,
-                    alpha,
-                    numberOfItems: numberOfRankedStakePools,
-                  }),
+                  background: getColorFromRange(
+                    ranking,
+                    {
+                      darken,
+                      alpha,
+                      numberOfItems: numberOfRankedStakePools,
+                    },
+                    'wash'
+                  ),
                 }}
               >
                 {potentialRewards.isZero && !potentialRewards.isZero() ? (

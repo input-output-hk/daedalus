@@ -1,0 +1,97 @@
+// The stopwatch draws with the ink of the text around it, so it follows every
+// theme through the transaction list's own tokens.
+
+// On the collapsed row the stopwatch takes only the room the date and the
+// state tag leave, and truncates within it, so the date never wraps and the
+// row keeps the fixed height the virtualized list gives it.
+.row {
+  flex: 1 1 0;
+  margin-left: 14px;
+  margin-top: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.line {
+  align-items: center;
+  color: var(--theme-transactions-list-item-details-color);
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+  line-height: 20px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The transaction row sets the type of every span inside its details, so the
+// stopwatch names its own type under its own root to take precedence.
+.row,
+.details {
+  .line,
+  .text {
+    font-family: var(--font-regular);
+    font-size: 13px;
+  }
+}
+
+.stroke {
+  fill: currentColor;
+  flex-shrink: 0;
+  height: 8px;
+  opacity: 0.85;
+  transform-origin: left center;
+  width: 24px;
+}
+
+// While the wallet holds the payment as pending, the stroke is drawn and
+// lifted again, the way a brush is loaded between strokes.
+.waiting .stroke {
+  animation: brush-load 2.4s ease-in-out infinite;
+}
+
+.landed .stroke {
+  opacity: 1;
+}
+
+@keyframes brush-load {
+  0% {
+    opacity: 0.35;
+    transform: scaleX(0.25);
+  }
+
+  55% {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting .stroke {
+    animation: none;
+  }
+}
+
+.details {
+  .line,
+  .text {
+    font-size: 14px;
+  }
+}
+
+.note {
+  font-family: var(--font-light);
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 4px;
+  max-width: 560px;
+}

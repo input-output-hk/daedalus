@@ -215,6 +215,13 @@ class WalletRow extends Component<Props, WalletRowState> {
           numberOfRankedStakePools
         )
       : '';
+    const stakePoolRankingFill = futurePendingDelegatedStakePool
+      ? getColorFromRange(
+          futurePendingDelegatedStakePool.ranking,
+          numberOfRankedStakePools,
+          'wash'
+        )
+      : '';
     const saturationStyles = classnames([
       styles.saturationBar,
       futurePendingDelegatedStakePool
@@ -389,7 +396,7 @@ class WalletRow extends Component<Props, WalletRowState> {
                         <div
                           className={styles.stakePoolRankingIndicator}
                           style={{
-                            background: stakePoolRankingColor,
+                            background: stakePoolRankingFill,
                           }}
                         />
                       </PoolPopOver>

@@ -271,3 +271,52 @@ describe('WalletsStore wallet polling', () => {
     expect(store.restoreWalletStep).toBeNull();
   });
 });
+
+describe('WalletsStore payment stopwatch', () => {
+  const originalIsDojo = global.isDojo;
+  const originalCapability = global.cip30Enabled;
+  afterEach(() => {
+    global.isDojo = originalIsDojo;
+    global.cip30Enabled = originalCapability;
+  });
+
+  const send = async () => {
+    const createTransaction = jest.fn().mockResolvedValue({ id: 'tx-1' });
+    const api = { ada: { createTransaction } } as unknown as Api;
+    const actions = {
+      dialogs: { closeActiveDialog: { trigger: jest.fn() } },
+    } as unknown as ActionsMap;
+    const analytics = { sendEvent: jest.fn() } as unknown as AnalyticsTracker;
+    const store = new WalletsStore(api, actions, analytics);
+    const recordSent = jest.fn();
+    store.configure({
+      transactions: {
+        withWalletSendLock: (_walletId: string, work: () => Promise<unknown>) =>
+          work(),
+        recordSent,
+      },
+    } as unknown as StoresMap);
+    store.active = wallet('wallet-a');
+    store.refreshWalletsData = jest.fn();
+    store.goToWalletRoute = jest.fn();
+    await store._sendMoney({
+      receiver: 'addr_test1receiver',
+      amount: '1000000',
+      passphrase: 'secret',
+    });
+    expect(createTransaction).toHaveBeenCalledTimes(1);
+    return recordSent;
+  };
+
+  it('starts the stopwatch when the wallet accepts a payment in a Dojo build', async () => {
+    global.isDojo = true;
+    global.cip30Enabled = false;
+    expect(await send()).toHaveBeenCalledWith('wallet-a', 'tx-1');
+  });
+
+  it('starts nothing in any other build', async () => {
+    global.isDojo = false;
+    global.cip30Enabled = false;
+    expect(await send()).not.toHaveBeenCalled();
+  });
+});

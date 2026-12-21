@@ -1567,6 +1567,13 @@ export default class HardwareWalletsStore extends Store {
       }
     }
 
+    // The wallet has accepted the payment: the Dojo stopwatch starts here.
+    if (
+      global.isDojo &&
+      !isDelegationTransaction &&
+      !isVotingRegistrationTransaction
+    )
+      this.stores.transactions.recordSent(walletId, transaction.id);
     try {
       if (!isDelegationTransaction) {
         this.checkTransactionTimeInterval = setInterval(

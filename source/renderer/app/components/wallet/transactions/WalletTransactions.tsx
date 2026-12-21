@@ -46,6 +46,8 @@ type Props = {
   isInternalAddress: (...args: Array<any>) => any;
   onCopyAssetParam: (...args: Array<any>) => any;
   selectedTransactionId?: string;
+  getSentAt?: (transactionId: string) => number | null;
+  slotLength?: number | null;
 };
 type State = {
   isScrolling: boolean;
@@ -97,6 +99,8 @@ class WalletTransactions extends Component<Props, State> {
       isInternalAddress,
       onCopyAssetParam,
       selectedTransactionId,
+      getSentAt,
+      slotLength,
     } = this.props;
     // Guard against potential null values
     if (!filterOptions || !activeWallet) return null;
@@ -139,6 +143,8 @@ class WalletTransactions extends Component<Props, State> {
           isInternalAddress={isInternalAddress}
           onCopyAssetParam={onCopyAssetParam}
           selectedTransactionId={selectedTransactionId}
+          getSentAt={getSentAt}
+          slotLength={slotLength}
         />
       );
     }

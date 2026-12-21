@@ -10,6 +10,27 @@ type RangeOptions = {
   alpha?: number;
   reverse?: boolean;
 };
+// A rank is drawn as a fill ('wash') or as text ('pigment'); only a theme
+// that defines both scales tells them apart.
+type RankStrength = 'wash' | 'pigment';
+const RANK_STOPS = 5;
+const RANK_SCALE_THEMES = ['dojo', 'dark-dojo'];
+
+// The five stops a theme gives the rank scale, or undefined when the theme
+// has none, in which case the default scale below is used.
+const getThemeRankColors = (strength: RankStrength) => {
+  if (typeof document === 'undefined' || !document.documentElement) {
+    return undefined;
+  }
+
+  const root = document.documentElement;
+  if (!RANK_SCALE_THEMES.includes(root.dataset.theme)) return undefined;
+  const style = getComputedStyle(root);
+  const colors = Array.from({ length: RANK_STOPS }, (_, i) =>
+    style.getPropertyValue(`--theme-staking-rank-${strength}-${i + 1}`).trim()
+  );
+  return colors.every(Boolean) ? colors : undefined;
+};
 const defaultRangeOptions = {
   colors: ['#1cca5b', '#fc602c'],
   numberOfItems: 99,
@@ -20,7 +41,8 @@ const defaultRangeOptions = {
 };
 export const getColorFromRange = (
   index: number | null | undefined,
-  optionsOrNumberOfItems?: RangeOptions | number
+  optionsOrNumberOfItems?: RangeOptions | number,
+  strength: RankStrength = 'pigment'
 ) => {
   let options = {};
   let { numberOfItems } = defaultRangeOptions;
@@ -33,9 +55,14 @@ export const getColorFromRange = (
     numberOfItems = optionsOrNumberOfItems;
   }
 
+  const rangeOptions = options as RangeOptions;
+  const themeColors = rangeOptions.colors
+    ? undefined
+    : getThemeRankColors(strength);
   const { colors, darken, brighten, alpha, reverse } = {
     ...defaultRangeOptions,
-    ...options,
+    ...(themeColors ? { colors: themeColors } : {}),
+    ...rangeOptions,
   };
   const domain = [0, numberOfItems];
   if (reverse) domain.reverse();

@@ -5,7 +5,7 @@ import { generateVotingPDFChannel } from '../ipc/generateVotingPDFChannel';
 import type { Network } from '../../../common/types/environment.types';
 import { generateFileNameWithTimestamp } from '../../../common/utils/files';
 import { showSaveDialogChannel } from '../ipc/show-file-dialog-channels';
-import globalMessages from '../i18n/global-messages';
+import { getNetworkDisplayName } from './networkDisplay';
 
 const messages = defineMessages({
   title: {
@@ -70,7 +70,7 @@ export const votingPDFGenerator = async ({
   );
   const walletNameLabel = intl.formatMessage(messages.walletNameLabel);
   const networkLabel = intl.formatMessage(messages.networkLabel);
-  const networkName = intl.formatMessage(globalMessages[`network_${network}`]);
+  const networkName = getNetworkDisplayName(intl.formatMessage, network);
   const author = intl.formatMessage(messages.author);
   // Generate the filePath
   const localizedFileName = intl.formatMessage(messages.filename);

@@ -121,6 +121,7 @@ export default class SidebarStore extends Store {
       [categories.SETTINGS.name]: true,
       [categories.GOVERNANCE.name]: true,
       [categories.NETWORK_INFO.name]: isFlight,
+      [categories.NETWORK_PULSE.name]: !!global.isDojo,
     };
     const categoriesFilteredList: Array<SidebarCategoryInfo> = list.filter(
       ({ name }: SidebarCategoryInfo): boolean => {

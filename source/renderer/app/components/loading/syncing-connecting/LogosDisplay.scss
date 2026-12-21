@@ -36,6 +36,10 @@ $adaLogoWidth: 43px;
     height: 140px;
     width: 180px;
   }
+
+  &.dojoMark {
+    display: block;
+  }
 }
 
 .connectingLogo {
@@ -45,8 +49,12 @@ $adaLogoWidth: 43px;
     }
   }
   &.daedalusLogo {
-    & svg > g > g path {
+    &:not(.dojoMark) svg > g > g path {
       fill: var(--theme-icon-connecting-daedalus-logo-color);
+    }
+
+    &.dojoMark {
+      color: var(--theme-icon-connecting-daedalus-logo-color);
     }
   }
   &.adaApiLogo {
@@ -63,8 +71,12 @@ $adaLogoWidth: 43px;
     }
   }
   &.daedalusLogo {
-    & svg > g > g path {
+    &:not(.dojoMark) svg > g > g path {
       fill: var(--theme-icon-syncing-daedalus-logo-color);
+    }
+
+    &.dojoMark {
+      color: var(--theme-icon-syncing-daedalus-logo-color);
     }
   }
   &.adaApiLogo {

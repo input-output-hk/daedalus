@@ -31,6 +31,7 @@ import Asset from '../../assets/Asset';
 import AssetAmount from '../../assets/AssetAmount';
 import { filterAssets } from '../../../utils/assets';
 import { DiscreetWalletAmount } from '../../../features/discreet-mode';
+import TransactionStopwatch from './TransactionStopwatch';
 
 /* eslint-disable consistent-return */
 const messages = defineMessages({
@@ -333,6 +334,11 @@ type Props = {
   isInternalAddress: (...args: Array<any>) => any;
   isLoadingAssets: boolean;
   onCopyAssetParam: (...args: Array<any>) => any;
+  // When the wallet accepted this transaction, if this session of a Dojo
+  // build sent it; the stopwatch shows only then.
+  sentAt?: number | null;
+  // The network's slot length in seconds, the precision of block times.
+  slotLength?: number | null;
 };
 type State = {
   showConfirmationDialog: boolean;
@@ -581,9 +587,21 @@ export default class Transaction extends Component<Props, State> {
       currentTimeFormat,
       isLoadingAssets,
       onCopyAssetParam,
+      sentAt,
+      slotLength,
     } = this.props;
     const { intl } = this.context;
     const { showConfirmationDialog } = this.state;
+    const stopwatchProps =
+      sentAt != null
+        ? {
+            state,
+            sentAt,
+            landedAt: data.date,
+            blockHeight: data.blockHeight,
+            slotLength,
+          }
+        : null;
     const componentStyles = classNames([
       styles.component,
       isExpanded ? 'Transaction_expanded' : null,
@@ -747,6 +765,9 @@ export default class Transaction extends Component<Props, State> {
                     .locale(intl.locale)
                     .format(currentTimeFormat)}
                 </div>
+                {stopwatchProps && (
+                  <TransactionStopwatch {...stopwatchProps} variant="row" />
+                )}
                 {this.renderTxnStateTag()}
               </div>
             </div>
@@ -761,6 +782,9 @@ export default class Transaction extends Component<Props, State> {
               aria-hidden={!isExpanded}
             >
               <div>
+                {stopwatchProps && (
+                  <TransactionStopwatch {...stopwatchProps} variant="details" />
+                )}
                 <h2>{intl.formatMessage(messages.fromAddresses)}</h2>
                 {this.addressesList(get(data, 'addresses.from', []))}
                 {data.addresses.withdrawals.length ? (

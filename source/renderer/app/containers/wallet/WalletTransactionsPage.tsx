@@ -12,7 +12,7 @@ type Props = InjectedProps;
 class WalletTransactionsPage extends Component<Props> {
   render() {
     const { actions, stores } = this.props;
-    const { app, wallets, addresses, profile, assets } = stores;
+    const { app, wallets, addresses, profile, assets, networkStatus } = stores;
     const {
       openExternalLink,
       environment: { network },
@@ -29,6 +29,7 @@ class WalletTransactionsPage extends Component<Props> {
       defaultFilterOptions,
       populatedFilterOptions,
       selectedTransaction,
+      getSentAt,
     } = this.props.stores.transactions;
     const {
       currentTimeFormat,
@@ -81,6 +82,13 @@ class WalletTransactionsPage extends Component<Props> {
         isInternalAddress={isInternalAddress}
         getAsset={getAsset}
         onCopyAssetParam={onCopyAssetParam.trigger}
+        getSentAt={
+          global.isDojo && activeWallet
+            ? (transactionId: string) =>
+                getSentAt(activeWallet.id, transactionId)
+            : undefined
+        }
+        slotLength={global.isDojo ? networkStatus.slotLength : undefined}
       />
     );
   }

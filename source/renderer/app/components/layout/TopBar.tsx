@@ -10,6 +10,7 @@ import LegacyNotification from '../notifications/LegacyNotification';
 import Wallet from '../../domains/Wallet';
 import styles from './TopBar.scss';
 import headerLogo from '../../assets/images/header-logo.inline.svg';
+import dojoMarkSmall from '../../assets/images/dojo-mark-small.inline.svg';
 import { DiscreetWalletAmount } from '../../features/discreet-mode';
 
 type Props = {
@@ -88,7 +89,12 @@ class TopBar extends Component<Props> {
           {activeWallet ? (
             <div className={styles.topBarTitle}>{topBarTitle}</div>
           ) : (
-            <SVGInline svg={headerLogo} className={styles.headerLogo} />
+            <SVGInline
+              svg={global.isDojo ? dojoMarkSmall : headerLogo}
+              className={classNames(styles.headerLogo, {
+                [styles.dojoMark]: global.isDojo,
+              })}
+            />
           )}
           {children}
         </div>
