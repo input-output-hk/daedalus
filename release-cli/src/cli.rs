@@ -33,7 +33,7 @@ pub enum Commands {
     /// Inspect a local PKCS#11 token or sign Windows files without SSH.
     Windows {
         #[command(subcommand)]
-        command: crate::windows::WindowsCommand,
+        command: Box<crate::windows::WindowsCommand>,
     },
     /// macOS release compatibility checks (experimental; does not publish).
     Macos {
@@ -94,11 +94,19 @@ pub enum Commands {
     },
 
     /// Obtain Nix/Hydra installers and sign a release from a Git revision/tag.
-    /// Windows signing uses a local PKCS#11 token. No SSH signing is supported.
+    /// Windows signing runs locally through a PKCS#11 token (default) or Microsoft
+    /// Artifact Signing, chosen with WIN_SIGN_BACKEND. No SSH signing is supported.
     /// macOS signs app/package code locally, notarizes with Apple and staples the ticket.
     ///
     /// Runtime credentials are read from environment variables:
+    ///   WIN_SIGN_BACKEND — pkcs11 (default) or artifact-signing
     ///   WIN_PKCS11_MODULE/KEY/ENGINE, WIN_SIGN_CERT/PIN_FILE — Windows token
+    ///   WIN_ARTIFACT_ENDPOINT/ACCOUNT/PROFILE — Artifact Signing account and profile
+    ///   WIN_JSIGN_JAR, WIN_JAVA, WIN_AZ — jsign jar, java and Azure CLI (az login first)
+    ///   WIN_ARTIFACT_SUBJECT — exact subject of our signing certificate (required)
+    ///   WIN_SIGN_CA_FILE — trust roots for the signature (required; WIN_SIGN_TSA_CA_FILE
+    ///     adds separate roots for the timestamp, otherwise the same file is used)
+    ///   WIN_TIMESTAMP_URL, WIN_SIGN_DESCRIPTION, WIN_SIGN_URL — optional
     ///   APPLE_TEAM_ID, APPLE_CODESIGN_P12/APPLE_CODESIGN, APPLE_SIGN_P12/APPLE_SIGN
     ///   APPLE_NOTARY_USER/PASS — Apple ID and app-specific password
     ///   APPLE_NOTARY_KEY_FILE — optional App Store Connect JSON API key instead

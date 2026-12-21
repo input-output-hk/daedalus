@@ -579,6 +579,24 @@ pub fn run(options: Options) -> Result<()> {
             }
         }
     }
+    // Artifact Signing needs complete settings, jsign, java and a live Azure
+    // token; check them now so a gap cannot surface after the builds.
+    if !options.skip_code_sign
+        && targets
+            .iter()
+            .any(|(platform, skip, _, _)| !skip && matches!(platform, Platform::Windows))
+        && windows::selected_backend()? == windows::Backend::ArtifactSigning
+    {
+        windows::preflight_settings()?;
+        let signed = artifacts(&directory, Platform::Windows)?
+            .first()
+            .map(|path| is_signed(path, Platform::Windows))
+            .transpose()?
+            .unwrap_or(false);
+        if !signed {
+            windows::preflight_token()?;
+        }
+    }
     let context = RunContext {
         source: &source,
         env: &env,

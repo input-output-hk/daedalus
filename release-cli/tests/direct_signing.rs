@@ -279,6 +279,15 @@ printf 'gpg sign\n' >> "$TEST_LOG"
             .env("WIN_PKCS11_KEY", "pkcs11:token=test;id=%01;type=private")
             .env_remove("WIN_SIGN_CA_FILE")
             .env_remove("WIN_SIGN_CHAIN")
+            .env_remove("WIN_SIGN_BACKEND")
+            .env_remove("WIN_SIGN_TSA_CA_FILE")
+            .env_remove("WIN_ARTIFACT_ENDPOINT")
+            .env_remove("WIN_ARTIFACT_ACCOUNT")
+            .env_remove("WIN_ARTIFACT_PROFILE")
+            .env_remove("WIN_ARTIFACT_SUBJECT")
+            .env_remove("WIN_JSIGN_JAR")
+            .env_remove("WIN_JAVA")
+            .env_remove("WIN_AZ")
             .env_remove("FAIL_STAGE")
             .env_remove("NO_PROTOCOL")
             .env_remove("DIAGNOSTIC_STRESS")
@@ -844,4 +853,115 @@ fn verbose_concurrent_diagnostics_are_whole_stdout_messages_and_do_not_block_pip
         assert_eq!(line.matches("DIAG-").count(), 1);
     }
     success(output);
+}
+
+fn write_root(path: &std::path::Path) {
+    let output = std::process::Command::new("openssl")
+        .args([
+            "req",
+            "-x509",
+            "-newkey",
+            "ec",
+            "-pkeyopt",
+            "ec_paramgen_curve:prime256v1",
+            "-nodes",
+            "-days",
+            "2",
+            "-subj",
+            "/CN=Test Root",
+            "-keyout",
+        ])
+        .arg(path.with_extension("key"))
+        .arg("-out")
+        .arg(path)
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+}
+
+/// The environment of a correctly configured Artifact Signing run.
+fn artifact_environment(f: &Fixture, command: &mut Command) {
+    f.script("az", "echo 'ERROR: Please run az login' >&2\nexit 1\n");
+    f.script("java", "exit 0\n");
+    fs::write(f.path("jsign.jar"), b"jar").unwrap();
+    write_root(&f.path("roots.pem"));
+    command
+        .env("WIN_SIGN_BACKEND", "artifact-signing")
+        .env("WIN_ARTIFACT_ENDPOINT", "eus.codesigning.azure.net")
+        .env("WIN_ARTIFACT_ACCOUNT", "account")
+        .env("WIN_ARTIFACT_PROFILE", "profile")
+        .env("WIN_ARTIFACT_SUBJECT", "CN=Test Signer")
+        .env("WIN_JSIGN_JAR", f.path("jsign.jar"))
+        .env("WIN_SIGN_CA_FILE", f.path("roots.pem"))
+        .env("WIN_JAVA", f.path("java"))
+        .env("WIN_AZ", f.path("az"));
+}
+
+fn nothing_ran(f: &Fixture) {
+    assert!(!f.log().contains("nix run"), "{}", f.log());
+    assert!(!f.log().contains("nix build"), "{}", f.log());
+}
+
+#[test]
+fn artifact_signing_without_an_azure_sign_in_fails_before_any_build() {
+    let f = Fixture::new();
+    let mut command = f.windows();
+    artifact_environment(&f, &mut command);
+    let output = command.output().unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("az login"), "{stderr}");
+    nothing_ran(&f);
+}
+
+#[test]
+fn artifact_signing_requires_the_subject_before_any_build() {
+    let f = Fixture::new();
+    let mut command = f.windows();
+    artifact_environment(&f, &mut command);
+    f.script("az", "printf 'token\\n'\n");
+    let output = command.env_remove("WIN_ARTIFACT_SUBJECT").output().unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("WIN_ARTIFACT_SUBJECT"), "{stderr}");
+    nothing_ran(&f);
+}
+
+#[test]
+fn artifact_signing_requires_the_roots_before_any_build() {
+    let f = Fixture::new();
+    let mut command = f.windows();
+    artifact_environment(&f, &mut command);
+    f.script("az", "printf 'token\\n'\n");
+    let output = command.env_remove("WIN_SIGN_CA_FILE").output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("WIN_SIGN_CA_FILE"));
+    nothing_ran(&f);
+}
+
+#[test]
+fn artifact_signing_with_missing_settings_fails_before_any_build() {
+    let f = Fixture::new();
+    let output = f
+        .windows()
+        .env("WIN_SIGN_BACKEND", "artifact-signing")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("WIN_ARTIFACT_ENDPOINT"), "{stderr}");
+    nothing_ran(&f);
+}
+
+#[test]
+fn a_forged_installer_is_not_kept_as_already_signed() {
+    let f = Fixture::new();
+    fs::create_dir(f.path("release")).unwrap();
+    fs::write(f.name(), b"MZ looks plausible but carries no signature").unwrap();
+    let mut command = f.windows();
+    artifact_environment(&f, &mut command);
+    let output = command.output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("az login"));
+    nothing_ran(&f);
 }
