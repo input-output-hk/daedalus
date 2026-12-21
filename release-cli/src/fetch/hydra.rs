@@ -226,8 +226,17 @@ impl Release {
         )
     }
 
-    pub async fn download(&self, system: &str, env: &str, staging: &Path) -> Result<PathBuf> {
-        self.download_polling(system, env, staging, Duration::from_secs(30))
+    /// Downloads the unsigned macOS installer of `env` for `system`.
+    /// `experimental` says whether `env` is an experimental network, whose
+    /// jobs Hydra builds under `experimental-networks`.
+    pub async fn download(
+        &self,
+        system: &str,
+        env: &str,
+        experimental: bool,
+        staging: &Path,
+    ) -> Result<PathBuf> {
+        self.download_polling(system, env, experimental, staging, Duration::from_secs(30))
             .await
     }
 
@@ -235,12 +244,13 @@ impl Release {
         &self,
         system: &str,
         env: &str,
+        experimental: bool,
         staging: &Path,
         interval: Duration,
     ) -> Result<PathBuf> {
         tokio::time::timeout(
             self.wait_timeout,
-            self.download_inner(system, env, staging, interval),
+            self.download_inner(system, env, experimental, staging, interval),
         )
         .await
         .context("Hydra acquisition deadline reached; rerun to resume")?
@@ -250,6 +260,7 @@ impl Release {
         &self,
         system: &str,
         env: &str,
+        experimental: bool,
         staging: &Path,
         interval: Duration,
     ) -> Result<PathBuf> {
@@ -257,7 +268,7 @@ impl Release {
             matches!(system, "aarch64-darwin" | "x86_64-darwin"),
             "Hydra acquisition is only for Darwin installers"
         );
-        let job = format!("installer.{system}.{env}");
+        let job = installer_job(system, env, experimental);
         crate::progress!("Hydra: locating {job} in evaluation {}", self.eval_id);
         let base = self.base.as_str().trim_end_matches('/');
         let mut matching = Vec::new();
@@ -384,6 +395,17 @@ impl Release {
     }
 }
 
+/// The Hydra job that builds the unsigned macOS installer of `env` for
+/// `system`: `installer.<system>.<env>` for a release network, and
+/// `experimental-networks.<env>.installer.<system>` for an experimental one.
+fn installer_job(system: &str, env: &str, experimental: bool) -> String {
+    if experimental {
+        format!("experimental-networks.{env}.installer.{system}")
+    } else {
+        format!("installer.{system}.{env}")
+    }
+}
+
 fn stage_cached(cache: &Path, staging: &Path) -> Result<PathBuf> {
     let mut temporary = tempfile::NamedTempFile::new_in(staging)?;
     std::io::copy(&mut File::open(cache)?, temporary.as_file_mut())?;
@@ -469,7 +491,14 @@ mod tests {
                 if uri.query() == Some("page=1") {
                     json!({"evals":[{"id":99,"flake":"github:input-output-hk/daedalus/1111111111111111111111111111111111111111","builds":[1,2]}],"next":"?page=2"})
                 } else {
-                    json!({"evals": if state.mode == "absent" { vec![] } else { vec![json!({"id":42,"flake":format!("git+https://github.com/input-output-hk/daedalus?rev={revision}"),"builds":[1,2]})] }, "next":null})
+                    // The same evaluation also builds an experimental network's
+                    // installer in "with-dojo".
+                    let builds = if state.mode == "with-dojo" {
+                        json!([1, 2, 3])
+                    } else {
+                        json!([1, 2])
+                    };
+                    json!({"evals": if state.mode == "absent" { vec![] } else { vec![json!({"id":42,"flake":format!("git+https://github.com/input-output-hk/daedalus?rev={revision}"),"builds":builds})] }, "next":null})
                 }
             }
             "/build/1" | "/build/2" => {
@@ -495,6 +524,14 @@ mod tests {
                     hex::encode(sha2::Sha256::digest(payload))
                 };
                 json!({"id":id,"job":format!("installer.{system}.mainnet"),"finished":if pending {0} else {1},"buildstatus":if state.mode=="failed" {1} else {0},"buildproducts":if state.mode=="missing" {json!({})} else {json!({"1":{"type":"file","name":name,"sha256hash":if state.mode=="no-hash" {None} else {Some(hash)}}})}})
+            }
+            "/build/3" => {
+                let name = format!(
+                    "daedalus-12.0.1-1-dojo-{}-aarch64-darwin.pkg",
+                    &revision[..9]
+                );
+                let hash = hex::encode(sha2::Sha256::digest(payload));
+                json!({"id":3,"job":"experimental-networks.dojo.installer.aarch64-darwin","finished":1,"buildstatus":0,"buildproducts":{"1":{"type":"file","name":name,"sha256hash":hash}}})
             }
             path if path.contains("/download/") => {
                 let attempt = state.downloads.fetch_add(1, Ordering::SeqCst);
@@ -536,7 +573,7 @@ mod tests {
         let staging = tempfile::tempdir().unwrap();
         for system in ["aarch64-darwin", "x86_64-darwin"] {
             let path = release
-                .download_polling(system, "mainnet", staging.path(), Duration::ZERO)
+                .download_polling(system, "mainnet", false, staging.path(), Duration::ZERO)
                 .await
                 .unwrap();
             assert!(
@@ -549,7 +586,7 @@ mod tests {
             assert_eq!(std::fs::read(path).unwrap(), b"unsigned pkg");
             let reused = tempfile::tempdir().unwrap();
             release
-                .download_polling(system, "mainnet", reused.path(), Duration::ZERO)
+                .download_polling(system, "mainnet", false, reused.path(), Duration::ZERO)
                 .await
                 .unwrap();
         }
@@ -564,7 +601,13 @@ mod tests {
             .unwrap();
         let staging = tempfile::tempdir().unwrap();
         release
-            .download_polling("aarch64-darwin", "mainnet", staging.path(), Duration::ZERO)
+            .download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                staging.path(),
+                Duration::ZERO,
+            )
             .await
             .unwrap();
         assert!(state.polls.load(Ordering::SeqCst) >= 3);
@@ -579,7 +622,13 @@ mod tests {
                 .unwrap();
             let staging = tempfile::tempdir().unwrap();
             let path = release
-                .download_polling("aarch64-darwin", "mainnet", staging.path(), Duration::ZERO)
+                .download_polling(
+                    "aarch64-darwin",
+                    "mainnet",
+                    false,
+                    staging.path(),
+                    Duration::ZERO,
+                )
                 .await
                 .unwrap();
             assert_eq!(fs::read(path).unwrap(), b"unsigned pkg");
@@ -604,6 +653,7 @@ mod tests {
             .download_polling(
                 "aarch64-darwin",
                 "mainnet",
+                false,
                 staging.path(),
                 Duration::from_millis(1),
             )
@@ -633,7 +683,13 @@ mod tests {
             .unwrap();
         let first = tempfile::tempdir().unwrap();
         let path = release
-            .download_polling("aarch64-darwin", "mainnet", first.path(), Duration::ZERO)
+            .download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                first.path(),
+                Duration::ZERO,
+            )
             .await
             .unwrap();
         // Signing/staging changes cannot modify the persistent unsigned input.
@@ -643,7 +699,13 @@ mod tests {
             .await
             .unwrap();
         let path = rediscovered
-            .download_polling("aarch64-darwin", "mainnet", second.path(), Duration::ZERO)
+            .download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                second.path(),
+                Duration::ZERO,
+            )
             .await
             .unwrap();
         assert_eq!(fs::read(path).unwrap(), b"unsigned pkg");
@@ -658,7 +720,13 @@ mod tests {
             .unwrap();
         let staging = tempfile::tempdir().unwrap();
         let path = release
-            .download_polling("aarch64-darwin", "mainnet", staging.path(), Duration::ZERO)
+            .download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                staging.path(),
+                Duration::ZERO,
+            )
             .await
             .unwrap();
         let cached = release
@@ -668,7 +736,13 @@ mod tests {
         fs::write(&cached, b"corrupted").unwrap();
         let second = tempfile::tempdir().unwrap();
         let path = release
-            .download_polling("aarch64-darwin", "mainnet", second.path(), Duration::ZERO)
+            .download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                second.path(),
+                Duration::ZERO,
+            )
             .await
             .unwrap();
         assert_eq!(fs::read(path).unwrap(), b"unsigned pkg");
@@ -685,8 +759,20 @@ mod tests {
         let first = tempfile::tempdir().unwrap();
         let second = tempfile::tempdir().unwrap();
         let (a, b) = tokio::join!(
-            release.download_polling("aarch64-darwin", "mainnet", first.path(), Duration::ZERO),
-            release.download_polling("aarch64-darwin", "mainnet", second.path(), Duration::ZERO)
+            release.download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                first.path(),
+                Duration::ZERO
+            ),
+            release.download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                second.path(),
+                Duration::ZERO
+            )
         );
         assert_eq!(fs::read(a.unwrap()).unwrap(), b"unsigned pkg");
         assert_eq!(fs::read(b.unwrap()).unwrap(), b"unsigned pkg");
@@ -701,7 +787,13 @@ mod tests {
             .unwrap();
         let staging = tempfile::tempdir().unwrap();
         let error = release
-            .download_polling("aarch64-darwin", "mainnet", staging.path(), Duration::ZERO)
+            .download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                staging.path(),
+                Duration::ZERO,
+            )
             .await
             .unwrap_err();
         assert!(format!("{error:#}").contains("503"));
@@ -723,7 +815,13 @@ mod tests {
             .unwrap();
         let staging = tempfile::tempdir().unwrap();
         release
-            .download_polling("aarch64-darwin", "mainnet", staging.path(), Duration::ZERO)
+            .download_polling(
+                "aarch64-darwin",
+                "mainnet",
+                false,
+                staging.path(),
+                Duration::ZERO,
+            )
             .await
             .unwrap();
         for (mode, rev, bytes) in [
@@ -736,7 +834,13 @@ mod tests {
                 .unwrap();
             let staging = tempfile::tempdir().unwrap();
             let path = release
-                .download_polling("aarch64-darwin", "mainnet", staging.path(), Duration::ZERO)
+                .download_polling(
+                    "aarch64-darwin",
+                    "mainnet",
+                    false,
+                    staging.path(),
+                    Duration::ZERO,
+                )
                 .await
                 .unwrap();
             assert_eq!(fs::read(path).unwrap(), bytes);
@@ -762,12 +866,78 @@ mod tests {
                 .unwrap();
             let staging = tempfile::tempdir().unwrap();
             let error = release
-                .download_polling("aarch64-darwin", env, staging.path(), Duration::ZERO)
+                .download_polling("aarch64-darwin", env, false, staging.path(), Duration::ZERO)
                 .await
                 .unwrap_err();
             assert!(error.to_string().contains(expected), "{mode}: {error:#}");
             assert_eq!(std::fs::read_dir(staging.path()).unwrap().count(), 0);
             task.abort();
         }
+    }
+    #[test]
+    fn release_networks_keep_their_job_names_and_experimental_networks_have_their_own() {
+        assert_eq!(
+            installer_job("aarch64-darwin", "mainnet", false),
+            "installer.aarch64-darwin.mainnet"
+        );
+        assert_eq!(
+            installer_job("x86_64-darwin", "mainnet", false),
+            "installer.x86_64-darwin.mainnet"
+        );
+        assert_eq!(
+            installer_job("aarch64-darwin", "dojo", true),
+            "experimental-networks.dojo.installer.aarch64-darwin"
+        );
+    }
+    #[tokio::test]
+    async fn finds_release_and_experimental_installers_in_one_evaluation() {
+        let (base, task, state) = server("with-dojo").await;
+        let release = Release::find_at(&base, REV, state.cache.path())
+            .await
+            .unwrap();
+        let staging = tempfile::tempdir().unwrap();
+        for (env, experimental, name) in [
+            (
+                "mainnet",
+                false,
+                format!("daedalus-11.6.4-1-mainnet-{}-aarch64-darwin.pkg", &REV[..9]),
+            ),
+            (
+                "dojo",
+                true,
+                format!("daedalus-12.0.1-1-dojo-{}-aarch64-darwin.pkg", &REV[..9]),
+            ),
+        ] {
+            let path = release
+                .download_polling(
+                    "aarch64-darwin",
+                    env,
+                    experimental,
+                    staging.path(),
+                    Duration::ZERO,
+                )
+                .await
+                .unwrap();
+            assert_eq!(path.file_name().unwrap().to_str().unwrap(), name);
+        }
+        // An experimental network has no job under the release name.
+        let error = release
+            .download_polling(
+                "aarch64-darwin",
+                "dojo",
+                false,
+                staging.path(),
+                Duration::ZERO,
+            )
+            .await
+            .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("expected one Hydra job installer.aarch64-darwin.dojo"),
+            "{error:#}"
+        );
+        assert_eq!(fs::read_dir(staging.path()).unwrap().count(), 2);
+        task.abort();
     }
 }
