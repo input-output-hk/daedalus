@@ -13,6 +13,7 @@ import CollateralStore from './CollateralStore';
 import DappStore from './DappStore';
 import CurrencyStore from './CurrencyStore';
 import HardwareWalletsStore from './HardwareWalletsStore';
+import NetworkPulseStore from './NetworkPulseStore';
 import NetworkStatusStore from './NetworkStatusStore';
 import NewsFeedStore from './NewsFeedStore';
 import ProfileStore from './ProfileStore';
@@ -46,6 +47,7 @@ export const storeClasses = {
   currency: CurrencyStore,
   hardwareWallets: HardwareWalletsStore,
   governance: GovernanceStore,
+  networkPulse: NetworkPulseStore,
   networkStatus: NetworkStatusStore,
   newsFeed: NewsFeedStore,
   profile: ProfileStore,
@@ -74,6 +76,7 @@ export type StoresMap = {
   assets: AssetsStore;
   hardwareWallets: HardwareWalletsStore;
   governance: GovernanceStore;
+  networkPulse: NetworkPulseStore;
   networkStatus: NetworkStatusStore;
   newsFeed: NewsFeedStore;
   profile: ProfileStore;
@@ -132,6 +135,7 @@ export const setUpStores = action(
       appUpdate: createStoreInstanceOf(AppUpdateStore),
       hardwareWallets: createStoreInstanceOf(HardwareWalletsStore),
       governance: createStoreInstanceOf(GovernanceStore),
+      networkPulse: createStoreInstanceOf(NetworkPulseStore),
       networkStatus: createStoreInstanceOf(NetworkStatusStore),
       newsFeed: createStoreInstanceOf(NewsFeedStore),
       profile: createStoreInstanceOf(ProfileStore),

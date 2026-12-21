@@ -73,7 +73,8 @@
   }
 }
 
-.networkInfo {
+.networkInfo,
+.networkPulse {
   background-color: var(--theme-sidebar-category-networkInfo-background-color);
   border-radius: 0 5px 5px 0;
   bottom: 16.5px;
@@ -101,6 +102,24 @@
     height: 29px;
     width: 32px;
     path {
+      fill: var(--theme-sidebar-category-networkInfo-text-color);
+    }
+  }
+}
+
+// On the network pulse page, the badge carries an ink rule at its edge.
+.networkPulse.active {
+  box-shadow:
+    inset 3px 0 0 var(--theme-sidebar-category-networkInfo-text-color),
+    0 5px 20px 0 rgba(0, 0, 0, 0.12);
+}
+
+.networkPulseIcon {
+  & > svg {
+    height: 28px;
+    width: 34px;
+
+    & > path {
       fill: var(--theme-sidebar-category-networkInfo-text-color);
     }
   }

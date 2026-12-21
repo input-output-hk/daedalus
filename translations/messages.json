@@ -1372,6 +1372,196 @@
   {
     "descriptors": [
       {
+        "defaultMessage": "!!!{network} network pulse",
+        "description": "Heading of the network pulse page in a Dojo build. {network} is the network name, such as \"Musashi\".",
+        "id": "networkPulse.title"
+      },
+      {
+        "defaultMessage": "!!!Network pulse",
+        "description": "Heading of the network pulse page in a Dojo build whose network name is unknown.",
+        "id": "networkPulse.titleWithoutNetwork"
+      },
+      {
+        "defaultMessage": "!!!What this computer's node sees of the network, read from the node's own metrics every {interval} while this page is open.",
+        "description": "Introduction of the network pulse page. {interval} is a duration such as \"2 s\".",
+        "id": "networkPulse.intro"
+      },
+      {
+        "defaultMessage": "!!!This build does not say where the node serves its metrics, so there is nothing to show.",
+        "description": "Network pulse page when the build names no metrics port for the node.",
+        "id": "networkPulse.notConfigured"
+      },
+      {
+        "defaultMessage": "!!!The node is not answering on its metrics port. It may still be starting.",
+        "description": "Network pulse page when the node does not answer a metrics read.",
+        "id": "networkPulse.unreachable"
+      },
+      {
+        "defaultMessage": "!!!Reading the node's metrics.",
+        "description": "Network pulse page before the first metrics reading.",
+        "id": "networkPulse.waiting"
+      },
+      {
+        "defaultMessage": "!!!The node is catching up with the chain. Blocks and throughput show once it follows the tip.",
+        "description": "Network pulse page while the node applies blocks faster than the network makes them.",
+        "id": "networkPulse.catchingUp"
+      },
+      {
+        "defaultMessage": "!!!Throughput",
+        "description": "Heading of the throughput section of the network pulse.",
+        "id": "networkPulse.throughput.heading"
+      },
+      {
+        "defaultMessage": "!!!transactions per second",
+        "description": "Label under the transactions-per-second figure.",
+        "id": "networkPulse.throughput.transactionsPerSecond"
+      },
+      {
+        "defaultMessage": "!!!kB of transactions per second",
+        "description": "Label under the transaction data rate figure, in kilobytes (1,000 bytes) per second.",
+        "id": "networkPulse.throughput.bytesPerSecond"
+      },
+      {
+        "defaultMessage": "!!!kB per second at most under Praos",
+        "description": "Label under the figure for the most transaction data Praos alone could carry, in kilobytes per second.",
+        "id": "networkPulse.throughput.praosPerSecond"
+      },
+      {
+        "defaultMessage": "!!!Over the last {duration}, from the transactions in the blocks this node added to its chain, with the transactions of the endorser blocks they certify.",
+        "description": "What the throughput figures measure. {duration} is the time they cover, such as \"4 min 10 s\".",
+        "id": "networkPulse.throughput.window"
+      },
+      {
+        "defaultMessage": "!!!Throughput shows once the readings cover {duration}.",
+        "description": "Shown until the readings cover enough time for a throughput figure. {duration} is a duration such as \"30 s\".",
+        "id": "networkPulse.throughput.measuring"
+      },
+      {
+        "defaultMessage": "!!!The dashed line is the most Praos alone could carry here: one block body of at most {size} every {interval} on average. The limit is the one in this network's genesis; the interval is the slot length divided by the active slot coefficient.",
+        "description": "What the dashed Praos line in the throughput section measures. {size} is a size such as \"90.1 kB\", {interval} a duration such as \"20 s\".",
+        "id": "networkPulse.throughput.praosNote"
+      },
+      {
+        "defaultMessage": "!!!Measured",
+        "description": "Legend of the measured throughput bar.",
+        "id": "networkPulse.throughput.measuredLegend"
+      },
+      {
+        "defaultMessage": "!!!Praos at most",
+        "description": "Legend of the dashed Praos line.",
+        "id": "networkPulse.throughput.praosLegend"
+      },
+      {
+        "defaultMessage": "!!!Blocks",
+        "description": "Heading of the blocks section of the network pulse.",
+        "id": "networkPulse.blocks.heading"
+      },
+      {
+        "defaultMessage": "!!!Each stroke is a block this node added to its chain in the last {duration}, drawn to its size.",
+        "description": "What the strokes in the blocks timeline show. {duration} is a duration such as \"5 min\".",
+        "id": "networkPulse.blocks.caption"
+      },
+      {
+        "defaultMessage": "!!!The dashed line is the largest block body this network's genesis allows, {size}.",
+        "description": "What the dashed line in the blocks timeline shows. {size} is a size such as \"90.1 kB\".",
+        "id": "networkPulse.blocks.limit"
+      },
+      {
+        "defaultMessage": "!!!A short pale stroke is a block that arrived with another between two readings; the node reports the size of the latest block alone.",
+        "description": "Shown when the blocks timeline has blocks whose size the node did not report.",
+        "id": "networkPulse.blocks.unknownSize"
+      },
+      {
+        "defaultMessage": "!!!Washes behind the strokes mark when this node fetched endorser block data it needed, {size} in this window. Transactions it already held are not fetched, so this is not the size of the endorser blocks.",
+        "description": "What the washes in the blocks timeline show. {size} is a size such as \"1.2 MB\".",
+        "id": "networkPulse.blocks.washes"
+      },
+      {
+        "defaultMessage": "!!!Latest block {block}, {size}.",
+        "description": "The latest block in the timeline. {block} is its number, {size} its size such as \"26.3 kB\".",
+        "id": "networkPulse.blocks.latest"
+      },
+      {
+        "defaultMessage": "!!!Latest block {block}.",
+        "description": "The latest block in the timeline when its size is unknown. {block} is its number.",
+        "id": "networkPulse.blocks.latestWithoutSize"
+      },
+      {
+        "defaultMessage": "!!!No block in this window yet.",
+        "description": "Shown while the blocks timeline has no block.",
+        "id": "networkPulse.blocks.none"
+      },
+      {
+        "defaultMessage": "!!!{duration} ago",
+        "description": "Label at the left end of the blocks timeline. {duration} is a duration such as \"5 min\".",
+        "id": "networkPulse.blocks.axisStart"
+      },
+      {
+        "defaultMessage": "!!!now",
+        "description": "Label at the right end of the blocks timeline.",
+        "id": "networkPulse.blocks.axisNow"
+      },
+      {
+        "defaultMessage": "!!!How fast blocks reach this node",
+        "description": "Heading of the block propagation section.",
+        "id": "networkPulse.propagation.heading"
+      },
+      {
+        "defaultMessage": "!!!within {seconds} s",
+        "description": "Row label in the block propagation section. {seconds} is 1, 3 or 5.",
+        "id": "networkPulse.propagation.within"
+      },
+      {
+        "defaultMessage": "!!!The share of up to the last {count} blocks this node fetched that arrived within each time of the start of their slot.",
+        "description": "What the block propagation bars show. {count} is the number of blocks the node keeps, such as \"1,080\".",
+        "id": "networkPulse.propagation.caption"
+      },
+      {
+        "defaultMessage": "!!!The node reports these shares once it has fetched {count} blocks.",
+        "description": "Shown until the node reports block propagation shares. {count} is a number such as \"45\".",
+        "id": "networkPulse.propagation.pending"
+      },
+      {
+        "defaultMessage": "!!!The latest block arrived {seconds} s after its slot began.",
+        "description": "The delay of the latest fetched block. {seconds} is a number such as \"0.69\".",
+        "id": "networkPulse.propagation.latest"
+      },
+      {
+        "defaultMessage": "!!!{seconds} s",
+        "description": "A duration in seconds, as in \"20 s\".",
+        "id": "networkPulse.duration.seconds"
+      },
+      {
+        "defaultMessage": "!!!{minutes} min",
+        "description": "A duration in whole minutes, as in \"5 min\".",
+        "id": "networkPulse.duration.minutes"
+      },
+      {
+        "defaultMessage": "!!!{minutes} min {seconds} s",
+        "description": "A duration in minutes and seconds, as in \"4 min 10 s\".",
+        "id": "networkPulse.duration.minutesSeconds"
+      },
+      {
+        "defaultMessage": "!!!{value} kB",
+        "description": "A size in kilobytes (1,000 bytes), as in \"90.1 kB\".",
+        "id": "networkPulse.size.kilobytes"
+      },
+      {
+        "defaultMessage": "!!!{value} MB",
+        "description": "A size in megabytes (1,000,000 bytes), as in \"1.2 MB\".",
+        "id": "networkPulse.size.megabytes"
+      },
+      {
+        "defaultMessage": "!!!{value} %",
+        "description": "A share in per cent, as in \"92.1 %\".",
+        "id": "networkPulse.percent"
+      }
+    ],
+    "path": "source/renderer/app/components/network-pulse/NetworkPulse.tsx"
+  },
+  {
+    "descriptors": [
+      {
         "defaultMessage": "Newsfeed is empty",
         "description": "Newsfeed is empty",
         "id": "news.newsfeed.empty"

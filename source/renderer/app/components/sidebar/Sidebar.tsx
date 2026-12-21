@@ -5,6 +5,7 @@ import styles from './Sidebar.scss';
 import { shouldShowWalletSubMenu } from './helpers';
 import SidebarCategory from './SidebarCategory';
 import SidebarCategoryNetworkInfo from './SidebarCategoryNetworkInfo';
+import SidebarCategoryNetworkPulse from './SidebarCategoryNetworkPulse';
 import SidebarWalletsMenu from './wallets/SidebarWalletsMenu';
 import { CATEGORIES_BY_NAME } from '../../config/sidebarConfig';
 import { ROUTES } from '../../routes-config';
@@ -24,10 +25,12 @@ type Props = {
   isShelleyActivated: boolean;
 };
 
-const getCategoryContent = (categoryName: string, network) =>
-  categoryName === 'NETWORK_INFO' ? (
-    <SidebarCategoryNetworkInfo network={network} />
-  ) : null;
+const getCategoryContent = (categoryName: string, network) => {
+  if (categoryName === 'NETWORK_INFO')
+    return <SidebarCategoryNetworkInfo network={network} />;
+  if (categoryName === 'NETWORK_PULSE') return <SidebarCategoryNetworkPulse />;
+  return null;
+};
 
 function Sidebar({
   menus,

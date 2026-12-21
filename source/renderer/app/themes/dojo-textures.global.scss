@@ -29,7 +29,7 @@
 :root[data-theme='dojo']
   .SidebarCategory_component:not(.SidebarCategory_active):not(
     .SidebarCategory_networkInfo
-  ),
+  ):not(.SidebarCategory_networkPulse),
 :root[data-theme='dojo']
   .SidebarWalletMenuItem_component:not(.SidebarWalletMenuItem_active) {
   background-color: transparent;
@@ -66,7 +66,7 @@
 :root[data-theme='dark-dojo']
   .SidebarCategory_component:not(.SidebarCategory_active):not(
     .SidebarCategory_networkInfo
-  ),
+  ):not(.SidebarCategory_networkPulse),
 :root[data-theme='dark-dojo']
   .SidebarWalletMenuItem_component:not(.SidebarWalletMenuItem_active) {
   background-color: transparent;

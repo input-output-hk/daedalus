@@ -374,6 +374,12 @@ export const privilegedIpcManifest: PrivilegedIpcManifestEntry[] = [
     registrationOwner: 'source/main/ipc/index.ts',
     capability: 'cardano-state',
   }),
+  ...entries(['NODE_METRICS_CHANNEL'], {
+    constructorOwner: 'source/main/ipc/nodeMetricsChannel.ts',
+    rendererOwner: 'source/renderer/app/ipc/nodeMetricsChannel.ts',
+    registrationOwner: 'source/main/ipc/nodeMetricsChannel.ts',
+    capability: 'cardano-state',
+  }),
   ...entries(['GET_WALLET_CONNECTION_CHANNEL'], {
     constructorOwner: 'source/main/ipc/walletConnectionChannel.ts',
     rendererOwner: 'source/renderer/app/ipc/walletConnectionChannel.ts',

@@ -101,6 +101,27 @@ describe('Sidebar Store', () => {
     }
   );
 
+  test.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])(
+    'shows the network pulse badge when the Dojo flag is %s: %s',
+    (isDojo, expected) => {
+      const original = global.isDojo;
+      global.isDojo = isDojo;
+      try {
+        const sidebarStore = setupStore({ wallets: [] });
+        sidebarStore._configureCategories();
+        expect(
+          sidebarStore.CATEGORIES.some(({ name }) => name === 'NETWORK_PULSE')
+        ).toBe(expected);
+      } finally {
+        global.isDojo = original;
+      }
+    }
+  );
+
   it('should sort wallets initially by DATE from oldest to newest', () => {
     const sidebarStore = setupStore({
       wallets: [
