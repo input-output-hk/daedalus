@@ -1,7 +1,10 @@
 import path from 'path';
 import { app, dialog } from 'electron';
 import { environment } from './environment';
-import { getBuildLabel } from '../common/utils/environmentCheckers';
+import {
+  checkIsDojo,
+  getBuildLabel,
+} from '../common/utils/environmentCheckers';
 import {
   resolveWatchdogLaunch,
   shouldRelaunchViaWatchdog,
@@ -9,7 +12,11 @@ import {
 } from './utils/directLaunch';
 import { parseNetworkMagic } from './utils/chainStorageValidate';
 import { DappLaunchPolicy } from './dapp/DappLaunchPolicy';
-import { parseFaucetUrl, readDappRuntimeConfig } from './utils/config';
+import {
+  parseDojoNetwork,
+  parseFaucetUrl,
+  readDappRuntimeConfig,
+} from './utils/config';
 
 const {
   isTest,
@@ -119,6 +126,16 @@ export const networkMagic = parseNetworkMagic(
 export const logsPrefix = process.env.DAEDALUS_LOGS_DIR ?? '';
 export const legacyStateDir = process.env.DAEDALUS_LEGACY_STATE_DIR ?? '';
 export const isFlight = process.env.DAEDALUS_IS_FLIGHT === 'true';
+// Set by the Dojo entry alone; an absent variable means a build that is not Dojo.
+export const isDojo = checkIsDojo(process.env.DAEDALUS_IS_DOJO);
+// The network a Dojo build runs, from its entry.
+export const dojoNetwork = isDojo
+  ? parseDojoNetwork(
+      process.env.DAEDALUS_DOJO_NETWORK_NAME,
+      process.env.DAEDALUS_DOJO_NETWORK_MAGIC,
+      process.env.DAEDALUS_DOJO_RESPIN
+    )
+  : undefined;
 export const smashUrl = process.env.DAEDALUS_SMASH_URL;
 // The network's faucet, from its entry; only an https URL is offered.
 export const faucetUrl = parseFaucetUrl(process.env.DAEDALUS_FAUCET_URL);

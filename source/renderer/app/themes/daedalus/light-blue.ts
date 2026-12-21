@@ -497,6 +497,12 @@ export const LIGHT_BLUE_THEME_OUTPUT = {
     '--theme-news-feed-icon-toggle-hover-background-color':
       'rgba(0, 0, 0, 0.1)',
     '--theme-news-feed-no-fetch-color': '#fafbfc',
+    '--theme-news-feed-alert-overlay-background-color':
+      'rgba(255, 185, 35, 0.98)',
+    '--theme-news-feed-alert-overlay-text-color': '#2d2d2d',
+    '--theme-news-feed-incident-fallback-overlay-background-color':
+      'rgba(171, 23, 0, 0.98)',
+    '--theme-news-feed-incident-fallback-overlay-text-color': '#fff',
     '--theme-news-feed-incident-overlay-background-color':
       'rgba(36, 62, 98, 0.98)',
     '--theme-news-feed-incident-overlay-text-color': '#fafbfc',

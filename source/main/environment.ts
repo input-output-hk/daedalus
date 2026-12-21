@@ -48,10 +48,10 @@ const isAlonzoPurple = checkIsAlonzoPurple(NETWORK);
 const isVasilDev = checkIsVasilDev(NETWORK);
 const isPreprod = checkIsPreprod(NETWORK);
 const isPreview = checkIsPreview(NETWORK);
-const isDojo = checkIsDojo(NETWORK);
+const isDojo = checkIsDojo(process.env.DAEDALUS_IS_DOJO);
 const isShelleyQA = checkIsShelleyQA(NETWORK);
 const isDevelopment = checkIsDevelopment(NETWORK);
-// The Dojo test network reports nothing to the analytics service.
+// A Dojo build reports nothing to the analytics service.
 const analyticsFeatureEnabled = !isDojo;
 const keepLocalClusterRunning = process.env.KEEP_LOCAL_CLUSTER_RUNNING;
 const CARDANO_WALLET_VERSION = process.env.CARDANO_WALLET_VERSION || 'dev';

@@ -47,10 +47,14 @@
         height: 58px;
         margin-top: 14px;
         width: 74px;
+      }
 
-        path {
-          fill: var(--theme-about-window-daedalus-icon-color);
-        }
+      &:not(.dojoMark) svg path {
+        fill: var(--theme-about-window-daedalus-icon-color);
+      }
+
+      &.dojoMark {
+        color: var(--theme-about-window-daedalus-icon-color);
       }
     }
 

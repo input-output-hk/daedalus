@@ -22,6 +22,8 @@ export const THEME_LOGGING_COLORS = {
   'cardano.ts': '#2cbb69',
   'dark-blue.ts': '#2874a6',
   'dark-cardano.ts': '#1fc1c3',
+  'dark-dojo.ts': '#8ea4da',
+  'dojo.ts': '#2e3f63',
   'flight-candidate.ts': '#ffb923',
   'incentivized-testnet.ts': '#f69ab2',
   'light-blue.ts': '#33c4ff',
@@ -89,6 +91,38 @@ const CREATE_DARK_CARDANO_THEME_PARAMS: CreateThemeParams = {
     text: {
       primary: '#ffffff',
       secondary: '#000000',
+    },
+  },
+  fonts: DEFAULT_FONTS,
+};
+const CREATE_DARK_DOJO_THEME_PARAMS: CreateThemeParams = {
+  colors: {
+    background: {
+      primary: '#1b2335',
+      secondary: '#243049',
+    },
+    border: 'rgba(236, 230, 216, 0.2)',
+    error: '#f68675',
+    focus: 'rgba(169, 188, 230, 0.5)',
+    text: {
+      primary: '#d6d1c5',
+      secondary: '#151922',
+    },
+  },
+  fonts: DEFAULT_FONTS,
+};
+const CREATE_DOJO_THEME_PARAMS: CreateThemeParams = {
+  colors: {
+    background: {
+      primary: '#eae5da',
+      secondary: '#f9f7f1',
+    },
+    border: 'rgba(22, 22, 26, 0.2)',
+    error: '#ba1e10',
+    focus: 'rgba(58, 82, 131, 0.4)',
+    text: {
+      primary: '#363638',
+      secondary: '#f9f7f1',
     },
   },
   fonts: DEFAULT_FONTS,
@@ -193,6 +227,8 @@ export const CREATE_THEME_PARAMS = [
   ['cardano.ts', CREATE_CARDANO_THEME_PARAMS],
   ['dark-blue.ts', CREATE_DARK_BLUE_THEME_PARAMS],
   ['dark-cardano.ts', CREATE_DARK_CARDANO_THEME_PARAMS],
+  ['dark-dojo.ts', CREATE_DARK_DOJO_THEME_PARAMS],
+  ['dojo.ts', CREATE_DOJO_THEME_PARAMS],
   ['flight-candidate.ts', CREATE_FLIGHT_CANDIDATE_THEME_PARAMS],
   ['incentivized-testnet.ts', CREATE_INCENTIVIZED_TESTNET_THEME_PARAMS],
   ['light-blue.ts', CREATE_LIGHT_BLUE_THEME_PARAMS],

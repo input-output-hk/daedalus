@@ -869,7 +869,8 @@
                   }
                   // lib.optionalAttrs (daedalusConfig ? faucetUrl) {
                     DAEDALUS_FAUCET_URL = daedalusConfig.faucetUrl;
-                  };
+                  }
+                  // lib.optionalAttrs (daedalusConfig ? dojoFrontendEnv) daedalusConfig.dojoFrontendEnv;
               };
             }
             // (lib.optionalAttrs (devShell || !isLinux) {
@@ -1105,6 +1106,17 @@
             })
             // (lib.optionalAttrs (experimental ? faucet) {
               faucetUrl = experimental.faucet;
+            })
+            // (lib.optionalAttrs (network == "dojo") {
+              # What only a Dojo build gives the frontend: that it is one, and
+              # the network it runs, from the entry. No other cluster has the
+              # attribute, so no other launcher or package text mentions it.
+              dojoFrontendEnv = {
+                DAEDALUS_IS_DOJO = "true";
+                DAEDALUS_DOJO_NETWORK_NAME = experimental.network;
+                DAEDALUS_DOJO_NETWORK_MAGIC = toString experimental.network-magic;
+                DAEDALUS_DOJO_RESPIN = experimental.respin;
+              };
             })
             // (lib.optionalAttrs (mithrilCfg != null) {
               inherit mithrilBin snapshotConverterBin;

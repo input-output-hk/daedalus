@@ -1547,8 +1547,8 @@
         "id": "test.environment.previewLabel"
       },
       {
-        "defaultMessage": "!!!Dojo",
-        "description": "Label for dojo with version.",
+        "defaultMessage": "!!!{network} {magic} · {respin}",
+        "description": "Label for the network a Dojo build runs: its name, its network magic and the date of its genesis, as in \"Musashi 164 · 2026-12-18\".",
         "id": "test.environment.dojoLabel"
       },
       {
@@ -5800,6 +5800,16 @@
         "defaultMessage": "!!!Dark Cardano",
         "description": "Name of the \"Dark cardano\" theme on the display settings page.",
         "id": "settings.display.themeNames.darkCardano"
+      },
+      {
+        "defaultMessage": "!!!Dojo",
+        "description": "Name of the \"Dojo\" theme on the display settings page.",
+        "id": "settings.display.themeNames.dojo"
+      },
+      {
+        "defaultMessage": "!!!Dark Dojo",
+        "description": "Name of the \"Dark Dojo\" theme on the display settings page.",
+        "id": "settings.display.themeNames.darkDojo"
       },
       {
         "defaultMessage": "!!!Flight Candidate",

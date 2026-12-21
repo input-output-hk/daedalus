@@ -115,3 +115,23 @@ export const parseFaucetUrl = (
     return undefined;
   }
 };
+
+export type DojoNetwork = {
+  name: string;
+  magic: number;
+  respin: string;
+};
+
+// The network a Dojo build runs, from its entry: the name, the magic and the
+// respin id, which is the date of the network's genesis as YYYYMMDD. Undefined
+// unless all three are present and well formed.
+export const parseDojoNetwork = (
+  name: string | undefined,
+  magic: string | undefined,
+  respin: string | undefined
+): DojoNetwork | undefined => {
+  if (!name || !/^[a-z][a-z0-9_-]*$/.test(name)) return undefined;
+  if (!magic || !/^\d+$/.test(magic)) return undefined;
+  if (!respin || !/^\d{8}$/.test(respin)) return undefined;
+  return { name, magic: Number(magic), respin };
+};

@@ -233,7 +233,9 @@ export default class ProfileStore extends Store {
     // Default theme handling
     let systemValue;
 
-    if (global.isFlight) {
+    if (global.isDojo) {
+      systemValue = THEMES.DOJO;
+    } else if (global.isFlight) {
       systemValue = THEMES.FLIGHT_CANDIDATE;
     } else {
       // @ts-ignore ts-migrate(2339) FIXME: Property 'environment' does not exist on type 'Pro... Remove this comment to see the full error message

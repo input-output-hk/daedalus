@@ -11,6 +11,10 @@ describe('environment selected by the shortcut configuration', () => {
       NETWORK: 'mainnet',
     };
     delete process.env.DAEDALUS_NETWORK_NAME;
+    delete process.env.DAEDALUS_IS_DOJO;
+    delete process.env.DAEDALUS_DOJO_NETWORK_NAME;
+    delete process.env.DAEDALUS_DOJO_NETWORK_MAGIC;
+    delete process.env.DAEDALUS_DOJO_RESPIN;
   });
 
   afterEach(() => {
@@ -57,12 +61,31 @@ describe('environment selected by the shortcut configuration', () => {
     }
   );
 
-  it('identifies the dojo network and turns analytics off for it', () => {
+  it('identifies a Dojo build by its flag and turns analytics off for it', () => {
     process.env.NETWORK = 'dojo';
+    process.env.DAEDALUS_IS_DOJO = 'true';
     const environment = load();
     expect(environment.network).toBe('dojo');
     expect(environment.isDojo).toBe(true);
     expect(environment.isMainnet).toBe(false);
+    expect(environment.analyticsFeatureEnabled).toBe(false);
+  });
+
+  it('does not take the network id for a Dojo build', () => {
+    process.env.NETWORK = 'dojo';
+    delete process.env.DAEDALUS_IS_DOJO;
+    const environment = load();
+    expect(environment.network).toBe('dojo');
+    expect(environment.isDojo).toBe(false);
+    expect(environment.analyticsFeatureEnabled).toBe(true);
+  });
+
+  it('identifies a Dojo build whatever network it runs', () => {
+    process.env.NETWORK = 'preview';
+    process.env.DAEDALUS_IS_DOJO = 'true';
+    const environment = load();
+    expect(environment.network).toBe('preview');
+    expect(environment.isDojo).toBe(true);
     expect(environment.analyticsFeatureEnabled).toBe(false);
   });
 

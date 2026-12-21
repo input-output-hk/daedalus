@@ -1,5 +1,10 @@
 import React, { Component } from 'react';
 import { defineMessages, intlShape } from 'react-intl';
+import globalMessages from '../../i18n/global-messages';
+import {
+  formatRespinDate,
+  getDojoNetworkName,
+} from '../../utils/networkDisplay';
 import styles from './WalletTestEnvironmentLabel.scss';
 import type { networkType } from '../../types/networkTypes';
 
@@ -46,8 +51,9 @@ export const messages = defineMessages({
   },
   dojo: {
     id: 'test.environment.dojoLabel',
-    defaultMessage: '!!!Dojo',
-    description: 'Label for dojo with version.',
+    defaultMessage: '!!!{network} {magic} · {respin}',
+    description:
+      'Label for the network a Dojo build runs: its name, its network magic and the date of its genesis, as in "Musashi 164 · 2026-12-18".',
   },
   development: {
     id: 'test.environment.developmentLabel',
@@ -67,7 +73,20 @@ export default class WalletTestEnvironmentLabel extends Component<Props> {
     const { isFlight } = global;
     const { network } = this.props;
     const { intl } = this.context;
-    const label = messages[isFlight ? 'flight' : network];
-    return <div className={styles.component}>{intl.formatMessage(label)}</div>;
+    const dojoNetwork =
+      !isFlight && network === 'dojo' ? global.dojoNetwork : null;
+    const text =
+      dojoNetwork != null
+        ? intl.formatMessage(messages.dojo, {
+            network: getDojoNetworkName(),
+            magic: dojoNetwork.magic,
+            respin: formatRespinDate(dojoNetwork.respin),
+          })
+        : intl.formatMessage(
+            network === 'dojo' && !isFlight
+              ? globalMessages.network_dojo
+              : messages[isFlight ? 'flight' : network]
+          );
+    return <div className={styles.component}>{text}</div>;
   }
 }

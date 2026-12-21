@@ -7,6 +7,7 @@ import styles from './LogosDisplay.scss';
 import adaLogo from '../../../assets/images/ada-logo.inline.svg';
 // @ts-ignore ts-migrate(2307) FIXME: Cannot find module '../../../assets/images/cardano... Remove this comment to see the full error message
 import cardanoLogo from '../../../assets/images/cardano-logo.inline.svg';
+import dojoLoading from '../../../assets/images/dojo-loading.inline.svg';
 import animationData from './logo-animation-data.json';
 
 type Props = {
@@ -22,6 +23,8 @@ const logoAnimationOptionsLottie = {
 };
 export default class LogosDisplay extends Component<Props> {
   componentDidMount() {
+    // The Dojo mark is drawn at its own size
+    if (global.isDojo) return;
     // Manual adjustment due to `logo-animation-data.json` canvas size
     const svg: Record<string, any> = document.querySelector(
       '.LogosDisplay_daedalusLogo svg'
@@ -46,9 +49,16 @@ export default class LogosDisplay extends Component<Props> {
     return (
       <div className={styles.component}>
         <SVGInline svg={adaLogo} className={currencyLogoStyles} />
-        <div className={daedalusLogoStyles}>
-          <Lottie options={logoAnimationOptionsLottie} />
-        </div>
+        {global.isDojo ? (
+          <SVGInline
+            svg={dojoLoading}
+            className={classNames(daedalusLogoStyles, styles.dojoMark)}
+          />
+        ) : (
+          <div className={daedalusLogoStyles}>
+            <Lottie options={logoAnimationOptionsLottie} />
+          </div>
+        )}
         <SVGInline svg={cardanoLogo} className={apiLogoStyles} />
       </div>
     );

@@ -51,8 +51,9 @@ export const messages = defineMessages({
   },
   dojo: {
     id: 'test.environment.dojoLabel',
-    defaultMessage: '!!!Dojo',
-    description: 'Label for dojo with version.',
+    defaultMessage: '!!!{network} {magic} · {respin}',
+    description:
+      'Label for the network a Dojo build runs: its name, its network magic and the date of its genesis, as in "Musashi 164 · 2026-12-18".',
   },
   development: {
     id: 'test.environment.developmentLabel',

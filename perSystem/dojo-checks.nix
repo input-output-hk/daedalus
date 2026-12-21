@@ -117,6 +117,10 @@
                   jq -e --argjson encoding ${toString entry.node.ledger-snapshot-encoding} '.node.ledger_snapshot_encoding == $encoding' "$launcher"
                 expect "${target}: the frontend is given the faucet" \
                   jq -e --arg faucet ${lib.escapeShellArg entry.faucet} '.electron.env.DAEDALUS_FAUCET_URL == $faucet' "$launcher"
+                ${lib.optionalString (cluster == "dojo") ''
+                  expect "${target}: the frontend is told it is a Dojo build and which network it runs" \
+                    jq -e --arg network ${lib.escapeShellArg entry.network} --arg magic ${toString entry.network-magic} --arg respin ${lib.escapeShellArg entry.respin} '.electron.env.DAEDALUS_IS_DOJO == "true" and .electron.env.DAEDALUS_DOJO_NETWORK_NAME == $network and .electron.env.DAEDALUS_DOJO_NETWORK_MAGIC == $magic and .electron.env.DAEDALUS_DOJO_RESPIN == $respin' "$launcher"
+                ''}
                 ${mithrilExpect target "$launcher"}
 
                 for genesis in Byron:byron Shelley:shelley Alonzo:alonzo Conway:conway Dijkstra:dijkstra; do

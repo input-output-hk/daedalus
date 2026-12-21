@@ -4,7 +4,6 @@ import {
   VASIL_DEV,
   PREPROD,
   PREVIEW,
-  DOJO,
   SHELLEY_QA,
   DEVELOPMENT,
   LINUX,
@@ -72,7 +71,9 @@ export const checkIsAlonzoPurple = (network: string) =>
 export const checkIsVasilDev = (network: string) => network === VASIL_DEV;
 export const checkIsPreprod = (network: string) => network === PREPROD;
 export const checkIsPreview = (network: string) => network === PREVIEW;
-export const checkIsDojo = (network: string) => network === DOJO;
+// A Dojo build is the one whose entry sets the product flag, whatever network
+// the entry points at.
+export const checkIsDojo = (flag?: string) => flag === 'true';
 export const checkIsShelleyQA = (network: string) => network === SHELLEY_QA;
 export const checkIsStaging = (network: string) => network === STAGING;
 export const checkIsDevelopment = (network: string) => network === DEVELOPMENT;

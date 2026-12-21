@@ -4,6 +4,8 @@ export type PendingThemesUpdates = {
   'cardano.ts'?: Record<string, any>;
   'dark-blue.ts'?: Record<string, any>;
   'dark-cardano.ts'?: Record<string, any>;
+  'dark-dojo.ts'?: Record<string, any>;
+  'dojo.ts'?: Record<string, any>;
   'flight-candidate.ts'?: Record<string, any>;
   'light-blue.ts'?: Record<string, any>;
   'shelley-testnet.ts'?: Record<string, any>;
@@ -32,6 +34,8 @@ export type FindUpdatesParams = {
   cardano: Record<string, any>;
   darkBlue: Record<string, any>;
   darkCardano: Record<string, any>;
+  darkDojo: Record<string, any>;
+  dojo: Record<string, any>;
   flightCandidate: Record<string, any>;
   lightBlue: Record<string, any>;
   shelleyTestnet: Record<string, any>;

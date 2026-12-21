@@ -2,6 +2,8 @@ import { isEmpty } from 'lodash';
 import { CARDANO_THEME_OUTPUT } from './cardano';
 import { DARK_BLUE_THEME_OUTPUT } from './dark-blue';
 import { DARK_CARDANO_THEME_OUTPUT } from './dark-cardano';
+import { DARK_DOJO_THEME_OUTPUT } from './dark-dojo';
+import { DOJO_THEME_OUTPUT } from './dojo';
 import { FLIGHT_CANDIDATE_THEME_OUTPUT } from './flight-candidate';
 import { INCENTIVIZED_TESTNET_THEME_OUTPUT } from './incentivized-testnet';
 import { LIGHT_BLUE_THEME_OUTPUT } from './light-blue';
@@ -13,6 +15,8 @@ export const EXISTING_THEME_OUTPUTS = [
   ['cardano.ts', CARDANO_THEME_OUTPUT],
   ['dark-blue.ts', DARK_BLUE_THEME_OUTPUT],
   ['dark-cardano.ts', DARK_CARDANO_THEME_OUTPUT],
+  ['dark-dojo.ts', DARK_DOJO_THEME_OUTPUT],
+  ['dojo.ts', DOJO_THEME_OUTPUT],
   ['flight-candidate.ts', FLIGHT_CANDIDATE_THEME_OUTPUT],
   ['incentivized-testnet.ts', INCENTIVIZED_TESTNET_THEME_OUTPUT],
   ['light-blue.ts', LIGHT_BLUE_THEME_OUTPUT],

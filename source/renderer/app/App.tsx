@@ -54,6 +54,8 @@ class App extends Component<{
     // Daedalus is not shutting down
     if (document.documentElement) {
       document.documentElement.lang = locale;
+      // Names the theme for the rules that draw a texture under it
+      document.documentElement.dataset.theme = currentTheme;
     }
 
     return (

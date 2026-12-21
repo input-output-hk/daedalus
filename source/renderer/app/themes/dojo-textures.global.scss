@@ -1,0 +1,76 @@
+// Paper grain and wash (Dojo) and cloth weave and dye mottle (Dark Dojo) under the token colours.
+// Every rule is scoped to the theme name that App.tsx writes to <html data-theme>, so no other theme is touched.
+// Selectors are the compiled class names that localIdentName '[name]_[local]' produces (webpack.config.js:73).
+
+// dojo
+:root[data-theme='dojo'] .SidebarLayout_component {
+  background-image: url('../assets/images/themes/dojo/paper-grain.png');
+}
+:root[data-theme='dojo'] .Sidebar_component {
+  background-image:
+    url('../assets/images/themes/dojo/wash-granulation.png'),
+    url('../assets/images/themes/dojo/paper-grain.png');
+  border-right: var(--theme-bordered-box-border);
+}
+:root[data-theme='dojo'] .SidebarMenu_component {
+  background-image:
+    url('../assets/images/themes/dojo/wash-granulation.png'),
+    url('../assets/images/themes/dojo/paper-grain.png');
+}
+:root[data-theme='dojo'] .SidebarLayout_main {
+  box-shadow: none;
+}
+:root[data-theme='dojo'] .SyncingConnectingBackground_component,
+:root[data-theme='dojo'] .DataLayerMigrationForm_component,
+:root[data-theme='dojo'] .TopBarLayout_component,
+:root[data-theme='dojo'] div[style*='--theme-mithril-overlay-backdrop-start'] {
+  background-image: url('../assets/images/themes/dojo/paper-grain.png');
+}
+:root[data-theme='dojo']
+  .SidebarCategory_component:not(.SidebarCategory_active):not(
+    .SidebarCategory_networkInfo
+  ),
+:root[data-theme='dojo']
+  .SidebarWalletMenuItem_component:not(.SidebarWalletMenuItem_active) {
+  background-color: transparent;
+}
+:root[data-theme='dojo'] .SidebarWalletsMenu_addWalletButton {
+  background-color: rgba(46, 63, 99, 0.06);
+}
+
+// dark-dojo
+:root[data-theme='dark-dojo'] .SidebarLayout_component {
+  background-image: url('../assets/images/themes/dojo/cloth-weave.png');
+}
+:root[data-theme='dark-dojo'] .Sidebar_component {
+  background-image:
+    url('../assets/images/themes/dojo/dye-mottle.png'),
+    url('../assets/images/themes/dojo/cloth-weave.png');
+  border-right: var(--theme-bordered-box-border);
+}
+:root[data-theme='dark-dojo'] .SidebarMenu_component {
+  background-image:
+    url('../assets/images/themes/dojo/dye-mottle.png'),
+    url('../assets/images/themes/dojo/cloth-weave.png');
+}
+:root[data-theme='dark-dojo'] .SidebarLayout_main {
+  box-shadow: none;
+}
+:root[data-theme='dark-dojo'] .SyncingConnectingBackground_component,
+:root[data-theme='dark-dojo'] .DataLayerMigrationForm_component,
+:root[data-theme='dark-dojo'] .TopBarLayout_component,
+:root[data-theme='dark-dojo']
+  div[style*='--theme-mithril-overlay-backdrop-start'] {
+  background-image: url('../assets/images/themes/dojo/cloth-weave.png');
+}
+:root[data-theme='dark-dojo']
+  .SidebarCategory_component:not(.SidebarCategory_active):not(
+    .SidebarCategory_networkInfo
+  ),
+:root[data-theme='dark-dojo']
+  .SidebarWalletMenuItem_component:not(.SidebarWalletMenuItem_active) {
+  background-color: transparent;
+}
+:root[data-theme='dark-dojo'] .SidebarWalletsMenu_addWalletButton {
+  background-color: rgba(236, 230, 216, 0.05);
+}

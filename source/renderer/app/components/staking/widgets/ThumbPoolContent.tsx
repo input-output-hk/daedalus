@@ -57,6 +57,11 @@ class ThumbPoolContent extends Component<Props> {
       potentialRewards,
     } = stakePool;
     const color = getColorFromRange(ranking, numberOfRankedStakePools);
+    const fillColor = getColorFromRange(
+      ranking,
+      numberOfRankedStakePools,
+      'wash'
+    );
     const componentClassnames = classnames([
       styles.component,
       !IS_SATURATION_DATA_AVAILABLE ? styles.hideSaturation : null,
@@ -121,7 +126,7 @@ class ThumbPoolContent extends Component<Props> {
             <div
               className={styles.colorBand}
               style={{
-                background: color,
+                background: fillColor,
               }}
             />
           </>

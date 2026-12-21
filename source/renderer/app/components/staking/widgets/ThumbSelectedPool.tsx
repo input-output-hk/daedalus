@@ -27,7 +27,7 @@ class ThumbSelectedPool extends Component<Props> {
     const { ticker, retiring, ranking } = stakePool || {};
     const rankColor =
       stakePool && !retiring && IS_RANKING_DATA_AVAILABLE
-        ? getColorFromRange(ranking, numberOfRankedStakePools)
+        ? getColorFromRange(ranking, numberOfRankedStakePools, 'wash')
         : null;
     const selectedPoolBlockStyle = rankColor
       ? {

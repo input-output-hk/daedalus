@@ -10,6 +10,7 @@ import { Link } from 'react-polymorph/lib/components/Link';
 import { LinkSkin } from 'react-polymorph/lib/skins/simple/LinkSkin';
 import SVGInline from 'react-svg-inline';
 import globalMessages from '../../i18n/global-messages';
+import { getNetworkDisplayName } from '../../utils/networkDisplay';
 import DialogCloseButton from '../widgets/DialogCloseButton';
 import closeCrossThin from '../../assets/images/close-cross-thin.inline.svg';
 import ChainDataSection, {
@@ -859,8 +860,9 @@ class DaedalusDiagnostics extends Component<Props, State> {
     const { message, code } = connectionError as ErrorType;
     const unknownDiskSpaceSupportUrl = getSupportUrl(intl.locale);
     const formattedSyncPercentage = formattedNumber(syncPercentage, 2);
-    const cardanoNetworkValue = intl.formatMessage(
-      globalMessages[`network_${cardanoNetwork}`]
+    const cardanoNetworkValue = getNetworkDisplayName(
+      intl.formatMessage,
+      cardanoNetwork
     );
     const { getSectionRow, getRow } = this;
 
@@ -1463,7 +1465,7 @@ class DaedalusDiagnostics extends Component<Props, State> {
         rows: [
           row(
             'cardanoNetwork',
-            formatMessage(globalMessages[`network_${coreInfo.cardanoNetwork}`])
+            getNetworkDisplayName(formatMessage, coreInfo.cardanoNetwork)
           ),
           row('connected', onOff(isConnected)),
           row('synced', onOff(isSynced)),

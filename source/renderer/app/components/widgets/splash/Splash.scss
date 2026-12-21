@@ -73,10 +73,12 @@
       object-fit: contain;
       width: 180px;
 
-      svg {
-        path {
-          fill: var(--theme-splash-network-logo-fill-color);
-        }
+      &:not(.dojoMark) svg path {
+        fill: var(--theme-splash-network-logo-fill-color);
+      }
+
+      &.dojoMark {
+        color: var(--theme-splash-network-logo-fill-color);
       }
     }
 

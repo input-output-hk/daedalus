@@ -150,7 +150,7 @@
 
           export DAEDALUS_STATE_DIR="${daedalusConfigs.daedalusConfig.stateDir}"
           export DAEDALUS_LOGS_DIR="${daedalusConfigs.daedalusConfig.logsPrefix}"
-          export DAEDALUS_LEGACY_STATE_DIR="${daedalusConfigs.daedalusConfig.legacyStateDir}"
+          export DAEDALUS_LEGACY_STATE_DIR="${daedalusConfigs.daedalusConfig.legacyStateDir}"${lib.optionalString (daedalusConfigs.daedalusConfig ? dojoFrontendEnv) (lib.concatMapStrings (name: "\nexport ${name}=\"${daedalusConfigs.daedalusConfig.dojoFrontendEnv.${name}}\"") (lib.attrNames daedalusConfigs.daedalusConfig.dojoFrontendEnv))}
           export CARDANO_WALLET_TLS_PATH="${daedalusConfigs.daedalusConfig.tlsPath}"
 
 

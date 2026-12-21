@@ -10,6 +10,8 @@ import {
   dappRuntimeConfig,
   legacyStateDir,
   isFlight,
+  isDojo,
+  dojoNetwork,
   smashUrl,
   faucetUrl,
 } from './config';
@@ -49,6 +51,8 @@ process.once('loaded', () => {
       warn: (...args) => electronLog.warn(...args),
     },
     isFlight,
+    isDojo,
+    dojoNetwork,
     legacyStateDir,
     smashUrl,
     faucetUrl,

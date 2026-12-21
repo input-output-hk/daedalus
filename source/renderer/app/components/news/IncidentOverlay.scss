@@ -3,8 +3,10 @@
 
 .component {
   align-items: center;
-  background-color: rgba(171, 23, 0, 0.98);
-  color: #fff;
+  background-color: var(
+    --theme-news-feed-incident-fallback-overlay-background-color
+  );
+  color: var(--theme-news-feed-incident-fallback-overlay-text-color);
   display: flex;
   flex-direction: column;
   font-family: var(--font-regular);
