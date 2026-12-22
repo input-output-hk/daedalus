@@ -262,7 +262,11 @@ export default class TransactionsStore extends Store {
   get allFiltered(): Array<WalletTransaction> {
     const { recentFiltered } = this;
     const allFiltered = this.all.filter((transaction) =>
-      isTransactionInFilterRange(this.filterOptions, transaction)
+      isTransactionInFilterRange(
+        this.filterOptions,
+        transaction,
+        this.stores.addresses?.isInternalAddress
+      )
     );
     // Straight away show recent filtered transactions if all filtered ones are not loaded yet
     return !allFiltered.length && recentFiltered.length
@@ -273,7 +277,10 @@ export default class TransactionsStore extends Store {
   @computed
   get defaultFilterOptions(): TransactionFilterOptionsType {
     // @ts-ignore ts-migrate(2322) FIXME: Type '{ dateRange: string; fromDate: string; toDat... Remove this comment to see the full error message
-    return generateFilterOptions(this.all);
+    return generateFilterOptions(
+      this.all,
+      this.stores.addresses?.isInternalAddress
+    );
   }
 
   @computed
@@ -296,7 +303,11 @@ export default class TransactionsStore extends Store {
   @computed
   get recentFiltered(): Array<WalletTransaction> {
     return this.recent.filter((transaction) =>
-      isTransactionInFilterRange(this.filterOptions, transaction)
+      isTransactionInFilterRange(
+        this.filterOptions,
+        transaction,
+        this.stores.addresses?.isInternalAddress
+      )
     );
   }
 

@@ -552,6 +552,51 @@ fn empty_chain_start_node() {
     let _ = child.wait();
 }
 
+/// The wallet has the variables of `wallet.env` as well as the watchdog's own
+/// environment, and `wallet.env` wins where both set one.
+#[test]
+fn wallet_gets_its_configured_environment() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = TempDir::new("wallet-env");
+    let seen = dir.path().join("wallet-env-seen");
+    let script = dir.path().join("wallet.sh");
+    std::fs::write(
+        &script,
+        format!(
+            "#!/bin/sh\nprintf '%s %s' \"$WDG_TEST_CONFIGURED\" \"$WDG_TEST_INHERITED\" > '{}'\nexec '{}' \"$@\"\n",
+            seen.display(),
+            MOCK_WALLET
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let (mut cfg, _port) = Cfg::new(&dir, MOCK_NODE, script.to_str().unwrap()).build();
+    cfg["wallet"]["env"] = json!({"WDG_TEST_CONFIGURED": "configured"});
+    let (mut child, mut stdin, rx) = spawn_watchdog_with_env(
+        &cfg,
+        &[
+            ("WDG_TEST_CONFIGURED", "overridden"),
+            ("WDG_TEST_INHERITED", "inherited"),
+        ],
+    );
+
+    expect(&rx, "watchdog_started");
+    expect(&rx, "chain_status");
+    send(&mut stdin, json!({"cmd": "start_node"}));
+    expect(&rx, "wallet_ready");
+    assert_eq!(
+        std::fs::read_to_string(&seen).unwrap(),
+        "configured inherited"
+    );
+
+    stop(&mut stdin);
+    expect(&rx, "stopped");
+    drop(stdin);
+    let _ = child.wait();
+}
+
 /// Populated chain → chain_status{has_chain:true} → node starts immediately.
 #[test]
 fn existing_chain_starts_immediately() {

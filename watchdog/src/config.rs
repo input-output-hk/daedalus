@@ -252,6 +252,10 @@ pub struct WalletConfig {
     pub args: Vec<String>,
     pub state_dir: String,
     pub api_port: Option<u16>,
+    /// Variables set for cardano-wallet on top of the watchdog's own
+    /// environment, which it inherits.
+    #[serde(default)]
+    pub env: HashMap<String, String>,
     #[serde(default = "default_restart_delay_ms")]
     pub restart_delay_ms: u64,
     #[serde(default = "default_max_restart_attempts")]
@@ -623,6 +627,21 @@ mod tests {
         assert!(c.tls_dir.is_none());
         assert!(c.electron.is_none());
         assert!(c.mithril.is_none());
+    }
+
+    #[test]
+    fn wallet_env_is_read_and_defaults_to_none() {
+        let c: WatchdogConfig = serde_json::from_str(&minimal_json("")).unwrap();
+        assert!(c.wallet.env.is_empty());
+        let json = r#"{
+            "node": {"exe":"n","args":[],"state_dir":"/","socket_path":"/s"},
+            "wallet": {"exe":"w","args":[],"state_dir":"/","env":{"SAMPLE_ENV":"value"}}
+        }"#;
+        let c: WatchdogConfig = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            c.wallet.env.get("SAMPLE_ENV").map(|s| s.as_str()),
+            Some("value")
+        );
     }
 
     #[test]

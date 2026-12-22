@@ -36,7 +36,6 @@ import { handleDappConnectionRequests } from './dappConnections';
 import { handleDappCollateralRequests } from './collateral';
 import { handleNativeTransactionApprovalRequests } from './nativeTransactionApproval';
 import { handleNodeMetricsRequests } from './nodeMetricsChannel';
-import { isDojo } from '../config';
 
 const hardwareWalletChannels = createChannels(MainIpcChannel);
 
@@ -70,8 +69,7 @@ export default (window: BrowserWindow) => {
   handleDappCollateralRequests();
   handleNativeTransactionApprovalRequests();
   handleHardwareWalletRequests(window, hardwareWalletChannels);
-  // The network pulse exists in a Dojo build alone.
-  if (isDojo) handleNodeMetricsRequests();
+  handleNodeMetricsRequests();
 
   // Watchdog IPC
   handleChainStorageRequests();

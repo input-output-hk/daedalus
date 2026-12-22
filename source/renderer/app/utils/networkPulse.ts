@@ -3,15 +3,25 @@ import type {
   NodeMetricValues,
 } from '../../../common/types/node-metrics.types';
 
+import {
+  PULSE_POLL_MS,
+  PULSE_WINDOW_MS,
+} from '../../../common/utils/pulseSamples';
+
+export {
+  PULSE_POLL_MS,
+  PULSE_WINDOW_MS,
+  addPulseSample,
+} from '../../../common/utils/pulseSamples';
+
 // One reading of the node's metrics, timed by the main process.
 export type PulseSample = {
   takenAt: number;
   metrics: NodeMetricValues;
+  // How old the node's tip was, by its slot, when the reading was taken.
+  tipAgeSeconds?: number | null;
 };
 
-// How far back the pulse looks, and how often it reads.
-export const PULSE_WINDOW_MS = 5 * 60 * 1000;
-export const PULSE_POLL_MS = 2000;
 // Two readings further apart than this, as after the computer slept, are not
 // joined: nothing is known about what happened between them.
 export const MAX_READING_GAP_MS = 15 * 1000;
@@ -22,6 +32,9 @@ export const MIN_THROUGHPUT_SECONDS = 30;
 // per second, is applying stored or fetched blocks faster than the network
 // makes them: replaying its ledger after a start or catching up after a gap.
 export const CATCH_UP_MIN_BLOCKS = 5;
+// A block that is older than this when it reaches the node's chain was made
+// while the node was not following the network.
+export const CATCH_UP_TIP_AGE_SECONDS = 60;
 
 // Counters only grow while the node runs; one that goes down was reset.
 const COUNTERS: Array<NodeMetricName> = [
@@ -48,21 +61,6 @@ const delta = (
   return start == null || end == null ? null : end - start;
 };
 
-// Keeps the readings within the window of the newest one, oldest first. A
-// reading taken at the same time as the last one is dropped. One taken
-// earlier means the clock stepped back, so the window starts again from it.
-export const addPulseSample = (
-  samples: Array<PulseSample>,
-  sample: PulseSample,
-  windowMs: number = PULSE_WINDOW_MS
-): Array<PulseSample> => {
-  const last = samples[samples.length - 1];
-  if (last && sample.takenAt === last.takenAt) return samples;
-  if (last && sample.takenAt < last.takenAt) return [sample];
-  const since = sample.takenAt - windowMs;
-  return [...samples.filter(({ takenAt }) => takenAt >= since), sample];
-};
-
 export type PulseInterval = {
   from: PulseSample;
   to: PulseSample;
@@ -72,6 +70,26 @@ export type PulseInterval = {
   // The node was replaying or catching up, so its blocks and transactions
   // say nothing about the network's pace.
   isCatchingUp: boolean;
+};
+
+// Whether the node applied old blocks between the readings: it gave no block
+// number yet, as before a starting node adds its first block; it added blocks
+// faster than the network makes them; or the blocks it added were old.
+const isCatchingUpBetween = (
+  from: PulseSample,
+  to: PulseSample,
+  seconds: number
+): boolean => {
+  const blocks = delta(from, to, 'blockNum');
+  if (blocks == null) return (delta(from, to, 'cumulativeTxs') ?? 0) > 0;
+  const isOld = ({ tipAgeSeconds }: PulseSample) =>
+    tipAgeSeconds != null && tipAgeSeconds > CATCH_UP_TIP_AGE_SECONDS;
+  return (
+    blocks > Math.max(CATCH_UP_MIN_BLOCKS, seconds) ||
+    (blocks > 0 && isOld(to)) ||
+    // The last blocks of catching up: the newest is recent, those before not.
+    (blocks > 1 && isOld(from))
+  );
 };
 
 export const pulseIntervals = (
@@ -89,15 +107,13 @@ export const pulseIntervals = (
       return change != null && change < 0;
     });
     const seconds = elapsed / 1000;
-    const blocks = delta(from, to, 'blockNum');
     return {
       from,
       to,
       seconds,
       isContinuous:
         elapsed > 0 && elapsed <= MAX_READING_GAP_MS && !restarted && !reset,
-      isCatchingUp:
-        blocks != null && blocks > Math.max(CATCH_UP_MIN_BLOCKS, seconds),
+      isCatchingUp: isCatchingUpBetween(from, to, seconds),
     };
   });
 

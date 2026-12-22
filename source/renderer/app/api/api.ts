@@ -3553,12 +3553,17 @@ export const _createTransactionFromServerData = action(
       inputs,
       outputs,
       withdrawals,
+      direct_deposits: declaredDeposits = [],
+      script_validity: scriptValidity,
       status,
       metadata,
       certificates = [],
     } = data;
 
     const state = _conditionToTxState(status);
+    // The wallet lists what a transaction declares. One that failed script
+    // validation makes none of those deposits.
+    const directDeposits = scriptValidity === 'invalid' ? [] : declaredDeposits;
 
     const stateInfo =
       state === TransactionStates.PENDING ? pendingSince : insertedAt;
@@ -3616,6 +3621,18 @@ export const _createTransactionFromServerData = action(
         to: outputs.map(({ address }) => address),
         withdrawals: withdrawals.map(({ stake_address: address }) => address),
       },
+      directDeposits: directDeposits.map(
+        ({ stake_address: stakeAddress, amount: deposited, ours, level }) => ({
+          stakeAddress,
+          amount: new BigNumber(deposited.quantity.toString()).dividedBy(
+            LOVELACES_PER_ADA
+          ),
+          ours,
+          ...(level === 'top'
+            ? {}
+            : { subTransactionId: level.sub_transaction }),
+        })
+      ),
       state,
       metadata,
       amountIsKnown: true,

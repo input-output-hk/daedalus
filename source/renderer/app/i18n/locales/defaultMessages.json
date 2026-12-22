@@ -617,6 +617,11 @@
         "id": "wallet.transactions.csv.column.withdrawals"
       },
       {
+        "defaultMessage": "!!!Direct deposits",
+        "description": "Transactions CSV column listing the address and amount of each direct deposit",
+        "id": "wallet.transactions.csv.column.directDeposits"
+      },
+      {
         "defaultMessage": "!!!Sent",
         "description": "Transactions CSV value - Type Sent",
         "id": "wallet.transactions.csv.value.type.sent"
@@ -10210,6 +10215,31 @@
         "defaultMessage": "!!!Deposit",
         "description": "Deposit",
         "id": "wallet.transaction.deposit"
+      },
+      {
+        "defaultMessage": "!!!Direct deposits",
+        "description": "Heading of the list of deposits a transaction makes straight into stake (reward) addresses, in the expanded transaction details.",
+        "id": "wallet.transaction.directDeposits"
+      },
+      {
+        "defaultMessage": "!!!A direct deposit adds ada to the reward account of a stake address.",
+        "description": "Explanation in the popover behind the info button beside the \"Direct deposits\" heading.",
+        "id": "wallet.transaction.directDeposits.info"
+      },
+      {
+        "defaultMessage": "!!!This wallet",
+        "description": "Label beside a direct deposit into a stake address that belongs to this wallet.",
+        "id": "wallet.transaction.directDeposits.own"
+      },
+      {
+        "defaultMessage": "!!!Direct deposit received",
+        "description": "Title of a transaction in the list that brought the wallet only a direct deposit into its stake address.",
+        "id": "wallet.transaction.directDeposits.received"
+      },
+      {
+        "defaultMessage": "!!!Sub-transaction",
+        "description": "Label beside a direct deposit that a sub-transaction of the transaction declares.",
+        "id": "wallet.transaction.directDeposits.subTransaction"
       },
       {
         "defaultMessage": "!!!Net wallet change",

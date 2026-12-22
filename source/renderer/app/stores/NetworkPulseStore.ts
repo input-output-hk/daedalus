@@ -27,15 +27,14 @@ import type {
   PulseThroughput,
   PulseTimeline,
 } from '../utils/networkPulse';
+import type { NodeMetricsStatus } from '../../../common/types/node-metrics.types';
 
-// `reading`: the node answered the last read, or none has come back yet.
-// `not-configured`: the build names no metrics port. `unreachable`: the node
-// did not answer the last read.
-export type NetworkPulseStatus = 'reading' | 'not-configured' | 'unreachable';
+export type NetworkPulseStatus = NodeMetricsStatus;
 
-// A Dojo build's network pulse: readings of the local node's metrics, taken
-// from when the application starts until it quits, so the page shows the
-// last window as soon as it opens.
+// A Dojo build's network pulse: readings of the local node's metrics, which
+// the main process takes from when the application starts until it quits, so
+// the page shows the last window as soon as it opens. The store asks for those
+// it has not seen.
 export default class NetworkPulseStore extends Store {
   @observable
   samples: Array<PulseSample> = [];
@@ -65,36 +64,39 @@ export default class NetworkPulseStore extends Store {
   }
 
   _read = async (): Promise<void> => {
-    // A read still waiting on a slow node is not overtaken by the next one.
+    // A request still waiting is not overtaken by the next one.
     if (this._isReading) return;
     this._isReading = true;
     try {
-      const reading = await nodeMetricsChannel.request();
-      runInAction('apply a node metrics reading', () => {
+      const reply = await nodeMetricsChannel.request({
+        after: this.latestReadingAt,
+      });
+      runInAction('apply node metrics readings', () => {
         if (!this._pollTimer) return;
-        if (reading.status === 'ok') {
-          this.status = 'reading';
-          this.maxBlockBodySize = reading.maxBlockBodySize;
-          const sample = {
-            takenAt: reading.takenAt,
-            metrics: reading.metrics,
-          };
-          const previous = this.samples[this.samples.length - 1];
-          const samples = addPulseSample(this.samples, sample);
-          if (samples !== this.samples) {
-            this.lastTransactionsAt = pulseLastTransactionsAt(
-              this.lastTransactionsAt,
+        this.status = reply.status;
+        const { readings } = reply;
+        if (!readings.length) return;
+        let previous = this.samples[this.samples.length - 1];
+        let samples = reply.continues ? this.samples : [];
+        let { lastTransactionsAt } = this;
+        for (const { maxBlockBodySize, ...sample } of readings) {
+          const added = addPulseSample(samples, sample);
+          if (added !== samples) {
+            lastTransactionsAt = pulseLastTransactionsAt(
+              lastTransactionsAt,
               previous,
               sample
             );
-            this.samples = samples;
+            samples = added;
+            previous = sample;
           }
-        } else {
-          this.status = reading.reason;
+          this.maxBlockBodySize = maxBlockBodySize;
         }
+        this.samples = samples;
+        this.lastTransactionsAt = lastTransactionsAt;
       });
     } catch {
-      runInAction('record a failed node metrics reading', () => {
+      runInAction('record a failed node metrics request', () => {
         if (this._pollTimer) this.status = 'unreachable';
       });
     } finally {

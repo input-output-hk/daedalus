@@ -198,6 +198,59 @@ const stopwatchTransactions = [
   }),
 }));
 
+// A transaction that deposits into the wallet's own stake address and into
+// another one, the latter from a sub-transaction.
+const directDepositTransaction = new WalletTransaction({
+  id: 'direct-deposits',
+  confirmations: 3,
+  slotNumber: null,
+  epochNumber: null,
+  title: '',
+  type: TransactionTypes.EXPEND,
+  amount: new BigNumber('-25.17'),
+  fee: new BigNumber('0.17'),
+  deposit: new BigNumber(0),
+  assets: [],
+  date: new Date('2026-12-22T12:00:00.000Z'),
+  description: '',
+  addresses: {
+    from: ['addr_test1sender'],
+    to: ['addr_test1receiver'],
+    withdrawals: [],
+  },
+  directDeposits: [
+    {
+      stakeAddress: 'stake_test1ownaddress',
+      amount: new BigNumber(10),
+      ours: true,
+    },
+    {
+      stakeAddress: 'stake_test1otheraddress',
+      amount: new BigNumber(25),
+      ours: false,
+      subTransactionId: generateHash(),
+    },
+  ],
+  state: TransactionStates.OK,
+  metadata: null,
+});
+
+// Someone else's deposit into the wallet's stake address, and nothing more.
+const receivedDepositTransaction = new WalletTransaction({
+  ...directDepositTransaction,
+  id: 'direct-deposit-received',
+  type: TransactionTypes.INCOME,
+  amount: new BigNumber(0),
+  fee: new BigNumber(0),
+  directDeposits: [
+    {
+      stakeAddress: 'stake_test1ownaddress',
+      amount: new BigNumber(10),
+      ours: true,
+    },
+  ],
+});
+
 /* eslint-disable consistent-return */
 storiesOf('Wallets / Transactions', module)
   .addDecorator(withKnobs)
@@ -330,6 +383,34 @@ storiesOf('Wallets / Transactions', module)
         />
       ))}
     </div>
+  ))
+  .add('Direct deposits', () => (
+    <Transaction
+      data={
+        boolean('received only', false)
+          ? receivedDepositTransaction
+          : directDepositTransaction
+      }
+      state={TransactionStates.OK}
+      isExpanded={boolean('isExpanded', true)}
+      isRestoreActive={false}
+      isLastInList={false}
+      isShowingMetadata={false}
+      isDeletingTransaction={false}
+      hasAssetsEnabled
+      isLoadingAssets={false}
+      currentTimeFormat="hh:mm:ss A"
+      walletId="direct-deposit-wallet"
+      assetTokens={[]}
+      onShowMetadata={action('onShowMetadata')}
+      getUrlByType={action('getUrlByType')}
+      deletePendingTransaction={action('deletePendingTransaction')}
+      formattedWalletAmount={action('formattedWalletAmount')}
+      onDetailsToggled={action('onDetailsToggled')}
+      onOpenExternalLink={action('onOpenExternalLink')}
+      isInternalAddress={() => false}
+      onCopyAssetParam={action('onCopyAssetParam')}
+    />
   ))
   .add('Dojo time to block', () => (
     <div>

@@ -106,6 +106,94 @@ describe('transaction history conversion', () => {
     expect(certified.type).toBe('vote');
   });
 
+  describe('direct deposits', () => {
+    const lovelace = (quantity: number) => ({
+      quantity,
+      unit: WalletUnits.LOVELACE as const,
+    });
+    const subTransaction = 'ef'.repeat(32);
+    const convert = (overrides: Partial<Transaction> = {}) =>
+      _createTransactionFromServerData(transaction(overrides));
+
+    it('reads a missing field and an empty list as none', () => {
+      expect(convert().directDeposits).toEqual([]);
+      expect(convert({ direct_deposits: [] }).directDeposits).toEqual([]);
+    });
+
+    it('keeps own and other addresses and the declaring sub-transaction', () => {
+      const [own, other] = convert({
+        direct_deposits: [
+          {
+            stake_address: 'stake_own',
+            amount: lovelace(2500000),
+            ours: true,
+            level: 'top',
+          },
+          {
+            stake_address: 'stake_other',
+            amount: lovelace(0),
+            ours: false,
+            level: { sub_transaction: subTransaction },
+          },
+        ],
+      }).directDeposits;
+      expect(own).toEqual({
+        stakeAddress: 'stake_own',
+        amount: expect.anything(),
+        ours: true,
+      });
+      expect(own.amount.toString()).toBe('2.5');
+      expect(other).toEqual({
+        stakeAddress: 'stake_other',
+        amount: expect.anything(),
+        ours: false,
+        subTransactionId: subTransaction,
+      });
+      expect(other.amount.toString()).toBe('0');
+    });
+
+    it('lists none for a transaction that failed script validation', () => {
+      const declared = [
+        {
+          stake_address: 'stake_own',
+          amount: lovelace(9000000),
+          ours: true,
+          level: 'top' as const,
+        },
+      ];
+      expect(
+        convert({ direct_deposits: declared, script_validity: 'invalid' })
+          .directDeposits
+      ).toEqual([]);
+      expect(
+        convert({ direct_deposits: declared, script_validity: 'valid' })
+          .directDeposits
+      ).toHaveLength(1);
+    });
+
+    it('leaves amount, fee and deposit as the wallet reports them', () => {
+      // The same sub-transaction deposit, listed by both history entries.
+      const deposit = {
+        stake_address: 'stake_own',
+        amount: lovelace(9000000),
+        ours: true,
+        level: { sub_transaction: subTransaction },
+      };
+      const carrier = convert({ direct_deposits: [deposit] });
+      const subEntry = convert({
+        id: subTransaction,
+        direct_deposits: [deposit],
+      });
+      [carrier, subEntry].forEach((converted) => {
+        expect(converted.amount.toString()).toBe('-1');
+        expect(converted.fee.toString()).toBe('0.2');
+        expect(converted.deposit.toString()).toBe('0');
+        expect(converted.directDeposits).toHaveLength(1);
+        expect(converted.directDeposits[0].amount.toString()).toBe('9');
+      });
+    });
+  });
+
   describe('block height', () => {
     const originalIsDojo = global.isDojo;
     afterEach(() => {

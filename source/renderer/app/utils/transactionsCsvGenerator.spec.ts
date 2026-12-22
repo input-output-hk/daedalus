@@ -187,6 +187,78 @@ describe('transactionsCsvGenerator', () => {
     expect(row.join(',')).not.toContain('9 (asset1token)');
   });
 
+  describe('direct deposits', () => {
+    const originalEdition = global.isDojo;
+    afterEach(() => {
+      global.isDojo = originalEdition;
+    });
+
+    const exportRows = async (transactions: Array<WalletTransaction>) => {
+      const { intl } = new IntlProvider(
+        { locale: 'en-US', messages: enTranslations },
+        {}
+      ).getChildContext();
+      await transactionsCsvGenerator({ ...params, intl, transactions });
+      return generateCsv.mock.calls[0][0].fileContent;
+    };
+    const depositing = () => {
+      const tx = createTransaction('in_ledger', date);
+      tx.directDeposits = [
+        { stakeAddress: 'stake_own', amount: new BigNumber(10), ours: true },
+        {
+          stakeAddress: 'stake_other',
+          amount: new BigNumber(0),
+          ours: false,
+          subTransactionId: 'sub',
+        },
+      ];
+      return tx;
+    };
+
+    it('lists each address and amount in a Dojo build, outside every total', async () => {
+      global.isDojo = true;
+      const [columns, row, without] = await exportRows([
+        depositing(),
+        createTransaction('pending', date),
+      ]);
+      const column = columns.indexOf(
+        enTranslations['wallet.transactions.csv.column.directDeposits']
+      );
+      expect(column).toBe(columns.length - 1);
+      expect(row[column]).toBe('stake_own 10.000000; stake_other 0.000000');
+      expect(without[column]).toBe('');
+      // Everything but the ID, status and the new column is as without them.
+      expect(row.slice(2, 7)).toEqual(without.slice(2, 7));
+    });
+
+    it('keeps a received deposit out of the total and sent amounts', async () => {
+      global.isDojo = true;
+      const tx = depositing();
+      tx.type = 'income';
+      tx.amount = new BigNumber(0);
+      const [columns, row] = await exportRows([tx]);
+      const value = (key: keyof typeof enTranslations) =>
+        row[columns.indexOf(enTranslations[key])];
+      expect(value('wallet.transactions.csv.column.amount.total')).toBe(
+        '0.000000'
+      );
+      expect(value('wallet.transactions.csv.column.amount.sent')).toBe('');
+      expect(value('wallet.transactions.csv.column.directDeposits')).toContain(
+        'stake_own 10.000000'
+      );
+    });
+
+    it('leaves the columns as they were in other builds', async () => {
+      global.isDojo = false;
+      const [columns, row] = await exportRows([depositing()]);
+      expect(columns).not.toContain(
+        enTranslations['wallet.transactions.csv.column.directDeposits']
+      );
+      expect(row).toHaveLength(columns.length);
+      expect(row.join()).not.toContain('stake_own');
+    });
+  });
+
   it('does not generate a CSV when the save dialog is canceled', async () => {
     saveDialog.mockResolvedValue({ canceled: true });
     const { intl } = new IntlProvider(

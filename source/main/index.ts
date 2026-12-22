@@ -27,6 +27,7 @@ import {
 } from './config';
 import { backendLifecycle } from './BackendLifecycle';
 import { safeExitWithCode } from './utils/safeExitWithCode';
+import { stopNodeMetricsSampling } from './ipc/nodeMetricsChannel';
 import { showInstallerLaunchFailure } from './utils/showInstallerLaunchFailure';
 import { buildAppMenus } from './utils/buildAppMenus';
 import { getLocale } from './utils/getLocale';
@@ -105,6 +106,7 @@ registerShellIpc();
 const safeExit = async () => {
   await closeDappBrowser();
   pauseActiveDownloads();
+  stopNodeMetricsSampling();
 
   const exitCode =
     (mainWindow as any).daedalusExitCode !== undefined

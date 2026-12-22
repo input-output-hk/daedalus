@@ -40,20 +40,46 @@ export type NodeMetricName = (typeof NODE_METRIC_NAMES)[number];
 
 export type NodeMetricValues = Partial<Record<NodeMetricName, number>>;
 
+// One successful read of the node's metrics.
+export type NodeMetricsSample = {
+  // When the main process received the reading, in milliseconds since the
+  // Unix epoch.
+  takenAt: number;
+  metrics: NodeMetricValues;
+  // The largest block body the node's Shelley genesis allows, in bytes, or
+  // null when it could not be read.
+  maxBlockBodySize: number | null;
+  // How long before `takenAt` the slot of the node's tip began, in seconds,
+  // or null when the tip or the genesis could not be read.
+  tipAgeSeconds: number | null;
+};
+
 export type NodeMetricsReading =
-  | {
-      status: 'ok';
-      // When the main process received the reading, in milliseconds since
-      // the Unix epoch.
-      takenAt: number;
-      metrics: NodeMetricValues;
-      // The largest block body the node's Shelley genesis allows, in bytes,
-      // or null when it could not be read.
-      maxBlockBodySize: number | null;
-    }
+  | ({ status: 'ok' } & NodeMetricsSample)
   | {
       status: 'unavailable';
       // `not-configured`: the build names no metrics port. `unreachable`: the
       // node did not answer, or answered with something other than metrics.
       reason: 'not-configured' | 'unreachable';
     };
+
+// `reading`: the node answered the last read, or none has come back yet.
+// `not-configured`: the build names no metrics port. `unreachable`: the node
+// did not answer the last read.
+export type NodeMetricsStatus = 'reading' | 'not-configured' | 'unreachable';
+
+export type NodeMetricsRequest = {
+  // The `takenAt` of the newest reading the renderer holds, or null when it
+  // holds none.
+  after: number | null;
+};
+
+export type NodeMetricsReply = {
+  status: NodeMetricsStatus;
+  // Whether the readings follow on from the one the request names. When they
+  // do not, they are all that the main process holds, and replace any the
+  // renderer has.
+  continues: boolean;
+  // Oldest first.
+  readings: Array<NodeMetricsSample>;
+};

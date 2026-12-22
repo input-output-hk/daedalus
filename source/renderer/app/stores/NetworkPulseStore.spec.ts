@@ -1,6 +1,8 @@
 import NetworkPulseStore from './NetworkPulseStore';
 import { nodeMetricsChannel } from '../ipc/nodeMetricsChannel';
-import { PULSE_POLL_MS } from '../utils/networkPulse';
+import { PULSE_POLL_MS, PULSE_WINDOW_MS } from '../utils/networkPulse';
+import { createNodeMetricsSampler } from '../../../main/utils/nodeMetricsSampler';
+import type { NodeMetricsReading } from '../../../common/types/node-metrics.types';
 import type { StoresMap } from './index';
 
 jest.mock('../ipc/nodeMetricsChannel', () => ({
@@ -9,12 +11,22 @@ jest.mock('../ipc/nodeMetricsChannel', () => ({
 
 const request = nodeMetricsChannel.request as jest.Mock;
 
-const reading = (takenAt: number, blockNum: number) => ({
-  status: 'ok',
+const sampleAt = (takenAt: number, blockNum: number) => ({
   takenAt,
   maxBlockBodySize: 90112,
+  tipAgeSeconds: null,
   metrics: { node_start_time: 1, blockNum },
 });
+
+// A reply holding one reading that follows the one asked after.
+const reply = (sample: object) => ({
+  status: 'reading',
+  continues: true,
+  readings: [sample],
+});
+
+const reading = (takenAt: number, blockNum: number) =>
+  reply(sampleAt(takenAt, blockNum));
 
 const createStore = (extraParameters: Record<string, unknown> = {}) => {
   const store = new NetworkPulseStore({} as any, {} as any, {} as any);
@@ -82,6 +94,24 @@ describe('NetworkPulseStore', () => {
     store.teardown();
   });
 
+  it('says the node is catching up while it adds a few old blocks', async () => {
+    let index = 0;
+    request.mockImplementation(async () => {
+      index += 1;
+      return reply({
+        ...sampleAt(1000 + index * 2000, 100 + index),
+        tipAgeSeconds: 5000,
+      });
+    });
+    const store = createStore();
+    store.setup();
+    await settle();
+    jest.advanceTimersByTime(PULSE_POLL_MS);
+    await settle();
+    expect(store.isCatchingUp).toBe(true);
+    store.teardown();
+  });
+
   it('keeps when the transaction counter last rose, beyond the window', async () => {
     const counts = [100, 100, 130, 130];
     let index = 0;
@@ -89,10 +119,10 @@ describe('NetworkPulseStore', () => {
       const takenAt = index === 3 ? 400000 : 1000 + index * 2000;
       const cumulativeTxs = counts[index];
       index += 1;
-      return {
-        ...reading(takenAt, 7),
+      return reply({
+        ...sampleAt(takenAt, 7),
         metrics: { node_start_time: 1, blockNum: 7, cumulativeTxs },
-      };
+      });
     });
     const store = createStore();
     store.setup();
@@ -119,10 +149,10 @@ describe('NetworkPulseStore', () => {
       const takenAt = times[index];
       const cumulativeTxs = counts[index];
       index += 1;
-      return {
-        ...reading(takenAt, 7),
+      return reply({
+        ...sampleAt(takenAt, 7),
         metrics: { node_start_time: 1, blockNum: 7, cumulativeTxs },
-      };
+      });
     });
     const store = createStore();
     store.setup();
@@ -179,8 +209,9 @@ describe('NetworkPulseStore', () => {
   it('reports a build without a metrics port and a node that does not answer', async () => {
     const store = createStore();
     request.mockResolvedValueOnce({
-      status: 'unavailable',
-      reason: 'not-configured',
+      status: 'not-configured',
+      continues: false,
+      readings: [],
     });
     store.setup();
     await settle();
@@ -262,4 +293,182 @@ describe('NetworkPulseStore', () => {
       store.teardown();
     }
   );
+});
+
+describe('NetworkPulseStore with the main process sampler', () => {
+  const originalIsDojo = global.isDojo;
+  let sampler: ReturnType<typeof createNodeMetricsSampler>;
+  let clockOffset: number;
+  let reads: number;
+  let unreachable: boolean;
+  const stores: Array<NetworkPulseStore> = [];
+
+  // One transaction of 100 bytes a second.
+  const read = async (): Promise<NodeMetricsReading> => {
+    if (unreachable) return { status: 'unavailable', reason: 'unreachable' };
+    reads += 1;
+    return {
+      status: 'ok',
+      ...sampleAt(Date.now() + clockOffset, 7),
+      metrics: {
+        node_start_time: 1,
+        blockNum: 7,
+        cumulativeTxs: reads * 2,
+        cumulativeTxBytes: reads * 200,
+      },
+    };
+  };
+
+  // Runs the sampler for this long, leaving each read to resolve.
+  const run = async (ms: number) => {
+    for (let passed = 0; passed < ms; passed += PULSE_POLL_MS) {
+      jest.advanceTimersByTime(PULSE_POLL_MS);
+      await settle();
+    }
+  };
+
+  // A store whose own timer never fires, as in a throttled window: it asks
+  // only when told to.
+  const openThrottledStore = async () => {
+    const store = createStore();
+    stores.push(store);
+    store.setup();
+    clearInterval(store._pollTimer);
+    await settle();
+    return store;
+  };
+
+  const ask = async (store: NetworkPulseStore) => {
+    await store._read();
+  };
+
+  const times = (store: NetworkPulseStore) =>
+    store.samples.map(({ takenAt }) => takenAt);
+  const heldByMain = () =>
+    sampler.readingsAfter(null).readings.map(({ takenAt }) => takenAt);
+
+  beforeEach(async () => {
+    global.isDojo = true;
+    jest.useFakeTimers();
+    jest.setSystemTime(1_000_000);
+    clockOffset = 0;
+    reads = 0;
+    unreachable = false;
+    sampler = createNodeMetricsSampler(read);
+    request.mockReset();
+    request.mockImplementation(async ({ after }) =>
+      sampler.readingsAfter(after)
+    );
+    sampler.start();
+    await settle();
+  });
+
+  afterEach(() => {
+    stores.splice(0).forEach((store) => store.teardown());
+    sampler.stop();
+    global.isDojo = originalIsDojo;
+    jest.useRealTimers();
+  });
+
+  it('catches up on every reading taken while it did not ask', async () => {
+    const store = await openThrottledStore();
+    expect(store.samples).toHaveLength(1);
+    await run(60000);
+    await ask(store);
+    expect(store.samples).toHaveLength(31);
+    expect(times(store)).toEqual(heldByMain());
+    expect(store.throughput).toMatchObject({
+      seconds: 60,
+      transactions: 60,
+      bytes: 6000,
+    });
+    expect(store.lastTransactionsAt).toBe(1_060_000);
+    expect(store.maxBlockBodySize).toBe(90112);
+  });
+
+  it('asks for the readings after its newest', async () => {
+    const store = await openThrottledStore();
+    await run(10000);
+    await ask(store);
+    await ask(store);
+    expect(request.mock.calls.map(([{ after }]) => after)).toEqual([
+      null,
+      1_000_000,
+      1_010_000,
+    ]);
+  });
+
+  it('adds no reading twice when it asks again', async () => {
+    const store = await openThrottledStore();
+    await run(10000);
+    await ask(store);
+    await ask(store);
+    await run(PULSE_POLL_MS);
+    await ask(store);
+    expect(times(store)).toEqual(heldByMain());
+    expect(store.samples).toHaveLength(7);
+  });
+
+  it('gives a reloaded window every reading held', async () => {
+    await run(20000);
+    const store = await openThrottledStore();
+    expect(times(store)).toEqual(heldByMain());
+    expect(store.samples).toHaveLength(11);
+  });
+
+  it('holds the window after asking for longer than it', async () => {
+    const store = await openThrottledStore();
+    await run(PULSE_WINDOW_MS * 2);
+    await ask(store);
+    expect(times(store)).toEqual(heldByMain());
+    expect(store.samples).toHaveLength(PULSE_WINDOW_MS / PULSE_POLL_MS + 1);
+  });
+
+  it.each([
+    ['further than the time since it asked', -60000],
+    ['less than the time since it asked', -5500],
+  ])(
+    'starts again with main when the clock steps back %s',
+    async (_case, step) => {
+      const store = await openThrottledStore();
+      await run(10000);
+      await ask(store);
+      clockOffset = step;
+      await run(20000);
+      await ask(store);
+      expect(times(store)).toEqual(heldByMain());
+      expect(store.samples).toHaveLength(10);
+      expect(store.latestReadingAt).toBe(1_030_000 + step);
+      await ask(store);
+      expect(times(store)).toEqual(heldByMain());
+    }
+  );
+
+  it('drops the readings main dropped when the clock stepped back unseen', async () => {
+    const store = await openThrottledStore();
+    await run(10000);
+    await ask(store);
+    await run(10000);
+    // The first reading after the step is still later than the newest the
+    // store holds.
+    clockOffset = -3000;
+    await run(10000);
+    await ask(store);
+    expect(times(store)).toEqual(heldByMain());
+    expect(store.samples).toHaveLength(5);
+  });
+
+  it('shows the status of the last read and keeps its readings', async () => {
+    const store = await openThrottledStore();
+    unreachable = true;
+    await run(PULSE_POLL_MS);
+    await ask(store);
+    expect(store.status).toBe('unreachable');
+    expect(store.samples).toHaveLength(1);
+    unreachable = false;
+    await run(PULSE_POLL_MS);
+    await ask(store);
+    expect(store.status).toBe('reading');
+    expect(store.samples).toHaveLength(2);
+  });
 });
