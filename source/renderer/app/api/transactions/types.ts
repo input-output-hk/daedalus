@@ -55,6 +55,8 @@ export type Transaction = {
   inputs: Array<TransactionInputs>;
   outputs: Array<TransactionOutputs>;
   withdrawals: Array<TransactionWithdrawals>;
+  // Sent by a wallet that knows the Dijkstra era; an older one omits it.
+  direct_deposits?: Array<ApiDirectDeposit>;
   collateral?: Array<TransactionInputs>;
   collateral_outputs?: Array<TransactionOutputs>;
   script_validity?: 'valid' | 'invalid' | null;
@@ -82,6 +84,14 @@ export type TransactionOutputs = {
 export type TransactionWithdrawals = {
   stake_address: string;
   amount: TransactionAmount;
+};
+export type ApiDirectDeposit = {
+  stake_address: string;
+  amount: TransactionAmount;
+  ours: boolean;
+  // The body that declares the deposit: the transaction's own, or that of one
+  // of its sub-transactions.
+  level: 'top' | { sub_transaction: string };
 };
 export type TransactionWithdrawalType = 'self' | Array<string>;
 export type TransactionState =

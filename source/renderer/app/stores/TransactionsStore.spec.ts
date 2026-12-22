@@ -312,6 +312,54 @@ describe('TransactionsStore durable submissions', () => {
     expect(JSON.stringify(saved)).toBe(persisted);
   });
 
+  it('filters a direct deposit by whether tokens reach the wallet with it', async () => {
+    global.cip30Enabled = false;
+    // Tokens arrive too, so the row keeps its own amount of zero rather than
+    // the deposit's. Only the wallet's addresses can tell.
+    const withTokens = backendTransaction({
+      id: 'cd'.repeat(32),
+      type: 'income',
+      amount: new BigNumber(0),
+      assets: [
+        {
+          policyId: 'policy',
+          assetName: '41',
+          uniqueId: 'policy41',
+          quantity: new BigNumber(1),
+          address: 'addr_test1',
+        },
+      ],
+      directDeposits: [
+        { stakeAddress: 'stake_own', amount: new BigNumber(10), ours: true },
+      ],
+    });
+    const other = backendTransaction({
+      id: 'ef'.repeat(32),
+      type: 'income',
+      amount: new BigNumber(6),
+    });
+    const history = harness(
+      {},
+      jest
+        .fn()
+        .mockResolvedValue({ transactions: [withTokens, other], total: 2 })
+    );
+    Object.assign((history.transactions as any).stores.addresses, {
+      isInternalAddress: (address: string) => address === 'addr_test1',
+    });
+    await history.transactions._refreshTransactionData();
+    await Promise.all([
+      history.recentRequest.promise,
+      history.allRequest.promise,
+    ]);
+    expect(history.transactions.defaultFilterOptions.toAmount).toBe('6');
+    history.transactions._filterOptionsForWallets = {
+      [walletId]: { fromAmount: '5' },
+    };
+    expect(history.transactions.allFiltered).toEqual([other]);
+    expect(history.transactions.recentFiltered).toEqual([other]);
+  });
+
   it('restores, merges and confirms one dismissed placeholder without guessing on errors', async () => {
     const saved: Record<string, SubmissionTransactionsData> = {};
     const first = harness(saved);

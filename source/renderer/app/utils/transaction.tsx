@@ -13,14 +13,24 @@ import type {
 import type { TransactionFilterOptionsType } from '../stores/TransactionsStore';
 import { DateRangeTypes } from '../stores/TransactionsStore';
 import { formattedWalletAmount } from './formatters';
+import { getReceivedDirectDeposit } from './directDeposits';
 
 const cbor = require('cbor');
 
 const bs58 = require('bs58');
 
 const AMOUNT_RAW_LENGTH_LIMIT = 10;
+// The amount the transaction list shows a transaction with.
+const listedAmount = (
+  transaction: WalletTransaction,
+  isInternalAddress?: (address: string) => boolean
+) =>
+  getReceivedDirectDeposit(transaction, isInternalAddress) ||
+  transaction.amount;
+
 export const generateFilterOptions = (
-  transactions: Array<WalletTransaction>
+  transactions: Array<WalletTransaction>,
+  isInternalAddress?: (address: string) => boolean
 ) => {
   const dates = transactions
     .filter(({ date }) => !!date)
@@ -29,7 +39,9 @@ export const generateFilterOptions = (
     .filter(
       ({ amountIsKnown }) => !global.cip30Enabled || amountIsKnown !== false
     )
-    .map(({ amount }) => amount.absoluteValue());
+    .map((transaction) =>
+      listedAmount(transaction, isInternalAddress).absoluteValue()
+    );
   const dateRange = DateRangeTypes.CUSTOM;
   const fromDate =
     dates.length > 0 ? moment(Math.min(...dates)).format('YYYY-MM-DD') : '';
@@ -73,7 +85,8 @@ export const isTransactionDateInFilterRange = (
 export const isTransactionAmountInFilterRange = (
   fromAmount: string,
   toAmount: string,
-  transaction: WalletTransaction
+  transaction: WalletTransaction,
+  isInternalAddress?: (address: string) => boolean
 ) => {
   if (
     global.cip30Enabled &&
@@ -81,7 +94,7 @@ export const isTransactionAmountInFilterRange = (
     (fromAmount || toAmount)
   )
     return false;
-  const { amount } = transaction;
+  const amount = listedAmount(transaction, isInternalAddress);
   const min =
     fromAmount === '.' || fromAmount === ''
       ? new BigNumber(0)
@@ -126,7 +139,8 @@ export const isTransactionTitleInFilterRange = (
 };
 export const isTransactionInFilterRange = (
   filterOptions: TransactionFilterOptionsType | null | undefined,
-  transaction: WalletTransaction
+  transaction: WalletTransaction,
+  isInternalAddress?: (address: string) => boolean
 ) => {
   const {
     searchTerm = '',
@@ -140,7 +154,12 @@ export const isTransactionInFilterRange = (
   return !!(
     isTransactionTitleInFilterRange(searchTerm, transaction) &&
     isTransactionDateInFilterRange(fromDate, toDate, transaction) &&
-    isTransactionAmountInFilterRange(fromAmount, toAmount, transaction) &&
+    isTransactionAmountInFilterRange(
+      fromAmount,
+      toAmount,
+      transaction,
+      isInternalAddress
+    ) &&
     isTransactionTypeInFilterRange(
       incomingChecked,
       outgoingChecked,

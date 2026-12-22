@@ -25,6 +25,18 @@ export const TransactionTypes: EnumMap<string, TransactionType> = {
   VOTE: 'vote',
 };
 export const TransactionWithdrawal = 'self' as const;
+// A direct deposit into a stake address. It is no part of the transaction's
+// amount. A sub-transaction's deposit is listed both in its own history entry
+// and in that of the transaction carrying it, so it must not be summed across
+// entries.
+export type DirectDeposit = {
+  stakeAddress: string;
+  amount: BigNumber;
+  // Whether the stake address is one of the wallet's.
+  ours: boolean;
+  // Unset when the transaction's own body declares the deposit.
+  subTransactionId?: string;
+};
 export class WalletTransaction {
   @observable
   id = '';
@@ -50,6 +62,8 @@ export class WalletTransaction {
     to: [],
     withdrawals: [],
   };
+  @observable
+  directDeposits?: Array<DirectDeposit>;
   @observable
   state: TransactionState;
   @observable
@@ -88,6 +102,7 @@ export class WalletTransaction {
     assets: Tokens;
     description: string;
     addresses: TransactionAddresses;
+    directDeposits?: Array<DirectDeposit>;
     state: TransactionState;
     confirmations: number;
     slotNumber: number | null | undefined;

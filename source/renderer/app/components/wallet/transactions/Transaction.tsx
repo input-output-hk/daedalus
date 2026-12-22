@@ -32,6 +32,8 @@ import AssetAmount from '../../assets/AssetAmount';
 import { filterAssets } from '../../../utils/assets';
 import { DiscreetWalletAmount } from '../../../features/discreet-mode';
 import TransactionStopwatch from './TransactionStopwatch';
+import NetworkPulseInfo from '../../network-pulse/NetworkPulseInfo';
+import { getReceivedDirectDeposit } from '../../../utils/directDeposits';
 
 /* eslint-disable consistent-return */
 const messages = defineMessages({
@@ -149,6 +151,37 @@ const messages = defineMessages({
     id: 'wallet.transaction.deposit',
     defaultMessage: '!!!Deposit',
     description: 'Deposit',
+  },
+  directDeposits: {
+    id: 'wallet.transaction.directDeposits',
+    defaultMessage: '!!!Direct deposits',
+    description:
+      'Heading of the list of deposits a transaction makes straight into stake (reward) addresses, in the expanded transaction details.',
+  },
+  directDepositsInfo: {
+    id: 'wallet.transaction.directDeposits.info',
+    defaultMessage:
+      '!!!A direct deposit adds ada to the reward account of a stake address.',
+    description:
+      'Explanation in the popover behind the info button beside the "Direct deposits" heading.',
+  },
+  directDepositOwn: {
+    id: 'wallet.transaction.directDeposits.own',
+    defaultMessage: '!!!This wallet',
+    description:
+      'Label beside a direct deposit into a stake address that belongs to this wallet.',
+  },
+  directDepositReceived: {
+    id: 'wallet.transaction.directDeposits.received',
+    defaultMessage: '!!!Direct deposit received',
+    description:
+      'Title of a transaction in the list that brought the wallet only a direct deposit into its stake address.',
+  },
+  directDepositSubTransaction: {
+    id: 'wallet.transaction.directDeposits.subTransaction',
+    defaultMessage: '!!!Sub-transaction',
+    description:
+      'Label beside a direct deposit that a sub-transaction of the transaction declares.',
   },
   netWalletChange: {
     id: 'wallet.transaction.netWalletChange',
@@ -573,6 +606,58 @@ export default class Transaction extends Component<Props, State> {
     return <span>{intl.formatMessage(messages.noInputAddressesLabel)}</span>;
   };
 
+  renderDirectDeposits() {
+    const { data, onOpenExternalLink, getUrlByType } = this.props;
+    const { intl } = this.context;
+    if (!data.directDeposits?.length) return null;
+
+    return (
+      <>
+        <div className={styles.directDepositsHeading}>
+          <h2>{intl.formatMessage(messages.directDeposits)}</h2>
+          <NetworkPulseInfo label={intl.formatMessage(messages.directDeposits)}>
+            <p>{intl.formatMessage(messages.directDepositsInfo)}</p>
+          </NetworkPulseInfo>
+        </div>
+        {data.directDeposits.map(
+          ({ stakeAddress, amount, ours, subTransactionId }) => (
+            <div
+              key={`${subTransactionId || 'top'}-${stakeAddress}`}
+              className={styles.addressRow}
+            >
+              <Link
+                onClick={() =>
+                  onOpenExternalLink(getUrlByType('address', stakeAddress))
+                }
+                label={
+                  <WholeSelectionText
+                    className={styles.address}
+                    text={stakeAddress}
+                  />
+                }
+                skin={LinkSkin}
+              />
+              <div className={styles.depositValue}>
+                <DiscreetWalletAmount amount={amount} withCurrency={false} />
+                &nbsp;
+                <span>
+                  {[
+                    intl.formatMessage(globalMessages.adaUnit),
+                    ours && intl.formatMessage(messages.directDepositOwn),
+                    subTransactionId &&
+                      intl.formatMessage(messages.directDepositSubTransaction),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </div>
+            </div>
+          )
+        )}
+      </>
+    );
+  }
+
   render() {
     const {
       data,
@@ -589,6 +674,7 @@ export default class Transaction extends Component<Props, State> {
       onCopyAssetParam,
       sentAt,
       slotLength,
+      isInternalAddress,
     } = this.props;
     const { intl } = this.context;
     const { showConfirmationDialog } = this.state;
@@ -624,9 +710,10 @@ export default class Transaction extends Component<Props, State> {
       : intl.formatMessage(globalMessages.adaUnit);
     const hasTransferAmount =
       global.cip30Enabled && data.transferAmount != null;
-    const displayedAmount = hasTransferAmount
-      ? data.transferAmount
-      : data.amount;
+    const receivedDeposit = getReceivedDirectDeposit(data, isInternalAddress);
+    const displayedAmount =
+      receivedDeposit ||
+      (hasTransferAmount ? data.transferAmount : data.amount);
     const isAmountKnown =
       (!global.cip30Enabled || data.amountIsKnown !== false) &&
       displayedAmount != null;
@@ -653,6 +740,10 @@ export default class Transaction extends Component<Props, State> {
     };
 
     const getTitle = (txType: TransactionType): string => {
+      if (receivedDeposit) {
+        return intl.formatMessage(messages.directDepositReceived);
+      }
+
       if (global.cip30Enabled && data.isSelfTransfer === true) {
         return intl.formatMessage(messages.selfTransfer);
       }
@@ -741,7 +832,7 @@ export default class Transaction extends Component<Props, State> {
                 {!global.cip30Enabled && data.amount && (
                   <div className={styles.amount}>
                     <DiscreetWalletAmount
-                      amount={data.amount}
+                      amount={receivedDeposit || data.amount}
                       withCurrency={false}
                     />
                     <span>{intl.formatMessage(globalMessages.adaUnit)}</span>
@@ -814,6 +905,7 @@ export default class Transaction extends Component<Props, State> {
 
                 <h2>{intl.formatMessage(messages.toAddresses)}</h2>
                 {this.addressesList(get(data, 'addresses.to', []))}
+                {this.renderDirectDeposits()}
 
                 {data.type === TransactionTypes.EXPEND &&
                   !data.fee.isZero() && (

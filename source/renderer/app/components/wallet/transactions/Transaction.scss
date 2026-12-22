@@ -335,6 +335,20 @@
   }
 }
 
+.directDepositsHeading {
+  // The colors the info button reads.
+  --pulse-focus: var(--rp-input-border-color-focus);
+  --pulse-secondary: var(--theme-transactions-list-item-details-color);
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  margin: 20px 0 4px;
+
+  h2 {
+    margin-bottom: 0;
+  }
+}
+
 .transactionFeeValue,
 .depositValue {
   color: var(--theme-transactions-list-item-highlight-color);

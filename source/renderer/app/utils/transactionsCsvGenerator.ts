@@ -77,6 +77,12 @@ const messages = defineMessages({
     defaultMessage: '!!!Withdrawals',
     description: 'Transactions CSV column - Withdrawals',
   },
+  columnDirectDeposits: {
+    id: 'wallet.transactions.csv.column.directDeposits',
+    defaultMessage: '!!!Direct deposits',
+    description:
+      'Transactions CSV column listing the address and amount of each direct deposit',
+  },
   valueTypeSent: {
     id: 'wallet.transactions.csv.value.type.sent',
     defaultMessage: '!!!Sent',
@@ -182,6 +188,11 @@ const transactionsCsvGenerator = async ({
     columns.splice(6, 0, intl.formatMessage(messages.columnTokens));
   }
 
+  // Only a Dojo build's wallet reports direct deposits.
+  if (global.isDojo) {
+    columns.push(intl.formatMessage(messages.columnDirectDeposits));
+  }
+
   const fileContent = [columns];
   transactions.forEach(
     ({
@@ -195,6 +206,7 @@ const transactionsCsvGenerator = async ({
       state,
       assets,
       amountIsKnown,
+      directDeposits = [],
     }: WalletTransaction) => {
       const valueType =
         type === TransactionTypes.EXPEND
@@ -257,6 +269,19 @@ const transactionsCsvGenerator = async ({
 
       if (WALLET_ASSETS_ENABLED) {
         txValues.splice(6, 0, valueTokens);
+      }
+
+      if (global.isDojo) {
+        // Listed one by one and never summed: a sub-transaction's deposit is
+        // on its own row and on the row of the transaction carrying it.
+        txValues.push(
+          directDeposits
+            .map(
+              ({ stakeAddress, amount: deposited }) =>
+                `${stakeAddress} ${formattedWalletAmount(deposited, false)}`
+            )
+            .join('; ')
+        );
       }
 
       fileContent.push(txValues);
