@@ -1,5 +1,11 @@
 # Changelog
 
+## 11.7.1
+
+### Fixes
+
+- Sending: submitting a payment confirmation again while the payment is still being sent, for example by pressing Enter twice in the password field, no longer sends the payment a second time. This affected software wallets from Daedalus 11.6.0. Submitting the voting registration again while it is being sent no longer sends a second registration, and in mainnet packages submitting the stake pool confirmation again no longer sends a second delegation ([PR #3529](https://github.com/input-output-hk/daedalus/pull/3529)).
+
 ## 11.7.0
 
 ### Fixes
