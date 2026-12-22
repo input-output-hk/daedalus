@@ -78,6 +78,32 @@ describe('VotingStore registration transaction', () => {
     expect(fixture.store.transactionId).toBe('registration');
   });
 
+  it.each([false, true])(
+    'sends one registration when the form is submitted again while it runs (CIP-30 %s)',
+    async (cip30Enabled) => {
+      const fixture = buildStore(cip30Enabled);
+      const registration = { amount: 1000000, passphrase: 'password' };
+      await Promise.all([
+        fixture.store._sendTransaction(registration),
+        fixture.store._sendTransaction(registration),
+        new Promise((resolve) => setTimeout(resolve, 2)).then(() =>
+          fixture.store._sendTransaction(registration)
+        ),
+      ]);
+      // One key made, one transaction sent with it, one step taken.
+      expect(fixture.store.prepareVotingData).toHaveBeenCalledTimes(1);
+      expect(fixture.createVotingRegistrationTransaction).toHaveBeenCalledTimes(
+        1
+      );
+      expect(fixture.store._nextRegistrationStep).toHaveBeenCalledTimes(1);
+
+      await fixture.store._sendTransaction(registration);
+      expect(fixture.createVotingRegistrationTransaction).toHaveBeenCalledTimes(
+        2
+      );
+    }
+  );
+
   it('keeps the CIP-30 build outside the store-level lock', async () => {
     const fixture = buildStore(true);
     await fixture.store._sendTransaction({
