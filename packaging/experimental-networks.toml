@@ -58,8 +58,8 @@ ledger-snapshot-encoding = 2
 [dojo.wallet]
 owner = "se7en-labs-inc"
 repo = "cardano-wallet"
-rev = "4eab81db220763b64a35c169a52d1082ea6ababe"
-sha256 = "0ryr6z0zkija0xsdq6z7b5i4sdy9bdhmxr0xi8r9a7vnwnickldg"
+rev = "89fe5efef68a60f478a0455e734aca8191bce517"
+sha256 = "1zyas3dpg0fhhdg4q7s0r16hgb72z7xvla3i652070xnww6hsq1h"
 # The wallet writes its transactions in this format when the node is in
 # Dijkstra: "dijkstra" or "conway". The watchdog gives it to the wallet as
 # CARDANO_WALLET_DIJKSTRA_TX_FORMAT.
