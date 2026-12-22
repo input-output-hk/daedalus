@@ -1,37 +1,13 @@
-// Two inks and a seal on the theme's sheet: ranking blocks in the heading
-// ink, endorser blocks in the action colour, the block height in the test
-// environment label's colours. Every colour is a theme token, so the page
-// follows Dojo, Dark Dojo and every other theme.
+// Ranking blocks in the heading ink, endorser blocks in an accent, late shares
+// in a warning color. Every color is a theme token or mixed from two, and the
+// drawing's class (`brush` or `clean`, chosen in networkPulseDrawing.ts) says
+// which.
 .component {
   --pulse-ink: var(--theme-dialog-title-color);
   --pulse-text: var(--theme-bordered-box-text-color);
-  --pulse-secondary: var(--theme-input-placeholder-color);
-  // Outside the Dojo themes the action colour can sit close to the sheet,
-  // so the second ink is taken halfway toward the heading ink.
-  --pulse-indigo: color-mix(
-    in srgb,
-    var(--theme-button-primary-background-color) 50%,
-    var(--theme-dialog-title-color)
-  );
   --pulse-hairline: var(--theme-dialog-border-color);
   --pulse-sheet: var(--theme-bordered-box-background-color);
-  --pulse-seal: var(--theme-test-environment-label-background-color);
-  --pulse-seal-text: var(--theme-test-environment-label-text-color);
   --pulse-focus: var(--rp-input-border-color-focus);
-  // Elsewhere the warning yellow can be too light for the sheet, or the
-  // warning text colour no warmer than the text, so both are mixed from the
-  // yellow and the heading ink.
-  --pulse-ochre: color-mix(
-    in srgb,
-    var(--theme-staking-stake-pool-saturation-yellow-color) 45%,
-    var(--theme-dialog-title-color)
-  );
-  --pulse-ochre-text: color-mix(
-    in srgb,
-    var(--theme-staking-stake-pool-saturation-yellow-color) 30%,
-    var(--theme-dialog-title-color)
-  );
-  --pulse-error: var(--theme-color-error);
   color: var(--theme-main-body-messages-color);
   font-family: var(--font-regular);
   font-size: 13px;
@@ -43,13 +19,38 @@
   }
 }
 
-// The Dojo themes' action colour is their indigo, and their warning
-// colours their ochre, drawn as they are.
-:global(:root[data-theme='dojo']) .component,
-:global(:root[data-theme='dark-dojo']) .component {
-  --pulse-indigo: var(--theme-button-primary-background-color);
-  --pulse-ochre: var(--theme-staking-stake-pool-saturation-yellow-color);
-  --pulse-ochre-text: var(--theme-transaction-review-warning-color);
+// The Dojo themes: two inks and a seal, their indigo and ochre as they are.
+.brush {
+  --pulse-accent: var(--theme-button-primary-background-color);
+  --pulse-accent-text: var(--theme-button-primary-background-color);
+  --pulse-error: var(--theme-color-error);
+  --pulse-seal: var(--theme-test-environment-label-background-color);
+  --pulse-seal-text: var(--theme-test-environment-label-text-color);
+  --pulse-secondary: var(--theme-input-placeholder-color);
+  --pulse-warning: var(--theme-staking-stake-pool-saturation-yellow-color);
+  --pulse-warning-text: var(--theme-transaction-review-warning-color);
+}
+
+// Every other theme. The accent is the link color, a fifth of the way to the
+// heading ink because on some sheets it falls short of 3:1 alone; text stays
+// in the heading ink. The governance badges' warning and danger colors read
+// on every sheet, and the placeholder color does not, so secondary text is
+// the heading ink thinned.
+.clean {
+  --pulse-accent: color-mix(
+    in srgb,
+    var(--theme-link-main-color) 80%,
+    var(--theme-dialog-title-color)
+  );
+  --pulse-accent-text: var(--theme-dialog-title-color);
+  --pulse-error: var(--theme-gov-badge-danger-color);
+  --pulse-secondary: color-mix(
+    in srgb,
+    var(--theme-dialog-title-color) 92%,
+    transparent
+  );
+  --pulse-warning: var(--theme-gov-badge-warning-color);
+  --pulse-warning-text: var(--theme-gov-badge-warning-color);
 }
 
 .srOnly {
@@ -123,27 +124,36 @@
   padding-top: 2px;
 }
 
-// A rectangle, never a circle, pressed slightly askew.
+// The latest block's number: a plain label, or in the Dojo themes a seal, a
+// rectangle, never a circle, pressed slightly askew.
 .seal {
-  background-color: var(--pulse-seal);
-  background-image: url('../../assets/images/themes/dojo/paper-grain.png');
-  border-radius: 2px;
-  box-shadow:
-    inset 0 0 0 3px var(--pulse-seal),
-    inset 0 0 0 4px color-mix(in srgb, var(--pulse-seal-text) 55%, transparent);
-  color: var(--pulse-seal-text);
+  border: 1px solid var(--pulse-ink);
+  border-radius: 4px;
+  color: var(--pulse-ink);
   display: inline-block;
   font-family: var(--font-semibold);
   font-size: 17px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
   line-height: 1;
-  padding: 9px 12px 10px;
+  padding: 8px 11px 9px;
   position: relative;
+}
+
+.brush .seal {
+  background-color: var(--pulse-seal);
+  background-image: url('../../assets/images/themes/dojo/paper-grain.png');
+  border: 0;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px var(--pulse-seal),
+    inset 0 0 0 4px color-mix(in srgb, var(--pulse-seal-text) 55%, transparent);
+  color: var(--pulse-seal-text);
+  padding: 9px 12px 10px;
   transform: rotate(-0.8deg);
 }
 
-.press {
+.brush .press {
   animation: press 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
@@ -337,7 +347,7 @@
 
 .isLate .figureValue,
 .isLate .figureUnit {
-  color: var(--pulse-ochre-text);
+  color: var(--pulse-warning-text);
 }
 
 .measuring {
@@ -472,7 +482,7 @@
 }
 
 .levelBelow {
-  color: var(--pulse-ochre-text);
+  color: var(--pulse-warning-text);
 }
 
 .levelWell {
@@ -536,7 +546,7 @@
 }
 
 .registerEndorser {
-  color: var(--pulse-indigo);
+  color: var(--pulse-accent-text);
 }
 
 .legend {
@@ -594,8 +604,8 @@
 }
 
 .wetIndigo {
-  fill: var(--pulse-indigo);
-  stroke: var(--pulse-indigo);
+  fill: var(--pulse-accent);
+  stroke: var(--pulse-accent);
 }
 
 .dryBristle {
@@ -696,6 +706,69 @@
   font-size: 12px;
 }
 
+// Flat marks, on whole pixels.
+
+.flat {
+  shape-rendering: crispEdges;
+}
+
+.flatRanking,
+.flatOn {
+  fill: var(--pulse-ink);
+}
+
+.flatEndorser {
+  fill: var(--pulse-accent);
+}
+
+.flatBelow {
+  fill: var(--pulse-warning);
+}
+
+.flatWell {
+  fill: var(--pulse-error);
+}
+
+.flatEmpty {
+  fill: color-mix(in srgb, var(--pulse-ink) 12%, var(--pulse-sheet));
+  stroke: var(--pulse-ink);
+  stroke-width: 2;
+}
+
+.flatUnknown {
+  fill: none;
+  stroke: var(--pulse-ink);
+  stroke-width: 2;
+}
+
+.flatGap {
+  fill: var(--pulse-sheet);
+}
+
+.flatTrack {
+  fill: color-mix(in srgb, var(--pulse-ink) 12%, transparent);
+}
+
+.flatPending {
+  stroke: var(--pulse-secondary);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+}
+
+.flatOn,
+.flatBelow,
+.flatWell {
+  transition: fill 0.2s;
+}
+
+.mark.isNew .flat {
+  animation: flat-in 0.2s ease-out both;
+}
+
+.clean .baseline {
+  stroke: color-mix(in srgb, var(--pulse-ink) 45%, transparent);
+}
+
 // The wash: thin pigment in its own layer under the timeline's strokes. Its
 // strengths are in networkPulseWash.ts.
 
@@ -716,12 +789,18 @@
   will-change: transform;
 }
 
+// Plain bars move with each reading instead, and stay on whole pixels.
+.clean .drift {
+  animation: none;
+  will-change: auto;
+}
+
 .washInk {
   fill: var(--pulse-ink);
 }
 
 .washIndigo {
-  fill: var(--pulse-indigo);
+  fill: var(--pulse-accent);
 }
 
 .washLift {
@@ -737,10 +816,10 @@
   top: 0;
 }
 
-// Motion: an ink-in reveal as the page opens, a mark growing from the line
-// at each arrival, the seal pressed at each block, the timeline drifting
-// left between readings, and the propagation strokes brushed again or
-// re-wetted.
+// The brush drawing's motion: an ink-in reveal as the page opens, a mark
+// growing from the line at each arrival, the seal pressed at each block, the
+// timeline drifting left between readings, and the propagation strokes
+// brushed again or re-wetted.
 
 .ink {
   transform-box: fill-box;
@@ -789,6 +868,12 @@
   animation: rewet 1.7s ease-out both;
   animation-delay: var(--wd, 0ms);
   opacity: 0;
+}
+
+@keyframes flat-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes ink-in {

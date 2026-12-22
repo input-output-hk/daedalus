@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { TestDecorator } from '../../../../../tests/_utils/TestDecorator';
+import { THEMES } from '../../themes';
 import NetworkPulse from './NetworkPulse';
 import {
   BUSY_READING_END,
@@ -15,6 +16,7 @@ import {
   firstMinutePulse,
   pulseReadingProps,
   quietPulse,
+  withEmptyBlock,
   withPropagation,
 } from '../../utils/__fixtures__/networkPulseSamples';
 import type { PulseFixture } from '../../utils/__fixtures__/networkPulseSamples';
@@ -30,20 +32,22 @@ jest.mock(
 
 type PulseProps = Omit<React.ComponentProps<typeof NetworkPulse>, 'intl'>;
 
+const page = (fixture: PulseFixture, props: Partial<PulseProps> = {}) => (
+  <TestDecorator>
+    <NetworkPulse
+      theme={THEMES.DOJO}
+      networkName="Musashi"
+      status="reading"
+      {...pulseReadingProps(fixture)}
+      {...props}
+    />
+  </TestDecorator>
+);
+
 const pulse = (
   fixture: PulseFixture = busyPulse(),
   props: Partial<PulseProps> = {}
-) =>
-  render(
-    <TestDecorator>
-      <NetworkPulse
-        networkName="Musashi"
-        status="reading"
-        {...pulseReadingProps(fixture)}
-        {...props}
-      />
-    </TestDecorator>
-  ).container;
+) => render(page(fixture, props)).container;
 
 const row = (name: string | RegExp) => screen.getByRole('img', { name });
 
@@ -116,7 +120,7 @@ describe('NetworkPulse', () => {
     expect(container).toHaveTextContent('Up to 1,080 blocks');
   });
 
-  it('marks the 5 s share below the line in ochre and under 90 % in vermilion', () => {
+  it('marks the 5 s share below the line in amber and under 90 % in red', () => {
     pulse(withPropagation(busyPulse(), 'below'));
     expect(
       row(
@@ -182,7 +186,9 @@ describe('NetworkPulse', () => {
   it('marks where the readings start while they cover less than the window', () => {
     const container = pulse(firstMinutePulse(BUSY_READING_END));
     expect(container).toHaveTextContent('Readings start');
-    expect(container).toHaveTextContent('1 since readings began 24 s ago');
+    expect(container).toHaveTextContent(
+      '1 block since readings began 24 s ago'
+    );
     expect(container).toHaveTextContent(
       'No endorser blocks certified since readings began'
     );
@@ -276,5 +282,134 @@ describe('NetworkPulse', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'The node is catching up with the chain.'
     );
+  });
+
+  describe('drawing', () => {
+    const DOJO_THEMES = [THEMES.DOJO, THEMES.DARK_DOJO];
+    const OTHER_THEMES = Object.values(THEMES).filter(
+      (theme) => !DOJO_THEMES.includes(theme)
+    );
+    // Textures, gradients, filters and masks: what only the brush draws with.
+    const BRUSHWORK = 'feImage, filter, mask, linearGradient';
+    const mark = (container: HTMLElement, key: string) =>
+      container.querySelector(`[data-mark="${key}"]`);
+    // A mark's visible boxes, without its hit area and the gap round it.
+    const boxes = (container: HTMLElement, key: string) =>
+      Array.from(mark(container, key).querySelectorAll('rect:not(.hit)')).slice(
+        1
+      );
+    const texts = (container: HTMLElement) => ({
+      text: container.textContent,
+      names: Array.from(container.querySelectorAll('[aria-label]')).map(
+        (element) => element.getAttribute('aria-label')
+      ),
+    });
+
+    it.each(DOJO_THEMES)('paints strokes over a wash in %s', (theme) => {
+      const container = pulse(busyPulse(), { theme });
+      expect(container.querySelector('feImage')).not.toBeNull();
+      expect(mark(container, 'b15714').querySelector('path')).not.toBeNull();
+    });
+
+    it.each(OTHER_THEMES)(
+      'draws flat bars without a wash or texture in %s',
+      (theme) => {
+        const container = pulse(busyPulse(), { theme });
+        expect(container.querySelectorAll(BRUSHWORK)).toHaveLength(0);
+        expect(container.querySelectorAll('[data-mark] path')).toHaveLength(0);
+        expect(container.querySelectorAll('[data-mark]')).toHaveLength(25);
+        expect(boxes(container, 'b15714')).toHaveLength(1);
+      }
+    );
+
+    it.each([
+      ['busy', busyPulse({ together: true })],
+      ['quiet', quietPulse(BUSY_READING_END)],
+      ['first minute', firstMinutePulse(BUSY_READING_END)],
+    ])('says the same in both drawings: %s', (_, fixture) => {
+      const brush = texts(pulse(fixture, { theme: THEMES.DOJO }));
+      // Only the legend differs, by its entry for the hatched blocks.
+      const expected = {
+        ...brush,
+        text: brush.text.replace(
+          'with transactionsempty',
+          'with transactionsemptynot known'
+        ),
+      };
+      expect(expected.text).not.toBe(brush.text);
+      cleanup();
+      expect(texts(pulse(fixture, { theme: THEMES.WHITE }))).toEqual(expected);
+    });
+
+    it('changes at once with the theme and keeps the block being described', async () => {
+      const fixture = busyPulse();
+      const { container, rerender } = render(
+        page(fixture, { theme: THEMES.DOJO })
+      );
+      const plot = row(/^Blocks timeline/);
+      fireEvent.keyDown(plot, { key: 'ArrowLeft' });
+      await waitFor(() =>
+        expect(screen.getByText('Block 15,714')).toBeInTheDocument()
+      );
+      rerender(page(fixture, { theme: THEMES.DARK_BLUE }));
+      expect(container.querySelectorAll(BRUSHWORK)).toHaveLength(0);
+      expect(screen.getByText('Block 15,714')).toBeInTheDocument();
+      rerender(page(fixture, { theme: THEMES.DARK_DOJO }));
+      expect(container.querySelector('feImage')).not.toBeNull();
+      expect(screen.getByText('Block 15,714')).toBeInTheDocument();
+    });
+
+    it('tells the kinds of block apart by shape in flat bars', () => {
+      const container = pulse(withEmptyBlock(busyPulse({ together: true })), {
+        theme: THEMES.LIGHT_BLUE,
+      });
+      // With transactions of its own: one solid box, nothing below.
+      expect(boxes(container, 'b15708')).toHaveLength(1);
+      expect(boxes(container, 'b15708')[0]).toHaveClass('flatRanking');
+      expect(mark(container, 'e15708')).toBeNull();
+      // Certifying: a solid box with its endorser block straight below it.
+      const [ranking] = boxes(container, 'b15714');
+      const [endorser] = boxes(container, 'e15714');
+      expect(ranking).toHaveClass('flatRanking');
+      expect(endorser.getAttribute('x')).toBe(ranking.getAttribute('x'));
+      expect(Number(endorser.getAttribute('y'))).toBeGreaterThanOrEqual(
+        Number(ranking.getAttribute('y')) +
+          Number(ranking.getAttribute('height'))
+      );
+      // Empty: an outlined box.
+      expect(boxes(container, 'b15715')).toHaveLength(1);
+      expect(boxes(container, 'b15715')[0]).toHaveClass('flatEmpty');
+      // Without a kind: hatched.
+      expect(boxes(container, 'b15706')).toHaveLength(2);
+      expect(boxes(container, 'b15706')[0].getAttribute('style')).toMatch(
+        /^fill: url\(#.+unknown\);$/
+      );
+    });
+
+    it('counts several blocks since readings began in the plural', () => {
+      const fixture = withEmptyBlock(firstMinutePulse(BUSY_READING_END));
+      expect(pulse(fixture)).toHaveTextContent(
+        /2 blocks since readings began \d+ s ago/
+      );
+    });
+
+    it('explains the wash and the hatched blocks only where they are drawn', async () => {
+      const open = async (theme: string) => {
+        pulse(busyPulse(), { theme });
+        fireEvent.click(
+          screen.getByRole('button', { name: 'About the blocks timeline' })
+        );
+        return screen.findByRole('dialog', {
+          name: 'About the blocks timeline',
+        });
+      };
+      expect(await open(THEMES.DOJO)).toHaveTextContent('The pale wash');
+      expect(screen.getByRole('dialog')).not.toHaveTextContent('hatched');
+      cleanup();
+      expect(await open(THEMES.CARDANO)).not.toHaveTextContent('wash');
+      expect(screen.getByRole('dialog')).toHaveTextContent(
+        'A hatched mark is a block whose contents are not known'
+      );
+    });
   });
 });

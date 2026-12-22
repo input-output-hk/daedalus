@@ -13,15 +13,9 @@ import type {
   PulseFigures,
   PulseThroughput,
 } from '../../utils/networkPulse';
-import { barMark, round2 } from './networkPulseBrush';
-import {
-  BrushStroke,
-  Measured,
-  PIGMENT,
-  STOPS,
-  StrokeGradient,
-  pulseIdPrefix,
-} from './NetworkPulseStroke';
+import { round2 } from './networkPulseBrush';
+import { Measured, pulseIdPrefix } from './NetworkPulseMeasured';
+import type { PulseDrawing } from './networkPulseDrawing';
 import NetworkPulseInfo from './NetworkPulseInfo';
 import {
   formatAgo,
@@ -133,7 +127,7 @@ export const messages = defineMessages({
     id: 'networkPulse.throughput.measuredLegend',
     defaultMessage: '!!!{ratio} × Praos',
     description:
-      'Label at the end of the measured stroke on the throughput bar when it is well above what Praos alone could carry. {ratio} is a number such as "15.7".',
+      'Label at the end of the measured part of the throughput bar when it is well above what Praos alone could carry. {ratio} is a number such as "15.7".',
   },
   barLabel: {
     id: 'networkPulse.throughput.barLabel',
@@ -183,10 +177,11 @@ export const messages = defineMessages({
   },
 });
 
-const BAR = { height: 50, middle: 30, thickness: 14, seed: 41 };
+const BAR = { height: 50, left: 4, middle: 30 };
 
 type Props = {
   intl: Intl;
+  drawing: PulseDrawing;
   throughput: PulseThroughput | null;
   measuredSeconds: number;
   praos: PraosCeiling | null;
@@ -203,15 +198,13 @@ export default class NetworkPulseThroughput extends Component<Props> {
   _id = pulseIdPrefix();
 
   _bar(width: number) {
-    const { intl, throughput, praos } = this.props;
+    const { intl, drawing, throughput, praos } = this.props;
+    const { ThroughputBar } = drawing;
     const measured = throughput ? throughput.bytesPerSecond : 0;
     const praosRate = praos ? praos.bytesPerSecond : null;
     const { scale, timesPraos } = throughputComparison(measured, praosRate);
-    const { middle, thickness } = BAR;
-    const x = (rate: number) => 4 + (rate / scale) * (width - 12);
-    // The dry track runs on from the end of the stroke, so it never shows
-    // through the stroke's lift.
-    const trackFrom = measured > 0 ? x(measured) + 5 : 4;
+    const { left, middle } = BAR;
+    const x = (rate: number) => left + (rate / scale) * (width - 12);
     const praosX = praosRate != null ? x(praosRate) : null;
     const isLabelLeft = praosX != null && praosX > width * 0.6;
     return (
@@ -221,28 +214,13 @@ export default class NetworkPulseThroughput extends Component<Props> {
         aria-hidden="true"
         focusable="false"
       >
-        <defs>
-          <StrokeGradient
-            id={`${this._id}InkRight`}
-            pigment={PIGMENT.ink}
-            direction="right"
-            stops={STOPS.lying}
-          />
-        </defs>
-        {trackFrom < width - 8 && (
-          <path
-            className={styles.dryTrack}
-            d={`M${round2(trackFrom)} ${middle}H${width - 4}`}
-          />
-        )}
-        {measured > 0 && (
-          <g className={styles.mark}>
-            <BrushStroke
-              mark={barMark(4, middle, x(measured) - 4, thickness, BAR.seed)}
-              paint={`url(#${this._id}InkRight)`}
-            />
-          </g>
-        )}
+        <ThroughputBar
+          id={this._id}
+          width={width}
+          x={left}
+          middle={middle}
+          length={measured > 0 ? x(measured) - left : null}
+        />
         {timesPraos != null && (
           <text
             className={styles.barRatio}

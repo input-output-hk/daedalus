@@ -1,23 +1,15 @@
-import React, { Component, createRef } from 'react';
-import type { ReactNode } from 'react';
+import React, { memo } from 'react';
 import classNames from 'classnames';
 import { bristleMark, gesture, standing } from './networkPulseBrush';
 import type { BrushMark } from './networkPulseBrush';
+import type { LegendKind } from './networkPulseDrawing';
 import styles from './NetworkPulse.scss';
-
-// SVG ids (gradients, clip paths, filters, masks) must be unique in the
-// document, so each instance takes its own prefix.
-let nextId = 0;
-export const pulseIdPrefix = (): string => {
-  nextId += 1;
-  return `networkPulse${nextId}`;
-};
 
 // The pigments the strokes are painted in, as theme tokens set on the page.
 export const PIGMENT = {
   ink: 'var(--pulse-ink)',
-  indigo: 'var(--pulse-indigo)',
-  ochre: 'var(--pulse-ochre)',
+  indigo: 'var(--pulse-accent)',
+  ochre: 'var(--pulse-warning)',
   error: 'var(--pulse-error)',
 };
 
@@ -111,96 +103,24 @@ export function BrushStroke({
   );
 }
 
-type MeasuredProps = {
-  className?: string;
-  // The width to draw at until the element has been measured.
-  defaultWidth: number;
-  children: (width: number) => ReactNode;
+// The legend's strokes, one of each kind as it appears on the timeline.
+const glyphMark = (kind: LegendKind): BrushMark => {
+  if (kind === 'empty')
+    return bristleMark(gesture('dry', 13, 8, 5), standing(8, 19, -1));
+  if (kind === 'endorser')
+    return bristleMark(gesture('eb', 17, 8, 9), standing(8, 3, 1));
+  return bristleMark(gesture('ink', 16, 8, 3), standing(8, 19, -1));
 };
-
-type MeasuredState = {
-  width: number;
-};
-
-// Strokes are drawn at the pixel width of their element, so text in them
-// keeps its size; the width is measured and kept in state.
-export class Measured extends Component<MeasuredProps, MeasuredState> {
-  state = { width: this.props.defaultWidth };
-  _element = createRef<HTMLDivElement>();
-  _observer: ResizeObserver | null = null;
-
-  componentDidMount() {
-    this._measure();
-    if (typeof ResizeObserver !== 'undefined' && this._element.current) {
-      this._observer = new ResizeObserver(this._measure);
-      this._observer.observe(this._element.current);
-    } else window.addEventListener('resize', this._measure);
-  }
-
-  componentWillUnmount() {
-    if (this._observer) this._observer.disconnect();
-    else window.removeEventListener('resize', this._measure);
-  }
-
-  _measure = () => {
-    const element = this._element.current;
-    const width = element ? element.clientWidth : 0;
-    if (width > 0 && width !== this.state.width) this.setState({ width });
-  };
-
-  render() {
-    const { className, children } = this.props;
-    return (
-      <div className={className} ref={this._element}>
-        {children(this.state.width)}
-      </div>
-    );
-  }
-}
-
-const GLYPHS = {
-  loaded: bristleMark(gesture('ink', 16, 8, 3), standing(8, 19, -1)),
-  empty: bristleMark(gesture('dry', 13, 8, 5), standing(8, 19, -1)),
-  endorser: bristleMark(gesture('eb', 17, 8, 9), standing(8, 3, 1)),
-};
-const GLYPH_PAINT = {
-  loaded: PIGMENT.ink,
+const GLYPH_PAINT: Record<LegendKind, string | undefined> = {
+  withTransactions: PIGMENT.ink,
   empty: undefined,
   endorser: PIGMENT.indigo,
 };
 
-// The legend's strokes, one of each kind as it appears on the timeline.
-export function LegendGlyph({ kind }: { kind: keyof typeof GLYPHS }) {
-  return (
-    <svg
-      width="16"
-      height="22"
-      viewBox="0 0 16 22"
-      className={styles.glyph}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <BrushStroke
-        mark={GLYPHS[kind]}
-        paint={GLYPH_PAINT[kind]}
-        isIndigo={kind === 'endorser'}
-      />
-    </svg>
-  );
-}
-
-// A dry track: what a propagation row shows while the node has not yet
-// reported its shares.
-export function PendingGlyph() {
-  return (
-    <svg
-      width="26"
-      height="12"
-      viewBox="0 0 26 12"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path className={styles.dryTrack} d="M2 6H24" />
-    </svg>
-  );
-}
+export const BrushLegendGlyph = memo(({ kind }: { kind: LegendKind }) => (
+  <BrushStroke
+    mark={glyphMark(kind)}
+    paint={GLYPH_PAINT[kind]}
+    isIndigo={kind === 'endorser'}
+  />
+));

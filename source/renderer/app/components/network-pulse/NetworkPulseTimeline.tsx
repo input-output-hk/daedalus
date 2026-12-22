@@ -17,19 +17,13 @@ import type {
   PulseTimeline,
 } from '../../utils/networkPulse';
 import { round2 } from './networkPulseBrush';
-import type { BrushKind } from './networkPulseBrush';
-import { markGeometry } from './networkPulseGeometry';
-import type { MarkGeometry } from './networkPulseGeometry';
-import { WASH, washTilePhase } from './networkPulseWash';
-import NetworkPulseWashLayer from './NetworkPulseWashLayer';
-import type { WashLift, WashMark } from './NetworkPulseWashLayer';
-import {
-  BrushStroke,
-  PIGMENT,
-  STOPS,
-  StrokeGradient,
-  pulseIdPrefix,
-} from './NetworkPulseStroke';
+import { pulseIdPrefix } from './NetworkPulseMeasured';
+import type {
+  DrawnMark,
+  PulseDrawing,
+  TimelineArt,
+  TimelineFrame,
+} from './networkPulseDrawing';
 import { POPOVER_THEME } from './NetworkPulseInfo';
 import {
   formatAgo,
@@ -171,19 +165,9 @@ export const messages = defineMessages({
 // endorser register below it, and the axis under both.
 export const TIMELINE = { top: 20, ranking: 100, endorser: 66, height: 212 };
 const BASE = TIMELINE.top + TIMELINE.ranking;
-// Blocks that arrived in one reading stand a stroke's width apart, the
+// Blocks that arrived in one reading stand a mark's width apart, the
 // latest at the reading.
 const LAG_PX = 12;
-const RANKING_WIDTH = { ink: 12.5, dry: 10.5 };
-const ENDORSER_WIDTH = 11;
-// The height each register's wash may reach: short of the limit line above,
-// and just past the axis below.
-const WASH_ROOM = {
-  ranking: TIMELINE.ranking - 2,
-  endorser: TIMELINE.endorser + 2,
-};
-// The new marks' ink-in reveal runs left to right over this long.
-const REVEAL_MS = 520;
 
 const sizeText = (intl: Intl, bytes: number | null) =>
   bytes != null
@@ -243,21 +227,14 @@ const describeTogether = (intl: Intl, block: PulseBlock): string => {
   );
 };
 
-type TimelineMark = {
-  key: string;
-  x: number;
-  // Where the tooltip points: the stroke's tip.
+type TimelineMark = DrawnMark & {
+  // Where the tooltip points: the mark's tip.
   y: number;
-  block: PulseBlock | null;
   certificate: PulseCertificate | null;
   // The mark that lights with this one: a certifying block and its
-  // endorser stroke.
+  // endorser block.
   pair: string | null;
   hit: [number, number];
-  kind: BrushKind;
-  len: number;
-  width: number;
-  seed: number;
 };
 
 type Layout = {
@@ -316,15 +293,12 @@ const layout = (
         certificate,
         pair: `b${certificate.blockNum}`,
         hit: certHits[i],
-        kind: 'eb' as BrushKind,
         len,
-        width: ENDORSER_WIDTH,
-        seed: certificate.blockNum * 7 + 5,
+        blockNum: certificate.blockNum,
       };
     }),
     ...timeline.blocks.map((block, i) => {
       const len = TIMELINE.ranking * rankingStrokeShare(block.bytes, reference);
-      const kind: BrushKind = block.kind === 'empty' ? 'dry' : 'ink';
       return {
         key: `b${block.blockNum}`,
         x: blockXs[i],
@@ -333,10 +307,8 @@ const layout = (
         certificate: null,
         pair: certified.has(block.blockNum) ? `e${block.blockNum}` : null,
         hit: blockHits[i],
-        kind,
         len,
-        width: RANKING_WIDTH[kind === 'dry' ? 'dry' : 'ink'],
-        seed: block.blockNum * 7 + 3,
+        blockNum: block.blockNum,
       };
     }),
   ];
@@ -347,6 +319,7 @@ const layout = (
 
 type Props = {
   intl: Intl;
+  drawing: PulseDrawing;
   width: number;
   timeline: PulseTimeline;
   latestReadingAt: number;
@@ -363,21 +336,16 @@ type State = {
   // The marks of the previous reading, and those new at this one.
   seen: Set<string>;
   fresh: Set<string>;
-  // The page has just opened: every mark inks in, left to right.
+  // The page has just opened.
   isRevealing: boolean;
   // Alternates at each reading, so the drift restarts.
   isFlipped: boolean;
   active: string | null;
 };
 
-type WashProps = {
-  marks: Array<WashMark>;
-  lifts: Array<WashLift>;
-};
-
-// The Blocks timeline: ranking blocks as ink strokes rising from a line,
-// each certified endorser block as an indigo stroke hanging from the block
-// that certified it, the wash behind both, over the last 5 minutes.
+// The Blocks timeline: ranking blocks as marks rising from a line, each
+// certified endorser block as a mark hanging from the block that certified
+// it, over the last 5 minutes.
 export default class NetworkPulseTimeline extends Component<Props, State> {
   state: State = {
     readingAt: null,
@@ -392,11 +360,8 @@ export default class NetworkPulseTimeline extends Component<Props, State> {
   _plot = createRef<HTMLDivElement>();
   _layoutArgs: Array<unknown> = [];
   _layout: Layout | null = null;
-  // The geometry of the marks in the current layout, carried from one layout
-  // to the next for the marks that stay.
-  _geometry = new Map<string, MarkGeometry>();
-  _washArgs: Array<unknown> = [];
-  _wash: WashProps = { marks: [], lifts: [] };
+  _art: TimelineArt | null = null;
+  _artDrawing: PulseDrawing | null = null;
 
   static getDerivedStateFromProps(props: Props, state: State) {
     if (props.latestReadingAt === state.readingAt) return null;
@@ -424,40 +389,18 @@ export default class NetworkPulseTimeline extends Component<Props, State> {
     if (!this._layout || args.some((arg, i) => arg !== this._layoutArgs[i])) {
       this._layoutArgs = args;
       this._layout = layout(timeline, width, latestReadingAt, blockBodyLimit);
-      this._geometry = markGeometry(
-        this._geometry,
-        this._layout.marks,
-        WASH_ROOM
-      );
     }
     return this._layout;
   }
 
-  // The wash's marks and lifts change only with the layout and the new
-  // marks, so the wash is not drawn again on hover or as times tick.
-  _getWash(current: Layout): WashProps {
-    const { fresh } = this.state;
-    const args = [current, fresh];
-    if (args.every((arg, i) => arg === this._washArgs[i])) return this._wash;
-    this._washArgs = args;
-    this._wash = {
-      marks: current.marks.map(({ key, kind, x, len }) => ({
-        key,
-        kind: kind === 'bar' ? 'ink' : kind,
-        x,
-        len,
-        lean: this._geometry.get(key).lean,
-        shape: this._geometry.get(key).wash,
-        isFresh: fresh.has(key),
-      })),
-      lifts: current.marks.map(({ key, kind, x }) => ({
-        key,
-        x,
-        y: kind === 'eb' ? BASE + 1 : BASE,
-        d: this._geometry.get(key).outline,
-      })),
-    };
-    return this._wash;
+  // The timeline's drawing, started afresh when the theme brings another.
+  _getArt(): TimelineArt {
+    const { drawing } = this.props;
+    if (!this._art || this._artDrawing !== drawing) {
+      this._artDrawing = drawing;
+      this._art = drawing.timelineArt();
+    }
+    return this._art;
   }
 
   _activate = (key: string | null) => this.setState({ active: key });
@@ -654,26 +597,22 @@ export default class NetworkPulseTimeline extends Component<Props, State> {
     );
   }
 
-  _mark(mark: TimelineMark, activeKeys: Set<string | null>) {
-    const { width } = this.props;
-    const { fresh } = this.state;
-    const isEndorser = mark.kind === 'eb';
-    const { brush } = this._geometry.get(mark.key);
-    let paint: string | undefined = `url(#${this._id}InkUp)`;
-    if (isEndorser) paint = `url(#${this._id}IndigoDown)`;
-    else if (mark.kind === 'dry') paint = undefined;
-    const delay = { '--d': `${Math.round((mark.x / width) * REVEAL_MS)}ms` };
+  _mark(
+    mark: TimelineMark,
+    activeKeys: Set<string | null>,
+    art: TimelineArt,
+    frame: TimelineFrame
+  ) {
+    const isEndorser = mark.block == null;
     return (
       <g
         key={mark.key}
         className={classNames(
           styles.mark,
           isEndorser ? styles.down : styles.up,
-          mark.block && mark.block.kind === 'unknown' && styles.unknown,
-          fresh.has(mark.key) && styles.isNew,
+          frame.fresh.has(mark.key) && styles.isNew,
           activeKeys.has(mark.key) && styles.active
         )}
-        style={delay as React.CSSProperties}
         data-mark={mark.key}
         onMouseEnter={this._onMarkEnter}
         onMouseLeave={this._onMarkLeave}
@@ -685,24 +624,29 @@ export default class NetworkPulseTimeline extends Component<Props, State> {
           width={round2(mark.hit[0] + mark.hit[1])}
           height={isEndorser ? TIMELINE.endorser : TIMELINE.ranking + 6}
         />
-        <g className={styles.ink}>
-          <g
-            transform={`translate(${round2(mark.x)} ${
-              isEndorser ? BASE + 1 : BASE
-            })`}
-          >
-            <BrushStroke mark={brush} paint={paint} isIndigo={isEndorser} />
-          </g>
-        </g>
+        {art.mark(mark, frame)}
       </g>
     );
   }
 
   render() {
     const { width, label, readingsSince } = this.props;
-    const { isRevealing, isFlipped, active } = this.state;
+    const { fresh, isRevealing, isFlipped, active } = this.state;
     const current = this._getLayout();
-    const wash = this._getWash(current);
+    const art = this._getArt();
+    const frame: TimelineFrame = {
+      id: this._id,
+      width,
+      height: TIMELINE.height,
+      base: BASE,
+      ranking: TIMELINE.ranking,
+      endorser: TIMELINE.endorser,
+      marks: current.marks,
+      fresh,
+      fixedX: current.x(0),
+    };
+    const endorser = art.paintOrder(current.marks.filter((m) => !m.block));
+    const ranking = art.paintOrder(current.marks.filter((m) => m.block));
     const activeMark = current.marks.find(({ key }) => key === active);
     // The mark and its pair light together.
     const activeKeys = new Set(
@@ -714,9 +658,6 @@ export default class NetworkPulseTimeline extends Component<Props, State> {
         '--drift': `${round2(-PULSE_POLL_MS * current.pxPerMs)}px`,
       } as React.CSSProperties,
     };
-    // The texture tiles are anchored to a fixed moment, so the texture
-    // under a mark moves with it.
-    const phase = washTilePhase(current.x(0));
     const getReferenceClientRect = () => {
       const plot = this._plot.current;
       const rect = plot
@@ -773,26 +714,20 @@ export default class NetworkPulseTimeline extends Component<Props, State> {
           onKeyDown={this._onKeyDown}
           onBlur={this._onBlur}
         >
-          <div
-            className={styles.washLayer}
-            style={activeMark ? { opacity: WASH.hover } : undefined}
-            aria-hidden="true"
-          >
+          {art.backdrop && (
             <div
-              className={classNames(styles.drift, drift.className)}
-              style={drift.style}
+              className={styles.washLayer}
+              style={activeMark ? { opacity: art.backdropDimmed } : undefined}
+              aria-hidden="true"
             >
-              <NetworkPulseWashLayer
-                idPrefix={`${this._id}wash`}
-                width={width}
-                height={TIMELINE.height}
-                base={BASE}
-                phase={phase}
-                marks={wash.marks}
-                lifts={wash.lifts}
-              />
+              <div
+                className={classNames(styles.drift, drift.className)}
+                style={drift.style}
+              >
+                {art.backdrop(frame)}
+              </div>
             </div>
-          </div>
+          )}
           <svg
             width={width}
             height={TIMELINE.height}
@@ -800,18 +735,7 @@ export default class NetworkPulseTimeline extends Component<Props, State> {
             focusable="false"
           >
             <defs>
-              <StrokeGradient
-                id={`${this._id}InkUp`}
-                pigment={PIGMENT.ink}
-                direction="up"
-                stops={STOPS.rising}
-              />
-              <StrokeGradient
-                id={`${this._id}IndigoDown`}
-                pigment={PIGMENT.indigo}
-                direction="down"
-                stops={STOPS.hanging}
-              />
+              {art.defs(frame)}
               <clipPath id={`${this._id}clip`}>
                 <rect x="0" y="0" width={width} height={TIMELINE.height} />
               </clipPath>
@@ -833,12 +757,9 @@ export default class NetworkPulseTimeline extends Component<Props, State> {
               >
                 {readingsSince != null &&
                   this._readingsStart(current.x(readingsSince))}
-                {current.marks
-                  .filter(({ kind }) => kind === 'eb')
-                  .map((mark) => this._mark(mark, activeKeys))}
-                {current.marks
-                  .filter(({ kind }) => kind !== 'eb')
-                  .map((mark) => this._mark(mark, activeKeys))}
+                {[...endorser, ...ranking].map((mark) =>
+                  this._mark(mark, activeKeys, art, frame)
+                )}
               </g>
             </g>
           </svg>

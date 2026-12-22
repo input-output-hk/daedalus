@@ -379,6 +379,29 @@ export const withPropagation = (
   return { ...fixture, samples };
 };
 
+// The same readings, one earlier, followed by one in which an empty block
+// arrived.
+export const withEmptyBlock = (fixture: PulseFixture): PulseFixture => {
+  const latest = fixture.samples[fixture.samples.length - 1];
+  return {
+    ...fixture,
+    samples: [
+      ...fixture.samples.map((sample) => ({
+        ...sample,
+        takenAt: sample.takenAt - PULSE_POLL_MS,
+      })),
+      {
+        takenAt: latest.takenAt,
+        metrics: {
+          ...latest.metrics,
+          blockNum: latest.metrics.blockNum + 1,
+          blockfetchclient_blocksize: 865,
+        },
+      },
+    ],
+  };
+};
+
 // Musashi's genesis block body limit, and its slot length and active slot
 // coefficient: one block every 20 s on average.
 export const MUSASHI_BLOCK_BODY_LIMIT = 90112;

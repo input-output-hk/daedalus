@@ -15,16 +15,9 @@ import type {
   PropagationLevel,
   PulsePropagation,
 } from '../../utils/networkPulse';
-import { barMark, barOutline, round2 } from './networkPulseBrush';
-import {
-  BrushStroke,
-  Measured,
-  PIGMENT,
-  PendingGlyph,
-  STOPS,
-  StrokeGradient,
-  pulseIdPrefix,
-} from './NetworkPulseStroke';
+import { round2 } from './networkPulseBrush';
+import { Measured, pulseIdPrefix } from './NetworkPulseMeasured';
+import type { PulseDrawing } from './networkPulseDrawing';
 import NetworkPulseInfo from './NetworkPulseInfo';
 import { formatShare, messages as unitMessages } from './networkPulseFormat';
 import styles from './NetworkPulse.scss';
@@ -52,9 +45,9 @@ export const messages = defineMessages({
   aboutLine: {
     id: 'networkPulse.propagation.aboutLine',
     defaultMessage:
-      "!!!Cardano's timing is designed for a block to reach about {line} % of the network within {seconds} s, and the line on the {seconds} s row marks that figure. When the {seconds} s share falls below it, its stroke and figure turn ochre; under {wellBelow} % (a threshold Daedalus sets), they turn vermilion. The latest block's figure turns ochre when it took more than {seconds} s.",
+      "!!!Cardano's timing is designed for a block to reach about {line} % of the network within {seconds} s, and the line on the {seconds} s row marks that figure. When the {seconds} s share falls below it, its bar and figure turn amber; under {wellBelow} % (a threshold Daedalus sets), they turn red. The latest block's figure turns amber when it took more than {seconds} s.",
     description:
-      'Second paragraph of the propagation popover. {line} and {wellBelow} are percentages such as "95" and "90"; {seconds} is a number of seconds such as "5". Ochre and vermilion are the colours the stroke and figure turn.',
+      'Second paragraph of the propagation popover. {line} and {wellBelow} are percentages such as "95" and "90"; {seconds} is a number of seconds such as "5". Amber and red are the colors the bar and figure turn.',
   },
   aboutNode: {
     id: 'networkPulse.propagation.aboutNode',
@@ -140,18 +133,11 @@ export const messages = defineMessages({
   },
 });
 
-const ROW = { height: 18, middle: 9, thickness: 6.5, seed: 61 };
-// The end of every stroke re-wets at each new block, row after row.
-const REWET_STAGGER_MS = 140;
-
-const LEVEL_PIGMENT: Record<PropagationLevel, string> = {
-  on: PIGMENT.ink,
-  below: PIGMENT.ochre,
-  well: PIGMENT.error,
-};
+const ROW = { height: 18, left: 3, middle: 9 };
 
 type Props = {
   intl: Intl;
+  drawing: PulseDrawing;
   propagation: PulsePropagation;
   latestReadingAt: number;
   blockNum: number | null;
@@ -162,11 +148,10 @@ type State = {
   level: PropagationLevel | null;
   five: number | null;
   blockNum: number | null;
-  // The level changed at this reading: the 5 s stroke is brushed again in
-  // its new pigment over the old one as it fades.
-  rebrush: { level: PropagationLevel; five: number } | null;
-  // A new block arrived at this reading: the strokes re-wet.
-  rewetAt: number | null;
+  // The 5 s row before this reading, when its level has changed.
+  previous: { level: PropagationLevel; five: number } | null;
+  // This reading, when a new block arrived at it.
+  newBlockAt: number | null;
 };
 
 type Row = {
@@ -182,8 +167,8 @@ export default class NetworkPulsePropagation extends Component<Props, State> {
     level: null,
     five: null,
     blockNum: null,
-    rebrush: null,
-    rewetAt: null,
+    previous: null,
+    newBlockAt: null,
   };
 
   _id = pulseIdPrefix();
@@ -198,7 +183,7 @@ export default class NetworkPulsePropagation extends Component<Props, State> {
       level,
       five,
       blockNum: props.blockNum,
-      rebrush:
+      previous:
         !isFirst &&
         state.level != null &&
         state.five != null &&
@@ -206,7 +191,7 @@ export default class NetworkPulsePropagation extends Component<Props, State> {
         level !== state.level
           ? { level: state.level, five: state.five }
           : null,
-      rewetAt:
+      newBlockAt:
         !isFirst && props.blockNum !== state.blockNum
           ? props.latestReadingAt
           : null,
@@ -235,28 +220,15 @@ export default class NetworkPulsePropagation extends Component<Props, State> {
     return intl.formatMessage(messages.rowOnLine, values);
   }
 
-  _stroke(row: Row, index: number, width: number) {
-    const { intl } = this.props;
-    const { level, rebrush, rewetAt, readingAt } = this.state;
-    const { middle, thickness } = ROW;
-    const seed = ROW.seed + index;
+  _bar(row: Row, index: number, width: number) {
+    const { intl, drawing } = this.props;
+    const { PropagationBar } = drawing;
+    const { level, previous, newBlockAt, readingAt } = this.state;
+    const { left, middle } = ROW;
     const hasLine = row.seconds === PROPAGATION_LINE_SECONDS;
     const rowLevel: PropagationLevel = (hasLine && level) || 'on';
-    const id = (name: string) => `${this._id}r${index}${name}`;
-    const length = (share: number) => Math.max(0, share * (width - 6));
-    if (row.share == null)
-      return (
-        <svg
-          width={width}
-          height={ROW.height}
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path className={styles.dryTrack} d={`M3 ${middle}H${width - 3}`} />
-        </svg>
-      );
-    const ghost = hasLine ? rebrush : null;
-    const lineX = 3 + PROPAGATION_LINE * (width - 6);
+    const length = (share: number) => Math.max(0, share * (width - 2 * left));
+    const lineX = left + PROPAGATION_LINE * (width - 2 * left);
     return (
       <svg
         width={width}
@@ -264,90 +236,23 @@ export default class NetworkPulsePropagation extends Component<Props, State> {
         aria-hidden="true"
         focusable="false"
       >
-        <defs>
-          <StrokeGradient
-            id={id('on')}
-            pigment={LEVEL_PIGMENT.on}
-            direction="right"
-            stops={STOPS.lying}
-          />
-          <StrokeGradient
-            id={id('below')}
-            pigment={LEVEL_PIGMENT.below}
-            direction="right"
-            stops={STOPS.lyingOchre}
-          />
-          <StrokeGradient
-            id={id('well')}
-            pigment={LEVEL_PIGMENT.well}
-            direction="right"
-            stops={STOPS.lying}
-          />
-          <linearGradient id={id('wet')} x1="0" y1="0" x2="1" y2="0">
-            <stop
-              offset=".5"
-              style={{ stopColor: LEVEL_PIGMENT[rowLevel], stopOpacity: 0 }}
-            />
-            <stop
-              offset="1"
-              style={{ stopColor: LEVEL_PIGMENT[rowLevel], stopOpacity: 0.55 }}
-            />
-          </linearGradient>
-          {ghost && (
-            <clipPath id={id('reveal')}>
-              <rect
-                key={readingAt || 0}
-                className={styles.revealRect}
-                x="0"
-                y="-4"
-                width={width}
-                height="26"
-              />
-            </clipPath>
-          )}
-        </defs>
-        <line
-          className={styles.track}
-          x1="2"
-          x2={width - 2}
-          y1={middle + 0.5}
-          y2={middle + 0.5}
+        <PropagationBar
+          id={`${this._id}r${index}`}
+          width={width}
+          x={left}
+          middle={middle}
+          index={index}
+          length={row.share != null ? length(row.share) : null}
+          level={rowLevel}
+          previous={
+            hasLine && previous
+              ? { level: previous.level, length: length(previous.five) }
+              : null
+          }
+          readingAt={readingAt || 0}
+          newBlockAt={newBlockAt}
         />
-        {ghost && (
-          <g
-            key={`ghost${readingAt || 0}`}
-            className={classNames(styles.mark, styles.ghost)}
-          >
-            <BrushStroke
-              mark={barMark(3, middle, length(ghost.five), thickness, seed)}
-              paint={`url(#${id(ghost.level)})`}
-            />
-          </g>
-        )}
-        <g
-          key={ghost ? `stroke${readingAt || 0}` : 'stroke'}
-          className={classNames(styles.mark, ghost && styles.rebrush)}
-          clipPath={ghost ? `url(#${id('reveal')})` : undefined}
-        >
-          <BrushStroke
-            mark={barMark(3, middle, length(row.share), thickness, seed)}
-            paint={`url(#${id(rowLevel)})`}
-          />
-        </g>
-        {rewetAt != null && (
-          <path
-            key={`rewet${rewetAt}`}
-            className={styles.rewet}
-            style={
-              {
-                fill: `url(#${id('wet')})`,
-                '--wd': `${index * REWET_STAGGER_MS}ms`,
-              } as React.CSSProperties
-            }
-            d={barOutline(3, middle, length(row.share), thickness, seed)}
-          />
-        )}
-        {hasLine && (
+        {hasLine && row.share != null && (
           <>
             <line
               className={styles.propagationLineHalo}
@@ -380,7 +285,8 @@ export default class NetworkPulsePropagation extends Component<Props, State> {
   }
 
   render() {
-    const { intl, propagation } = this.props;
+    const { intl, drawing, propagation } = this.props;
+    const { PendingGlyph } = drawing;
     const { level } = this.state;
     const rows: Array<Row> = [
       { seconds: 1, share: propagation.withinOneSecond },
@@ -474,7 +380,7 @@ export default class NetworkPulsePropagation extends Component<Props, State> {
                   })}
                 </span>
                 <Measured className={styles.rowBar} defaultWidth={180}>
-                  {(width) => this._stroke(row, index, width)}
+                  {(width) => this._bar(row, index, width)}
                 </Measured>
                 <span
                   className={classNames(
@@ -492,7 +398,15 @@ export default class NetworkPulsePropagation extends Component<Props, State> {
         </div>
         {!isReady && (
           <p className={styles.pendingNote}>
-            <PendingGlyph />
+            <svg
+              width="26"
+              height="12"
+              viewBox="0 0 26 12"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <PendingGlyph />
+            </svg>
             <span>
               {intl.formatMessage(messages.pending, {
                 minimum: formattedNumber(PROPAGATION_MIN_SAMPLES),

@@ -1423,17 +1423,17 @@
       },
       {
         "defaultMessage": "!!!Latest block {block}",
-        "description": "Accessible name of the seal that shows the number of the node's latest block.",
+        "description": "Accessible name of the label that shows the number of the node's latest block.",
         "id": "networkPulse.latestBlockSeal"
       },
       {
         "defaultMessage": "!!!Latest block, {ago}",
-        "description": "Caption under the seal with the latest block's number: when the block arrived. {ago} is how long ago, such as \"18 s ago\".",
+        "description": "Caption under the latest block's number: when the block arrived. {ago} is how long ago, such as \"18 s ago\".",
         "id": "networkPulse.latestBlockAgo"
       },
       {
         "defaultMessage": "!!!Latest block",
-        "description": "Caption under the seal with the latest block's number, when the block arrived before the readings in view.",
+        "description": "Caption under the latest block's number, when the block arrived before the readings in view.",
         "id": "networkPulse.latestBlock"
       },
       {
@@ -1472,38 +1472,43 @@
         "id": "networkPulse.blocks.about"
       },
       {
-        "defaultMessage": "!!!Each stroke above the line is a ranking block this node added to its chain, placed when it arrived. A dense stroke is a block with transactions applied; a pale, dry stroke is an empty block.",
+        "defaultMessage": "!!!Each mark above the line is a ranking block this node added to its chain, placed when it arrived. A solid mark is a block with transactions applied; a pale, open mark is an empty block.",
         "description": "First paragraph of the blocks timeline popover, when no empty block of known size is in view.",
         "id": "networkPulse.blocks.aboutRanking"
       },
       {
-        "defaultMessage": "!!!Each stroke above the line is a ranking block this node added to its chain, placed when it arrived. A dense stroke is a block with transactions applied; a pale, dry stroke is an empty block, which measures {size}.",
+        "defaultMessage": "!!!Each mark above the line is a ranking block this node added to its chain, placed when it arrived. A solid mark is a block with transactions applied; a pale, open mark is an empty block, which measures {size}.",
         "description": "First paragraph of the blocks timeline popover. {size} is the size of an empty block in view, such as \"865 bytes\".",
         "id": "networkPulse.blocks.aboutRankingEmptySize"
       },
       {
-        "defaultMessage": "!!!A short dense stroke with an indigo stroke below it is a ranking block that certified an endorser block.",
+        "defaultMessage": "!!!A short solid mark with another mark below it is a ranking block that certified an endorser block.",
         "description": "Second paragraph of the blocks timeline popover.",
         "id": "networkPulse.blocks.aboutCertifying"
       },
       {
+        "defaultMessage": "!!!A hatched mark is a block whose contents are not known, for example because it arrived with another.",
+        "description": "Third paragraph of the blocks timeline popover, shown only in the themes other than Dojo, which hatch these blocks.",
+        "id": "networkPulse.blocks.aboutNotKnown"
+      },
+      {
         "defaultMessage": "!!!Every block stands at least a third of the way up, so a small one is easy to see. Above that, height follows the square root of the block's size: a block four times larger rises twice as far.",
-        "description": "Third paragraph of the blocks timeline popover.",
+        "description": "Paragraph of the blocks timeline popover on how high its marks stand.",
         "id": "networkPulse.blocks.aboutHeight"
       },
       {
         "defaultMessage": "!!!The dashed line is the largest block body this network allows, {size}.",
-        "description": "Ends the third paragraph of the blocks timeline popover, when the limit is the one the wallet reports for the network now. {size} is a size such as \"90.1 kB\".",
+        "description": "Ends the paragraph on height in the blocks timeline popover, when the limit is the one the wallet reports for the network now. {size} is a size such as \"90.1 kB\".",
         "id": "networkPulse.blocks.aboutLimit"
       },
       {
         "defaultMessage": "!!!The dashed line is the largest block body this network's genesis allows, {size}.",
-        "description": "Ends the third paragraph of the blocks timeline popover, when the limit is the one in the network's genesis. {size} is a size such as \"90.1 kB\".",
+        "description": "Ends the paragraph on height in the blocks timeline popover, when the limit is the one in the network's genesis. {size} is a size such as \"90.1 kB\".",
         "id": "networkPulse.blocks.aboutLimitGenesis"
       },
       {
         "defaultMessage": "!!!The pale wash behind the strokes only marks where they are; its size measures nothing.",
-        "description": "Last paragraph of the blocks timeline popover.",
+        "description": "Last paragraph of the blocks timeline popover, shown only in the Dojo themes, whose timeline has a wash behind brush strokes.",
         "id": "networkPulse.blocks.aboutWash"
       },
       {
@@ -1517,7 +1522,7 @@
         "id": "networkPulse.blocks.countWithGap"
       },
       {
-        "defaultMessage": "!!!{value} since readings began {ago}",
+        "defaultMessage": "!!!{count, plural, one {{value} block} other {{value} blocks}} since readings began {ago}",
         "description": "Caption of the blocks timeline while the readings cover less than the timeline: how many blocks arrived since. {ago} is how long ago, such as \"24 s ago\".",
         "id": "networkPulse.blocks.countSinceReadings"
       },
@@ -1528,13 +1533,18 @@
       },
       {
         "defaultMessage": "!!!with transactions",
-        "description": "Legend of the dense ranking block stroke: a block with transactions applied.",
+        "description": "Legend of the solid ranking block mark: a block with transactions applied.",
         "id": "networkPulse.blocks.legendWithTransactions"
       },
       {
         "defaultMessage": "!!!empty",
-        "description": "Legend of the pale, dry ranking block stroke: a block that applied no transactions.",
+        "description": "Legend of the pale ranking block mark: a block that applied no transactions.",
         "id": "networkPulse.blocks.legendEmpty"
+      },
+      {
+        "defaultMessage": "!!!not known",
+        "description": "Legend of the hatched ranking block mark, in the themes other than Dojo: a block whose contents are not known, for example because it arrived with another.",
+        "id": "networkPulse.blocks.legendNotKnown"
       },
       {
         "defaultMessage": "!!!Endorser blocks",
@@ -1552,13 +1562,13 @@
         "id": "networkPulse.blocks.aboutEndorserCarry"
       },
       {
-        "defaultMessage": "!!!Each indigo stroke below the line is one certified endorser block, hung from the ranking block that certified it. Its length follows the square root of the bytes applied with that endorser block, scaled to the largest in view.",
+        "defaultMessage": "!!!Each mark below the line is one certified endorser block, hung from the ranking block that certified it. Its length follows the square root of the bytes applied with that endorser block, scaled to the largest in view.",
         "description": "Second paragraph of the endorser blocks popover.",
         "id": "networkPulse.blocks.aboutEndorserStroke"
       },
       {
         "defaultMessage": "!!!certified",
-        "description": "Legend of the indigo stroke: an endorser block a ranking block certified.",
+        "description": "Legend of the mark below the line: an endorser block a ranking block certified.",
         "id": "networkPulse.blocks.legendCertified"
       },
       {
@@ -1727,8 +1737,8 @@
         "id": "networkPulse.propagation.aboutMeasure"
       },
       {
-        "defaultMessage": "!!!Cardano's timing is designed for a block to reach about {line} % of the network within {seconds} s, and the line on the {seconds} s row marks that figure. When the {seconds} s share falls below it, its stroke and figure turn ochre; under {wellBelow} % (a threshold Daedalus sets), they turn vermilion. The latest block's figure turns ochre when it took more than {seconds} s.",
-        "description": "Second paragraph of the propagation popover. {line} and {wellBelow} are percentages such as \"95\" and \"90\"; {seconds} is a number of seconds such as \"5\". Ochre and vermilion are the colours the stroke and figure turn.",
+        "defaultMessage": "!!!Cardano's timing is designed for a block to reach about {line} % of the network within {seconds} s, and the line on the {seconds} s row marks that figure. When the {seconds} s share falls below it, its bar and figure turn amber; under {wellBelow} % (a threshold Daedalus sets), they turn red. The latest block's figure turns amber when it took more than {seconds} s.",
+        "description": "Second paragraph of the propagation popover. {line} and {wellBelow} are percentages such as \"95\" and \"90\"; {seconds} is a number of seconds such as \"5\". Amber and red are the colors the bar and figure turn.",
         "id": "networkPulse.propagation.aboutLine"
       },
       {
@@ -1883,7 +1893,7 @@
       },
       {
         "defaultMessage": "!!!{ratio} × Praos",
-        "description": "Label at the end of the measured stroke on the throughput bar when it is well above what Praos alone could carry. {ratio} is a number such as \"15.7\".",
+        "description": "Label at the end of the measured part of the throughput bar when it is well above what Praos alone could carry. {ratio} is a number such as \"15.7\".",
         "id": "networkPulse.throughput.measuredLegend"
       },
       {

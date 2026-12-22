@@ -12,7 +12,8 @@ import type {
 } from '../../utils/networkPulse';
 import NetworkPulseTimeline, { describeBlock } from './NetworkPulseTimeline';
 import NetworkPulseInfo from './NetworkPulseInfo';
-import { LegendGlyph, Measured, pulseIdPrefix } from './NetworkPulseStroke';
+import { Measured, pulseIdPrefix } from './NetworkPulseMeasured';
+import type { PulseDrawing } from './networkPulseDrawing';
 import {
   formatAgo,
   formatDuration,
@@ -36,48 +37,57 @@ export const messages = defineMessages({
   aboutRanking: {
     id: 'networkPulse.blocks.aboutRanking',
     defaultMessage:
-      '!!!Each stroke above the line is a ranking block this node added to its chain, placed when it arrived. A dense stroke is a block with transactions applied; a pale, dry stroke is an empty block.',
+      '!!!Each mark above the line is a ranking block this node added to its chain, placed when it arrived. A solid mark is a block with transactions applied; a pale, open mark is an empty block.',
     description:
       'First paragraph of the blocks timeline popover, when no empty block of known size is in view.',
   },
   aboutRankingEmptySize: {
     id: 'networkPulse.blocks.aboutRankingEmptySize',
     defaultMessage:
-      '!!!Each stroke above the line is a ranking block this node added to its chain, placed when it arrived. A dense stroke is a block with transactions applied; a pale, dry stroke is an empty block, which measures {size}.',
+      '!!!Each mark above the line is a ranking block this node added to its chain, placed when it arrived. A solid mark is a block with transactions applied; a pale, open mark is an empty block, which measures {size}.',
     description:
       'First paragraph of the blocks timeline popover. {size} is the size of an empty block in view, such as "865 bytes".',
   },
   aboutCertifying: {
     id: 'networkPulse.blocks.aboutCertifying',
     defaultMessage:
-      '!!!A short dense stroke with an indigo stroke below it is a ranking block that certified an endorser block.',
+      '!!!A short solid mark with another mark below it is a ranking block that certified an endorser block.',
     description: 'Second paragraph of the blocks timeline popover.',
+  },
+  aboutNotKnown: {
+    id: 'networkPulse.blocks.aboutNotKnown',
+    defaultMessage:
+      '!!!A hatched mark is a block whose contents are not known, for example because it arrived with another.',
+    description:
+      'Third paragraph of the blocks timeline popover, shown only in the themes other than Dojo, which hatch these blocks.',
   },
   aboutHeight: {
     id: 'networkPulse.blocks.aboutHeight',
     defaultMessage:
       "!!!Every block stands at least a third of the way up, so a small one is easy to see. Above that, height follows the square root of the block's size: a block four times larger rises twice as far.",
-    description: 'Third paragraph of the blocks timeline popover.',
+    description:
+      'Paragraph of the blocks timeline popover on how high its marks stand.',
   },
   aboutLimit: {
     id: 'networkPulse.blocks.aboutLimit',
     defaultMessage:
       '!!!The dashed line is the largest block body this network allows, {size}.',
     description:
-      'Ends the third paragraph of the blocks timeline popover, when the limit is the one the wallet reports for the network now. {size} is a size such as "90.1 kB".',
+      'Ends the paragraph on height in the blocks timeline popover, when the limit is the one the wallet reports for the network now. {size} is a size such as "90.1 kB".',
   },
   aboutLimitGenesis: {
     id: 'networkPulse.blocks.aboutLimitGenesis',
     defaultMessage:
       "!!!The dashed line is the largest block body this network's genesis allows, {size}.",
     description:
-      'Ends the third paragraph of the blocks timeline popover, when the limit is the one in the network\'s genesis. {size} is a size such as "90.1 kB".',
+      'Ends the paragraph on height in the blocks timeline popover, when the limit is the one in the network\'s genesis. {size} is a size such as "90.1 kB".',
   },
   aboutWash: {
     id: 'networkPulse.blocks.aboutWash',
     defaultMessage:
       '!!!The pale wash behind the strokes only marks where they are; its size measures nothing.',
-    description: 'Last paragraph of the blocks timeline popover.',
+    description:
+      'Last paragraph of the blocks timeline popover, shown only in the Dojo themes, whose timeline has a wash behind brush strokes.',
   },
   count: {
     id: 'networkPulse.blocks.count',
@@ -95,7 +105,8 @@ export const messages = defineMessages({
   },
   countSinceReadings: {
     id: 'networkPulse.blocks.countSinceReadings',
-    defaultMessage: '!!!{value} since readings began {ago}',
+    defaultMessage:
+      '!!!{count, plural, one {{value} block} other {{value} blocks}} since readings began {ago}',
     description:
       'Caption of the blocks timeline while the readings cover less than the timeline: how many blocks arrived since. {ago} is how long ago, such as "24 s ago".',
   },
@@ -108,13 +119,19 @@ export const messages = defineMessages({
     id: 'networkPulse.blocks.legendWithTransactions',
     defaultMessage: '!!!with transactions',
     description:
-      'Legend of the dense ranking block stroke: a block with transactions applied.',
+      'Legend of the solid ranking block mark: a block with transactions applied.',
   },
   legendEmpty: {
     id: 'networkPulse.blocks.legendEmpty',
     defaultMessage: '!!!empty',
     description:
-      'Legend of the pale, dry ranking block stroke: a block that applied no transactions.',
+      'Legend of the pale ranking block mark: a block that applied no transactions.',
+  },
+  legendNotKnown: {
+    id: 'networkPulse.blocks.legendNotKnown',
+    defaultMessage: '!!!not known',
+    description:
+      'Legend of the hatched ranking block mark, in the themes other than Dojo: a block whose contents are not known, for example because it arrived with another.',
   },
   endorserBlocks: {
     id: 'networkPulse.blocks.endorserBlocks',
@@ -136,14 +153,14 @@ export const messages = defineMessages({
   aboutEndorserStroke: {
     id: 'networkPulse.blocks.aboutEndorserStroke',
     defaultMessage:
-      '!!!Each indigo stroke below the line is one certified endorser block, hung from the ranking block that certified it. Its length follows the square root of the bytes applied with that endorser block, scaled to the largest in view.',
+      '!!!Each mark below the line is one certified endorser block, hung from the ranking block that certified it. Its length follows the square root of the bytes applied with that endorser block, scaled to the largest in view.',
     description: 'Second paragraph of the endorser blocks popover.',
   },
   legendCertified: {
     id: 'networkPulse.blocks.legendCertified',
     defaultMessage: '!!!certified',
     description:
-      'Legend of the indigo stroke: an endorser block a ranking block certified.',
+      'Legend of the mark below the line: an endorser block a ranking block certified.',
   },
   largest: {
     id: 'networkPulse.blocks.largest',
@@ -326,6 +343,7 @@ const GUTTER = {
   ranking: 14,
   withTransactions: 40,
   empty: 66,
+  notKnown: 92,
   endorser: 128,
   certified: 154,
   largest: 180,
@@ -333,6 +351,7 @@ const GUTTER = {
 
 type Props = {
   intl: Intl;
+  drawing: PulseDrawing;
   timeline: PulseTimeline;
   latestReadingAt: number;
   readingsSince: number | null;
@@ -347,12 +366,28 @@ type Props = {
 export default class NetworkPulseBlocks extends Component<Props> {
   _id = pulseIdPrefix();
 
+  _legendGlyph(glyph: React.ReactNode) {
+    return (
+      <svg
+        width="16"
+        height="22"
+        viewBox="0 0 16 22"
+        className={styles.glyph}
+        aria-hidden="true"
+        focusable="false"
+      >
+        {glyph}
+      </svg>
+    );
+  }
+
   _caption(): string {
     const { intl, timeline, readingsSince, now } = this.props;
     const count = timeline.blocks.length;
     const value = formattedNumber(count);
     if (readingsSince != null)
       return intl.formatMessage(messages.countSinceReadings, {
+        count,
         value,
         ago: formatAgo(intl, now - readingsSince),
       });
@@ -513,6 +548,7 @@ export default class NetworkPulseBlocks extends Component<Props> {
   render() {
     const {
       intl,
+      drawing,
       timeline,
       latestReadingAt,
       readingsSince,
@@ -520,6 +556,7 @@ export default class NetworkPulseBlocks extends Component<Props> {
       blockBodyLimitSource,
       now,
     } = this.props;
+    const { LegendGlyph, HatchedGlyph } = drawing;
     const emptyBlock = timeline.blocks.find(
       ({ kind, bytes }) => kind === 'empty' && bytes != null
     );
@@ -543,6 +580,9 @@ export default class NetworkPulseBlocks extends Component<Props> {
                   : intl.formatMessage(messages.aboutRanking)}
               </p>
               <p>{intl.formatMessage(messages.aboutCertifying)}</p>
+              {HatchedGlyph && (
+                <p>{intl.formatMessage(messages.aboutNotKnown)}</p>
+              )}
               <p>
                 {intl.formatMessage(messages.aboutHeight)}
                 {blockBodyLimit != null && ' '}
@@ -554,7 +594,9 @@ export default class NetworkPulseBlocks extends Component<Props> {
                     { size: formatSize(intl, blockBodyLimit) }
                   )}
               </p>
-              <p>{intl.formatMessage(messages.aboutWash)}</p>
+              {drawing.hasWash && (
+                <p>{intl.formatMessage(messages.aboutWash)}</p>
+              )}
             </NetworkPulseInfo>
           </div>
           <span className={styles.sheetCaption}>{this._caption()}</span>
@@ -568,13 +610,19 @@ export default class NetworkPulseBlocks extends Component<Props> {
               className={styles.legend}
               style={label(GUTTER.withTransactions)}
             >
-              <LegendGlyph kind="loaded" />
+              {this._legendGlyph(<LegendGlyph kind="withTransactions" />)}
               {intl.formatMessage(messages.legendWithTransactions)}
             </div>
             <div className={styles.legend} style={label(GUTTER.empty)}>
-              <LegendGlyph kind="empty" />
+              {this._legendGlyph(<LegendGlyph kind="empty" />)}
               {intl.formatMessage(messages.legendEmpty)}
             </div>
+            {HatchedGlyph && (
+              <div className={styles.legend} style={label(GUTTER.notKnown)}>
+                {this._legendGlyph(<HatchedGlyph />)}
+                {intl.formatMessage(messages.legendNotKnown)}
+              </div>
+            )}
             <div
               className={classNames(styles.register, styles.registerEndorser)}
               style={label(GUTTER.endorser)}
@@ -588,7 +636,7 @@ export default class NetworkPulseBlocks extends Component<Props> {
               </NetworkPulseInfo>
             </div>
             <div className={styles.legend} style={label(GUTTER.certified)}>
-              <LegendGlyph kind="endorser" />
+              {this._legendGlyph(<LegendGlyph kind="endorser" />)}
               {intl.formatMessage(messages.legendCertified)}
             </div>
             {largest != null && (
@@ -606,6 +654,7 @@ export default class NetworkPulseBlocks extends Component<Props> {
             {(width) => (
               <NetworkPulseTimeline
                 intl={intl}
+                drawing={drawing}
                 width={width}
                 timeline={timeline}
                 latestReadingAt={latestReadingAt}

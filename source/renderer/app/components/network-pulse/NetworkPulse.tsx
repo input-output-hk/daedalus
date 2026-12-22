@@ -17,6 +17,7 @@ import NetworkPulseInfo from './NetworkPulseInfo';
 import NetworkPulseThroughput from './NetworkPulseThroughput';
 import NetworkPulsePropagation from './NetworkPulsePropagation';
 import NetworkPulseBlocks from './NetworkPulseBlocks';
+import { pulseDrawing } from './networkPulseDrawing';
 import { formatAgo, formatDuration } from './networkPulseFormat';
 import styles from './NetworkPulse.scss';
 
@@ -79,19 +80,19 @@ export const messages = defineMessages({
     id: 'networkPulse.latestBlockSeal',
     defaultMessage: '!!!Latest block {block}',
     description:
-      "Accessible name of the seal that shows the number of the node's latest block.",
+      "Accessible name of the label that shows the number of the node's latest block.",
   },
   latestBlockAgo: {
     id: 'networkPulse.latestBlockAgo',
     defaultMessage: '!!!Latest block, {ago}',
     description:
-      'Caption under the seal with the latest block\'s number: when the block arrived. {ago} is how long ago, such as "18 s ago".',
+      'Caption under the latest block\'s number: when the block arrived. {ago} is how long ago, such as "18 s ago".',
   },
   latestBlock: {
     id: 'networkPulse.latestBlock',
     defaultMessage: '!!!Latest block',
     description:
-      "Caption under the seal with the latest block's number, when the block arrived before the readings in view.",
+      "Caption under the latest block's number, when the block arrived before the readings in view.",
   },
   notConfigured: {
     id: 'networkPulse.notConfigured',
@@ -123,6 +124,8 @@ export const messages = defineMessages({
 
 type Props = {
   intl: Intl;
+  // The active theme, which decides how the page is drawn.
+  theme: string;
   networkName: string | null | undefined;
   status: NetworkPulseStatus;
   latestReadingAt: number | null;
@@ -152,7 +155,7 @@ type State = {
   // The clock relative times are read against, ticking every second.
   now: number;
   blockNum: number | null;
-  // A new block arrived since the page opened: the seal presses again.
+  // A new block arrived since the page opened.
   isSealPressed: boolean;
 };
 
@@ -284,6 +287,7 @@ class NetworkPulse extends Component<Props, State> {
   render() {
     const {
       intl,
+      theme,
       status,
       latestReadingAt,
       throughput,
@@ -300,12 +304,13 @@ class NetworkPulse extends Component<Props, State> {
       propagation,
     } = this.props;
     const { now } = this.state;
+    const drawing = pulseDrawing(theme);
     const notice = this._notice();
     const hasReadings = latestReadingAt != null && status !== 'not-configured';
     const showsThroughput = hasReadings && hasThroughputMetrics;
     const showsPropagation = hasReadings && propagation != null;
     return (
-      <div className={styles.component}>
+      <div className={classNames(styles.component, drawing.className)}>
         {this._header(hasReadings)}
         {notice && (
           <p
@@ -330,6 +335,7 @@ class NetworkPulse extends Component<Props, State> {
                 {showsThroughput && (
                   <NetworkPulseThroughput
                     intl={intl}
+                    drawing={drawing}
                     throughput={throughput}
                     measuredSeconds={measuredSeconds}
                     praos={praos}
@@ -343,6 +349,7 @@ class NetworkPulse extends Component<Props, State> {
                 {propagation != null && (
                   <NetworkPulsePropagation
                     intl={intl}
+                    drawing={drawing}
                     propagation={propagation}
                     latestReadingAt={latestReadingAt}
                     blockNum={figures.blockNum}
@@ -353,6 +360,7 @@ class NetworkPulse extends Component<Props, State> {
             {hasBlockMetrics && (
               <NetworkPulseBlocks
                 intl={intl}
+                drawing={drawing}
                 timeline={timeline}
                 latestReadingAt={latestReadingAt}
                 readingsSince={readingsSince}

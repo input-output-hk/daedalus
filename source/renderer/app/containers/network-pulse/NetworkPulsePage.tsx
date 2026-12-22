@@ -16,10 +16,11 @@ class NetworkPulsePage extends Component<InjectedProps> {
   };
 
   render() {
-    const { networkPulse } = this.props.stores;
+    const { networkPulse, profile } = this.props.stores;
     return (
       <MainLayout>
         <NetworkPulse
+          theme={profile.currentTheme}
           networkName={getDojoNetworkName()}
           status={networkPulse.status}
           latestReadingAt={networkPulse.latestReadingAt}

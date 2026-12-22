@@ -1,5 +1,7 @@
 import cardano from '../../../source/renderer/app/themes/daedalus/cardano';
 import darkBlue from '../../../source/renderer/app/themes/daedalus/dark-blue';
+import darkDojo from '../../../source/renderer/app/themes/daedalus/dark-dojo';
+import dojo from '../../../source/renderer/app/themes/daedalus/dojo';
 import lightBlue from '../../../source/renderer/app/themes/daedalus/light-blue';
 import darkCardano from '../../../source/renderer/app/themes/daedalus/dark-cardano';
 import flightCandidate from '../../../source/renderer/app/themes/daedalus/flight-candidate';
@@ -13,6 +15,8 @@ export const themes = {
   DarkBlue: darkBlue,
   LightBlue: lightBlue,
   DarkCardano: darkCardano,
+  Dojo: dojo,
+  DarkDojo: darkDojo,
   FlightCandidate: flightCandidate,
   Yellow: yellow,
   White: white,
@@ -25,6 +29,8 @@ export const themesIds = {
   DarkBlue: 'dark-blue',
   LightBlue: 'light-blue',
   DarkCardano: 'dark-cardano',
+  Dojo: 'dojo',
+  DarkDojo: 'dark-dojo',
   FlightCandidate: 'flight-candidate',
   Yellow: 'yellow',
   White: 'white',
