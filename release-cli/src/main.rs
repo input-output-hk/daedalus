@@ -39,7 +39,7 @@ async fn main() -> Result<()> {
 
     match cli.command {
         Commands::Windows { command } => {
-            tokio::task::spawn_blocking(move || windows::run(command)).await?
+            tokio::task::spawn_blocking(move || windows::run(*command)).await?
         }
         Commands::Macos { command } => {
             // The signing library uses blocking HTTP for timestamps. Keep its
