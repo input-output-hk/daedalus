@@ -6,6 +6,7 @@ import { shouldShowWalletSubMenu } from './helpers';
 import SidebarCategory from './SidebarCategory';
 import SidebarCategoryNetworkInfo from './SidebarCategoryNetworkInfo';
 import SidebarCategoryNetworkPulse from './SidebarCategoryNetworkPulse';
+import { pulseDrawing } from '../network-pulse/networkPulseDrawing';
 import SidebarWalletsMenu from './wallets/SidebarWalletsMenu';
 import { CATEGORIES_BY_NAME } from '../../config/sidebarConfig';
 import { ROUTES } from '../../routes-config';
@@ -20,6 +21,7 @@ type Props = {
   isShowingSubMenus: boolean;
   pathname: string;
   network: networkType;
+  currentTheme?: string;
   onActivateCategory: (...args: Array<any>) => any;
   onAddWallet: (...args: Array<any>) => any;
   isShelleyActivated: boolean;
@@ -32,6 +34,15 @@ const getCategoryContent = (categoryName: string, network) => {
   return null;
 };
 
+// The network pulse badge is drawn as the page it opens is.
+const withThemeIcon = (
+  category: SidebarCategoryInfo,
+  currentTheme: string
+): SidebarCategoryInfo =>
+  category.name === 'NETWORK_PULSE'
+    ? { ...category, icon: pulseDrawing(currentTheme).badgeIcon }
+    : category;
+
 function Sidebar({
   menus,
   categories,
@@ -42,6 +53,7 @@ function Sidebar({
   isShelleyActivated,
   onActivateCategory,
   network,
+  currentTheme,
 }: Props) {
   const hasSubMenu = shouldShowWalletSubMenu({
     activeSidebarCategory,
@@ -62,7 +74,7 @@ function Sidebar({
           return (
             <SidebarCategory
               key={category.name}
-              category={category}
+              category={withThemeIcon(category, currentTheme)}
               isActive={isActive}
               onClick={onActivateCategory}
               content={content}

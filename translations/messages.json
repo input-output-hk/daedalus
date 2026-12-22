@@ -790,6 +790,11 @@
         "defaultMessage": "!!!https://developers.cardano.org/en/testnets/cardano/get-started/wallet/",
         "description": "\"manualUpdateButtonUrl\" for the App Update Overlay on Testnet",
         "id": "appUpdate.overlay.manualUpdate.button.url.testnet"
+      },
+      {
+        "defaultMessage": "!!!https://dojo.daedaluswallet.io/download/",
+        "description": "\"manualUpdateButtonUrl\" for the App Update Overlay on Dojo",
+        "id": "appUpdate.overlay.manualUpdate.button.url.dojo"
       }
     ],
     "path": "source/renderer/app/components/appUpdate/AppUpdateOverlay.tsx"
@@ -1382,9 +1387,54 @@
         "id": "networkPulse.titleWithoutNetwork"
       },
       {
-        "defaultMessage": "!!!What this computer's node sees of the network, read from the node's own metrics every {interval} while this page is open.",
-        "description": "Introduction of the network pulse page. {interval} is a duration such as \"2 s\".",
-        "id": "networkPulse.intro"
+        "defaultMessage": "!!!About this page",
+        "description": "Accessible name of the network pulse page's info button and of its popover.",
+        "id": "networkPulse.about"
+      },
+      {
+        "defaultMessage": "!!!What this computer's node sees of the {network} network.",
+        "description": "First paragraph of the network pulse page popover. {network} is the network name, such as \"Musashi\".",
+        "id": "networkPulse.aboutNetwork"
+      },
+      {
+        "defaultMessage": "!!!What this computer's node sees of the network.",
+        "description": "First paragraph of the network pulse page popover, when the network name is unknown.",
+        "id": "networkPulse.aboutWithoutNetwork"
+      },
+      {
+        "defaultMessage": "!!!Daedalus reads the node's metrics every {interval} from the moment Daedalus starts and keeps the last {window}, so this page opens with history.",
+        "description": "Second paragraph of the network pulse page popover. The node is read in the background while the application runs, not only while the page is open. {interval} and {window} are durations such as \"2 s\" and \"5 min\".",
+        "id": "networkPulse.aboutReading"
+      },
+      {
+        "defaultMessage": "!!!Epoch",
+        "description": "Label of the epoch of the node's tip.",
+        "id": "networkPulse.epoch"
+      },
+      {
+        "defaultMessage": "!!!Slot in epoch",
+        "description": "Label of the slot of the node's tip within its epoch.",
+        "id": "networkPulse.slotInEpoch"
+      },
+      {
+        "defaultMessage": "!!!Node running",
+        "description": "Label of how long the node has been running, such as \"2 h 14 min\".",
+        "id": "networkPulse.nodeRunning"
+      },
+      {
+        "defaultMessage": "!!!Latest block {block}",
+        "description": "Accessible name of the label that shows the number of the node's latest block.",
+        "id": "networkPulse.latestBlockSeal"
+      },
+      {
+        "defaultMessage": "!!!Latest block, {ago}",
+        "description": "Caption under the latest block's number: when the block arrived. {ago} is how long ago, such as \"18 s ago\".",
+        "id": "networkPulse.latestBlockAgo"
+      },
+      {
+        "defaultMessage": "!!!Latest block",
+        "description": "Caption under the latest block's number, when the block arrived before the readings in view.",
+        "id": "networkPulse.latestBlock"
       },
       {
         "defaultMessage": "!!!This build does not say where the node serves its metrics, so there is nothing to show.",
@@ -1405,159 +1455,654 @@
         "defaultMessage": "!!!The node is catching up with the chain. Blocks and throughput show once it follows the tip.",
         "description": "Network pulse page while the node applies blocks faster than the network makes them.",
         "id": "networkPulse.catchingUp"
-      },
-      {
-        "defaultMessage": "!!!Throughput",
-        "description": "Heading of the throughput section of the network pulse.",
-        "id": "networkPulse.throughput.heading"
-      },
-      {
-        "defaultMessage": "!!!transactions per second",
-        "description": "Label under the transactions-per-second figure.",
-        "id": "networkPulse.throughput.transactionsPerSecond"
-      },
-      {
-        "defaultMessage": "!!!kB of transactions per second",
-        "description": "Label under the transaction data rate figure, in kilobytes (1,000 bytes) per second.",
-        "id": "networkPulse.throughput.bytesPerSecond"
-      },
-      {
-        "defaultMessage": "!!!kB per second at most under Praos",
-        "description": "Label under the figure for the most transaction data Praos alone could carry, in kilobytes per second.",
-        "id": "networkPulse.throughput.praosPerSecond"
-      },
-      {
-        "defaultMessage": "!!!Over the last {duration}, from the transactions in the blocks this node added to its chain, with the transactions of the endorser blocks they certify.",
-        "description": "What the throughput figures measure. {duration} is the time they cover, such as \"4 min 10 s\".",
-        "id": "networkPulse.throughput.window"
-      },
-      {
-        "defaultMessage": "!!!Throughput shows once the readings cover {duration}.",
-        "description": "Shown until the readings cover enough time for a throughput figure. {duration} is a duration such as \"30 s\".",
-        "id": "networkPulse.throughput.measuring"
-      },
-      {
-        "defaultMessage": "!!!The dashed line is the most Praos alone could carry here: one block body of at most {size} every {interval} on average. The limit is the one in this network's genesis; the interval is the slot length divided by the active slot coefficient.",
-        "description": "What the dashed Praos line in the throughput section measures. {size} is a size such as \"90.1 kB\", {interval} a duration such as \"20 s\".",
-        "id": "networkPulse.throughput.praosNote"
-      },
-      {
-        "defaultMessage": "!!!Measured",
-        "description": "Legend of the measured throughput bar.",
-        "id": "networkPulse.throughput.measuredLegend"
-      },
-      {
-        "defaultMessage": "!!!Praos at most",
-        "description": "Legend of the dashed Praos line.",
-        "id": "networkPulse.throughput.praosLegend"
-      },
+      }
+    ],
+    "path": "source/renderer/app/components/network-pulse/NetworkPulse.tsx"
+  },
+  {
+    "descriptors": [
       {
         "defaultMessage": "!!!Blocks",
-        "description": "Heading of the blocks section of the network pulse.",
+        "description": "Heading of the blocks timeline on the network pulse page.",
         "id": "networkPulse.blocks.heading"
       },
       {
-        "defaultMessage": "!!!Each stroke is a block this node added to its chain in the last {duration}, drawn to its size.",
-        "description": "What the strokes in the blocks timeline show. {duration} is a duration such as \"5 min\".",
-        "id": "networkPulse.blocks.caption"
+        "defaultMessage": "!!!About the blocks timeline",
+        "description": "Accessible name of the blocks timeline's info button and of its popover.",
+        "id": "networkPulse.blocks.about"
+      },
+      {
+        "defaultMessage": "!!!Each mark above the line is a ranking block this node added to its chain, placed when it arrived. A solid mark is a block with transactions applied; a pale, open mark is an empty block.",
+        "description": "First paragraph of the blocks timeline popover, when no empty block of known size is in view.",
+        "id": "networkPulse.blocks.aboutRanking"
+      },
+      {
+        "defaultMessage": "!!!Each mark above the line is a ranking block this node added to its chain, placed when it arrived. A solid mark is a block with transactions applied; a pale, open mark is an empty block, which measures {size}.",
+        "description": "First paragraph of the blocks timeline popover. {size} is the size of an empty block in view, such as \"865 bytes\".",
+        "id": "networkPulse.blocks.aboutRankingEmptySize"
+      },
+      {
+        "defaultMessage": "!!!A short solid mark with another mark below it is a ranking block that certified an endorser block.",
+        "description": "Second paragraph of the blocks timeline popover.",
+        "id": "networkPulse.blocks.aboutCertifying"
+      },
+      {
+        "defaultMessage": "!!!A hatched mark is a block whose contents are not known, for example because it arrived with another.",
+        "description": "Third paragraph of the blocks timeline popover, shown only in the themes other than Dojo, which hatch these blocks.",
+        "id": "networkPulse.blocks.aboutNotKnown"
+      },
+      {
+        "defaultMessage": "!!!Every block stands at least a third of the way up, so a small one is easy to see. Above that, height follows the square root of the block's size: a block four times larger rises twice as far.",
+        "description": "Paragraph of the blocks timeline popover on how high its marks stand.",
+        "id": "networkPulse.blocks.aboutHeight"
+      },
+      {
+        "defaultMessage": "!!!The dashed line is the largest block body this network allows, {size}.",
+        "description": "Ends the paragraph on height in the blocks timeline popover, when the limit is the one the wallet reports for the network now. {size} is a size such as \"90.1 kB\".",
+        "id": "networkPulse.blocks.aboutLimit"
       },
       {
         "defaultMessage": "!!!The dashed line is the largest block body this network's genesis allows, {size}.",
-        "description": "What the dashed line in the blocks timeline shows. {size} is a size such as \"90.1 kB\".",
-        "id": "networkPulse.blocks.limit"
+        "description": "Ends the paragraph on height in the blocks timeline popover, when the limit is the one in the network's genesis. {size} is a size such as \"90.1 kB\".",
+        "id": "networkPulse.blocks.aboutLimitGenesis"
       },
       {
-        "defaultMessage": "!!!A short pale stroke is a block that arrived with another between two readings; the node reports the size of the latest block alone.",
-        "description": "Shown when the blocks timeline has blocks whose size the node did not report.",
-        "id": "networkPulse.blocks.unknownSize"
+        "defaultMessage": "!!!The pale wash behind the strokes only marks where they are; its size measures nothing.",
+        "description": "Last paragraph of the blocks timeline popover, shown only in the Dojo themes, whose timeline has a wash behind brush strokes.",
+        "id": "networkPulse.blocks.aboutWash"
       },
       {
-        "defaultMessage": "!!!Washes behind the strokes mark when this node fetched endorser block data it needed, {size} in this window. Transactions it already held are not fetched, so this is not the size of the endorser blocks.",
-        "description": "What the washes in the blocks timeline show. {size} is a size such as \"1.2 MB\".",
-        "id": "networkPulse.blocks.washes"
+        "defaultMessage": "!!!{count, plural, one {{value} block} other {{value} blocks}}",
+        "description": "Caption of the blocks timeline: how many blocks are in view. {value} is the number formatted for display.",
+        "id": "networkPulse.blocks.count"
       },
       {
-        "defaultMessage": "!!!Latest block {block}, {size}.",
-        "description": "The latest block in the timeline. {block} is its number, {size} its size such as \"26.3 kB\".",
-        "id": "networkPulse.blocks.latest"
+        "defaultMessage": "!!!{count, plural, one {{value} block} other {{value} blocks}}, one every {duration}",
+        "description": "Caption of the blocks timeline: how many blocks are in view, and the average time between them, such as \"19 s\".",
+        "id": "networkPulse.blocks.countWithGap"
       },
       {
-        "defaultMessage": "!!!Latest block {block}.",
-        "description": "The latest block in the timeline when its size is unknown. {block} is its number.",
-        "id": "networkPulse.blocks.latestWithoutSize"
+        "defaultMessage": "!!!{count, plural, one {{value} block} other {{value} blocks}} since readings began {ago}",
+        "description": "Caption of the blocks timeline while the readings cover less than the timeline: how many blocks arrived since. {ago} is how long ago, such as \"24 s ago\".",
+        "id": "networkPulse.blocks.countSinceReadings"
       },
       {
-        "defaultMessage": "!!!No block in this window yet.",
-        "description": "Shown while the blocks timeline has no block.",
+        "defaultMessage": "!!!Ranking blocks",
+        "description": "Name of the upper register of the blocks timeline.",
+        "id": "networkPulse.blocks.rankingBlocks"
+      },
+      {
+        "defaultMessage": "!!!with transactions",
+        "description": "Legend of the solid ranking block mark: a block with transactions applied.",
+        "id": "networkPulse.blocks.legendWithTransactions"
+      },
+      {
+        "defaultMessage": "!!!empty",
+        "description": "Legend of the pale ranking block mark: a block that applied no transactions.",
+        "id": "networkPulse.blocks.legendEmpty"
+      },
+      {
+        "defaultMessage": "!!!not known",
+        "description": "Legend of the hatched ranking block mark, in the themes other than Dojo: a block whose contents are not known, for example because it arrived with another.",
+        "id": "networkPulse.blocks.legendNotKnown"
+      },
+      {
+        "defaultMessage": "!!!Endorser blocks",
+        "description": "Name of the lower register of the blocks timeline.",
+        "id": "networkPulse.blocks.endorserBlocks"
+      },
+      {
+        "defaultMessage": "!!!About endorser blocks",
+        "description": "Accessible name of the endorser blocks register's info button and of its popover.",
+        "id": "networkPulse.blocks.aboutEndorser"
+      },
+      {
+        "defaultMessage": "!!!Endorser blocks are meant to carry the bulk of a Leios network's transactions. A ranking block that certifies one carries the certificate and no transactions of its own; the endorser block's transactions are applied with it.",
+        "description": "First paragraph of the endorser blocks popover.",
+        "id": "networkPulse.blocks.aboutEndorserCarry"
+      },
+      {
+        "defaultMessage": "!!!Each mark below the line is one certified endorser block, hung from the ranking block that certified it. Its length follows the square root of the bytes applied with that endorser block, scaled to the largest in view.",
+        "description": "Second paragraph of the endorser blocks popover.",
+        "id": "networkPulse.blocks.aboutEndorserStroke"
+      },
+      {
+        "defaultMessage": "!!!certified",
+        "description": "Legend of the mark below the line: an endorser block a ranking block certified.",
+        "id": "networkPulse.blocks.legendCertified"
+      },
+      {
+        "defaultMessage": "!!!largest {size}",
+        "description": "Under the endorser legend: the most transaction data applied with one certified endorser block in view, such as \"2.68 MB\".",
+        "id": "networkPulse.blocks.largest"
+      },
+      {
+        "defaultMessage": "!!!Endorser blocks held",
+        "description": "Label of the number of endorser blocks the node holds in its stores.",
+        "id": "networkPulse.blocks.held"
+      },
+      {
+        "defaultMessage": "!!!{volatile} volatile, {immutable} immutable",
+        "description": "Value beside the label \"Endorser blocks held\": the endorser blocks the node holds in its volatile and immutable stores. {volatile} and {immutable} are numbers, shown in bold.",
+        "id": "networkPulse.blocks.heldValue"
+      },
+      {
+        "defaultMessage": "!!!About endorser blocks held",
+        "description": "Accessible name of the info button beside \"Endorser blocks held\" and of its popover.",
+        "id": "networkPulse.blocks.aboutHeld"
+      },
+      {
+        "defaultMessage": "!!!Endorser blocks this node holds: recent ones in its volatile store, older ones in its immutable store.",
+        "description": "First paragraph of the endorser blocks held popover.",
+        "id": "networkPulse.blocks.aboutHeldStores"
+      },
+      {
+        "defaultMessage": "!!!The node fetches only the endorser block data it needs, leaving out transactions it already holds.",
+        "description": "Second paragraph of the endorser blocks held popover.",
+        "id": "networkPulse.blocks.aboutHeldFetch"
+      },
+      {
+        "defaultMessage": "!!!Fetched since the node started",
+        "description": "Label in the endorser blocks held popover, followed by the size of the endorser block data the node has fetched since it started, such as \"1.24 GB\".",
+        "id": "networkPulse.blocks.fetched"
+      },
+      {
+        "defaultMessage": "!!!Latest block",
+        "description": "Label of the latest ranking block in view, under the timeline.",
+        "id": "networkPulse.blocks.latestBlock"
+      },
+      {
+        "defaultMessage": "!!!, ranking block",
+        "description": "Read by a screen reader straight after the visible label \"Latest block\" under the timeline, so it is heard as \"Latest block, ranking block\" before the block's description. It begins with a comma because it continues that label.",
+        "id": "networkPulse.blocks.latestBlockHidden"
+      },
+      {
+        "defaultMessage": "!!!None in view",
+        "description": "In place of the latest block when no block is in view.",
         "id": "networkPulse.blocks.none"
       },
       {
+        "defaultMessage": "!!!Blocks timeline, last {minutes} minutes.",
+        "description": "Start of the accessible name of the blocks timeline. {minutes} is a number such as \"5\". It is a fixed number above one, so \"minutes\" needs no singular form.",
+        "id": "networkPulse.blocks.summary"
+      },
+      {
+        "defaultMessage": "!!!{count, plural, one {{value} ranking block} other {{value} ranking blocks}}.",
+        "description": "In the accessible name of the blocks timeline: how many ranking blocks are in view, when none is described further.",
+        "id": "networkPulse.blocks.summaryBlocks"
+      },
+      {
+        "defaultMessage": "!!!{count, plural, one {{value} ranking block} other {{value} ranking blocks}}: {kinds}.",
+        "description": "In the accessible name of the blocks timeline: how many ranking blocks are in view, and how many of each kind, such as \"7 with transactions of their own, 9 certifying an endorser block\".",
+        "id": "networkPulse.blocks.summaryBlocksKinds"
+      },
+      {
+        "defaultMessage": "!!!{value} with transactions of their own",
+        "description": "In the accessible name of the blocks timeline: ranking blocks with transactions of their own.",
+        "id": "networkPulse.blocks.summaryOwn"
+      },
+      {
+        "defaultMessage": "!!!{value} certifying an endorser block",
+        "description": "In the accessible name of the blocks timeline: ranking blocks that certified an endorser block.",
+        "id": "networkPulse.blocks.summaryCertifying"
+      },
+      {
+        "defaultMessage": "!!!{value} empty",
+        "description": "In the accessible name of the blocks timeline: ranking blocks that applied no transactions.",
+        "id": "networkPulse.blocks.summaryEmpty"
+      },
+      {
+        "defaultMessage": "!!!{value} arriving with another block",
+        "description": "In the accessible name of the blocks timeline: ranking blocks that arrived with another between two readings.",
+        "id": "networkPulse.blocks.summaryTogether"
+      },
+      {
+        "defaultMessage": "!!!{count, plural, one {{value} endorser block certified, {transactions} and {size} applied with it.} other {{value} endorser blocks certified, {transactions} and {size} applied with them.}}",
+        "description": "In the accessible name of the blocks timeline: the endorser blocks certified in view, and the transactions and bytes applied with them, such as \"1,922 transactions\" and \"2.59 MB\".",
+        "id": "networkPulse.blocks.summaryCertified"
+      },
+      {
+        "defaultMessage": "!!!No endorser blocks certified.",
+        "description": "In the accessible name of the blocks timeline, when no endorser block was certified in view.",
+        "id": "networkPulse.blocks.summaryNoneCertified"
+      },
+      {
+        "defaultMessage": "!!!Use the left and right arrow keys to step through the blocks.",
+        "description": "End of the accessible name of the blocks timeline.",
+        "id": "networkPulse.blocks.summaryKeys"
+      },
+      {
+        "defaultMessage": "!!!Ranking blocks in the last {minutes} minutes",
+        "description": "Caption of the table of ranking blocks a screen reader reads in place of the timeline. {minutes} is a number such as \"5\". It is a fixed number above one, so \"minutes\" needs no singular form.",
+        "id": "networkPulse.blocks.tableCaption"
+      },
+      {
+        "defaultMessage": "!!!Block",
+        "description": "Column of the hidden table of ranking blocks: its number.",
+        "id": "networkPulse.blocks.tableBlock"
+      },
+      {
+        "defaultMessage": "!!!Arrived",
+        "description": "Column of the hidden table of ranking blocks: how long ago it arrived.",
+        "id": "networkPulse.blocks.tableArrived"
+      },
+      {
+        "defaultMessage": "!!!Size",
+        "description": "Column of the hidden table of ranking blocks: its size.",
+        "id": "networkPulse.blocks.tableSize"
+      },
+      {
+        "defaultMessage": "!!!Transactions",
+        "description": "Column of the hidden table of ranking blocks: the transactions applied with it.",
+        "id": "networkPulse.blocks.tableTransactions"
+      },
+      {
+        "defaultMessage": "!!!none",
+        "description": "Transactions of an empty block, in the hidden table of ranking blocks.",
+        "id": "networkPulse.blocks.tableNone"
+      },
+      {
+        "defaultMessage": "!!!{value}, from a certified endorser block",
+        "description": "Transactions applied with a certifying block, in the hidden table of ranking blocks. {value} is a number.",
+        "id": "networkPulse.blocks.tableFromEndorser"
+      },
+      {
+        "defaultMessage": "!!!not known",
+        "description": "In the Transactions column of the hidden table of ranking blocks: what the block applied cannot be worked out, because it arrived with other blocks between two readings or the node reports no transaction counters. \"not reported\" is used instead for a size the node did not give.",
+        "id": "networkPulse.blocks.tableNotKnown"
+      },
+      {
+        "defaultMessage": "!!!not reported",
+        "description": "In the Size column of the hidden table of ranking blocks: the node did not give this block's size. \"not known\" is used instead for transactions that cannot be worked out.",
+        "id": "networkPulse.blocks.tableNotReported"
+      }
+    ],
+    "path": "source/renderer/app/components/network-pulse/NetworkPulseBlocks.tsx"
+  },
+  {
+    "descriptors": [
+      {
+        "defaultMessage": "!!!Propagation",
+        "description": "Heading of the propagation tile on the network pulse page: how quickly new blocks reach this node.",
+        "id": "networkPulse.propagation.heading"
+      },
+      {
+        "defaultMessage": "!!!About propagation",
+        "description": "Accessible name of the propagation tile's info button and of its popover.",
+        "id": "networkPulse.propagation.about"
+      },
+      {
+        "defaultMessage": "!!!How quickly new blocks reach this node: the time from the start of a block's slot until this node has it. The large figure is the latest block's time. The shares are the node's own, over its last {count} blocks at most, reported once it has fetched {minimum} blocks since it started.",
+        "description": "First paragraph of the propagation popover. {count} is a number such as \"1,080\"; {minimum} is a number such as \"45\". Both are fixed numbers above one, so \"blocks\" needs no singular form.",
+        "id": "networkPulse.propagation.aboutMeasure"
+      },
+      {
+        "defaultMessage": "!!!Cardano's timing is designed for a block to reach about {line} % of the network within {seconds} s, and the line on the {seconds} s row marks that figure. When the {seconds} s share falls below it, its bar and figure turn amber; under {wellBelow} % (a threshold Daedalus sets), they turn red. The latest block's figure turns amber when it took more than {seconds} s.",
+        "description": "Second paragraph of the propagation popover. {line} and {wellBelow} are percentages such as \"95\" and \"90\"; {seconds} is a number of seconds such as \"5\". Amber and red are the colors the bar and figure turn.",
+        "id": "networkPulse.propagation.aboutLine"
+      },
+      {
+        "defaultMessage": "!!!A low share reflects this node's connection, peers or clock, and does not by itself show the network is at risk.",
+        "description": "Third paragraph of the propagation popover.",
+        "id": "networkPulse.propagation.aboutNode"
+      },
+      {
+        "defaultMessage": "!!!Up to {count} blocks",
+        "description": "Caption of the propagation tile: how many of its latest blocks the node measures its shares over. {count} is a number such as \"1,080\". It is a fixed number above one, so \"blocks\" needs no singular form.",
+        "id": "networkPulse.propagation.sampleSize"
+      },
+      {
+        "defaultMessage": "!!!latest block",
+        "description": "Under the propagation tile's large figure: the time from the start of the latest block's slot until it reached this node.",
+        "id": "networkPulse.propagation.latestBlock"
+      },
+      {
+        "defaultMessage": "!!!Latest block, {seconds} s after its slot began",
+        "description": "The propagation tile's large figure, as read by a screen reader. {seconds} is a number such as \"0.55\".",
+        "id": "networkPulse.propagation.latestBlockAccessible"
+      },
+      {
+        "defaultMessage": "!!!Latest block, {seconds} s after its slot began, more than {lateAfter} s",
+        "description": "The propagation tile's large figure, as read by a screen reader, when the latest block reached this node late. {seconds} is a number such as \"6.84\"; {lateAfter} is the number of seconds after which a block counts as late, such as \"5\".",
+        "id": "networkPulse.propagation.latestBlockLateAccessible"
+      },
+      {
+        "defaultMessage": "!!!within {seconds} s",
+        "description": "Label of a propagation row: the share of blocks that reached this node within this many seconds of the start of their slot.",
+        "id": "networkPulse.propagation.within"
+      },
+      {
+        "defaultMessage": "!!!Within {seconds} s: not reported yet",
+        "description": "Accessible name of a propagation row before the node reports its shares.",
+        "id": "networkPulse.propagation.rowPending"
+      },
+      {
+        "defaultMessage": "!!!Within {seconds} s: {share} % of blocks",
+        "description": "Accessible name of a propagation row. {share} is a percentage such as \"93.2\".",
+        "id": "networkPulse.propagation.row"
+      },
+      {
+        "defaultMessage": "!!!Within {seconds} s: {share} % of blocks, at or above the {line} % line",
+        "description": "Accessible name of the propagation row that carries the line, when its share is at or above it. {share} is a percentage such as \"99.9\"; {line} is a percentage such as \"95\".",
+        "id": "networkPulse.propagation.rowOnLine"
+      },
+      {
+        "defaultMessage": "!!!Within {seconds} s: {share} % of blocks, below the {line} % line. {late} % of blocks took {seconds} s or more to reach this node.",
+        "description": "Accessible name of the propagation row that carries the line, when its share is below it. {share} and {late} are percentages such as \"93.2\" and \"6.8\"; {line} is a percentage such as \"95\".",
+        "id": "networkPulse.propagation.rowBelowLine"
+      },
+      {
+        "defaultMessage": "!!!Within {seconds} s: {share} % of blocks, well below the {line} % line. {late} % of blocks took {seconds} s or more to reach this node.",
+        "description": "Accessible name of the propagation row that carries the line, when its share is under the lower threshold. {share} and {late} are percentages such as \"84.2\" and \"15.8\"; {line} is a percentage such as \"95\".",
+        "id": "networkPulse.propagation.rowWellBelowLine"
+      },
+      {
+        "defaultMessage": "!!!{line} % line",
+        "description": "Label of the line on a propagation row: about this share of the network should have a block within that many seconds. {line} is a percentage such as \"95\".",
+        "id": "networkPulse.propagation.line"
+      },
+      {
+        "defaultMessage": "!!!Ready after the node fetches {minimum} blocks",
+        "description": "Propagation tile before the node reports its shares, which it does once it has fetched this many blocks since it started. {minimum} is a number such as \"45\". It is a fixed number above one, so \"blocks\" needs no singular form.",
+        "id": "networkPulse.propagation.pending"
+      }
+    ],
+    "path": "source/renderer/app/components/network-pulse/NetworkPulsePropagation.tsx"
+  },
+  {
+    "descriptors": [
+      {
+        "defaultMessage": "!!!Throughput",
+        "description": "Heading of the throughput tile on the network pulse page.",
+        "id": "networkPulse.throughput.heading"
+      },
+      {
+        "defaultMessage": "!!!About throughput",
+        "description": "Accessible name of the throughput tile's info button and of its popover.",
+        "id": "networkPulse.throughput.about"
+      },
+      {
+        "defaultMessage": "!!!Transactions this node applied to its ledger in the last {duration}. Transactions in an endorser block count once a ranking block certifies that endorser block.",
+        "description": "First paragraph of the throughput popover. {duration} is the length of the window, such as \"5 min\".",
+        "id": "networkPulse.throughput.aboutApplied"
+      },
+      {
+        "defaultMessage": "!!!The dashed line is the most Praos alone could carry here: one block body of at most {size} every {interval} on average.",
+        "description": "Second paragraph of the throughput popover. {size} is the largest block body the network allows, such as \"90.1 kB\"; {interval} is the average time between blocks, such as \"20 s\".",
+        "id": "networkPulse.throughput.aboutPraos"
+      },
+      {
+        "defaultMessage": "!!!The totals since the node started include blocks it applied while catching up.",
+        "description": "Third paragraph of the throughput popover.",
+        "id": "networkPulse.throughput.aboutTotals"
+      },
+      {
+        "defaultMessage": "!!!Last {duration}",
+        "description": "Caption of the throughput tile: the time the figures cover, such as \"5 min\", or less while the readings cover less.",
+        "id": "networkPulse.throughput.window"
+      },
+      {
+        "defaultMessage": "!!!{rate} TPS",
+        "description": "The measured rate of transactions per second, as shown. {rate} is a number such as \"53.1\".",
+        "id": "networkPulse.throughput.transactionsPerSecondShort"
+      },
+      {
+        "defaultMessage": "!!!{rate} transactions per second",
+        "description": "The measured rate of transactions per second, as read by a screen reader. {rate} is a number such as \"53.1\".",
+        "id": "networkPulse.throughput.transactionsPerSecond"
+      },
+      {
+        "defaultMessage": "!!!{rate} kB/s",
+        "description": "The measured rate of transaction data, as shown. {rate} is a number of kilobytes such as \"70.8\".",
+        "id": "networkPulse.throughput.bytesPerSecondShort"
+      },
+      {
+        "defaultMessage": "!!!{rate} kB per second",
+        "description": "The measured rate of transaction data, as read by a screen reader. {rate} is a number of kilobytes such as \"70.8\".",
+        "id": "networkPulse.throughput.bytesPerSecond"
+      },
+      {
+        "defaultMessage": "!!!No transactions in the last {duration}",
+        "description": "Throughput tile when the node applied no transactions in the window. {duration} is the length of the window, such as \"5 min\".",
+        "id": "networkPulse.throughput.none"
+      },
+      {
+        "defaultMessage": "!!!No transactions since readings began",
+        "description": "Throughput tile when the node applied no transactions since Daedalus began reading it, less than the length of the window ago.",
+        "id": "networkPulse.throughput.noneSinceReadings"
+      },
+      {
+        "defaultMessage": "!!!Last one {ago}",
+        "description": "When the node last applied a transaction: \"one\" is a transaction. Shown in the throughput tile beside \"No transactions in the last 5 min\", so it is kept short. {ago} is how long ago, such as \"12 min ago\".",
+        "id": "networkPulse.throughput.lastOne"
+      },
+      {
+        "defaultMessage": "!!!Measuring",
+        "description": "Throughput tile before the readings cover enough time to measure throughput.",
+        "id": "networkPulse.throughput.measuring"
+      },
+      {
+        "defaultMessage": "!!!{measured} of {required} s of readings",
+        "description": "How much of the time needed to measure throughput the readings cover so far. {measured} and {required} are numbers of seconds, such as \"12\" and \"30\".",
+        "id": "networkPulse.throughput.measuringProgress"
+      },
+      {
+        "defaultMessage": "!!!Praos at most {rate} kB/s",
+        "description": "Label of the dashed line on the throughput bar: the most transaction data Praos alone could carry. {rate} is a number of kilobytes such as \"4.5\".",
+        "id": "networkPulse.throughput.praosLegend"
+      },
+      {
+        "defaultMessage": "!!!{ratio} × Praos",
+        "description": "Label at the end of the measured part of the throughput bar when it is well above what Praos alone could carry. {ratio} is a number such as \"15.7\".",
+        "id": "networkPulse.throughput.measuredLegend"
+      },
+      {
+        "defaultMessage": "!!!Measured {measured} kB per second against at most {praos} kB per second under Praos alone",
+        "description": "Accessible name of the throughput bar. {measured} and {praos} are numbers of kilobytes such as \"70.8\" and \"4.5\".",
+        "id": "networkPulse.throughput.barLabel"
+      },
+      {
+        "defaultMessage": "!!!Not measured yet. Praos alone carries at most {praos} kB per second",
+        "description": "Accessible name of the throughput bar before throughput is measured. {praos} is a number of kilobytes such as \"4.5\".",
+        "id": "networkPulse.throughput.barLabelMeasuring"
+      },
+      {
+        "defaultMessage": "!!!Since node start",
+        "description": "Label of the totals the node has applied since it started, in the throughput tile.",
+        "id": "networkPulse.throughput.sinceNodeStart"
+      },
+      {
+        "defaultMessage": "!!!, transactions applied",
+        "description": "Read by a screen reader straight after the visible label \"Since node start\", so the label is heard as \"Since node start, transactions applied\" before the totals. It begins with a comma because it continues that label.",
+        "id": "networkPulse.throughput.sinceNodeStartHidden"
+      },
+      {
+        "defaultMessage": "!!!{count, plural, one {{value} transaction} other {{value} transactions}}, {size}",
+        "description": "The transactions and their size applied since the node started. {value} is the number formatted for display; {size} is a size such as \"1.83 GB\".",
+        "id": "networkPulse.throughput.totals"
+      },
+      {
+        "defaultMessage": "!!!Mempool",
+        "description": "Label of the number of transactions waiting in the node's mempool.",
+        "id": "networkPulse.throughput.mempool"
+      },
+      {
+        "defaultMessage": "!!!{count, plural, one {{value} transaction} other {{value} transactions}}",
+        "description": "The number of transactions waiting in the node's mempool. {value} is the number formatted for display.",
+        "id": "networkPulse.throughput.mempoolValue"
+      }
+    ],
+    "path": "source/renderer/app/components/network-pulse/NetworkPulseThroughput.tsx"
+  },
+  {
+    "descriptors": [
+      {
+        "defaultMessage": "!!!{size} limit",
+        "description": "Label of the dashed line on the blocks timeline at the largest block body the network allows. {size} is a size such as \"90.1 kB\".",
+        "id": "networkPulse.blocks.limitLine"
+      },
+      {
         "defaultMessage": "!!!{duration} ago",
-        "description": "Label at the left end of the blocks timeline. {duration} is a duration such as \"5 min\".",
+        "description": "Label at the start of the blocks timeline's time axis. {duration} is the length of the timeline, such as \"5 min\".",
         "id": "networkPulse.blocks.axisStart"
       },
       {
         "defaultMessage": "!!!now",
-        "description": "Label at the right end of the blocks timeline.",
+        "description": "Label at the end of the blocks timeline's time axis.",
         "id": "networkPulse.blocks.axisNow"
       },
       {
-        "defaultMessage": "!!!How fast blocks reach this node",
-        "description": "Heading of the block propagation section.",
-        "id": "networkPulse.propagation.heading"
+        "defaultMessage": "!!!No endorser blocks certified in the last {duration}",
+        "description": "Shown in the endorser blocks register of the blocks timeline when no ranking block in view certified an endorser block. {duration} is the length of the timeline, such as \"5 min\".",
+        "id": "networkPulse.blocks.noneCertified"
       },
       {
-        "defaultMessage": "!!!within {seconds} s",
-        "description": "Row label in the block propagation section. {seconds} is 1, 3 or 5.",
-        "id": "networkPulse.propagation.within"
+        "defaultMessage": "!!!No endorser blocks certified since readings began",
+        "description": "Shown in the endorser blocks register of the blocks timeline when no ranking block certified an endorser block since Daedalus began reading the node, less than the length of the timeline ago.",
+        "id": "networkPulse.blocks.noneCertifiedSinceReadings"
       },
       {
-        "defaultMessage": "!!!The share of up to the last {count} blocks this node fetched that arrived within each time of the start of their slot.",
-        "description": "What the block propagation bars show. {count} is the number of blocks the node keeps, such as \"1,080\".",
-        "id": "networkPulse.propagation.caption"
+        "defaultMessage": "!!!Readings start",
+        "description": "Label on the blocks timeline where the readings begin, when Daedalus has read the node for less than the length of the timeline.",
+        "id": "networkPulse.blocks.readingsStart"
       },
       {
-        "defaultMessage": "!!!The node reports these shares once it has fetched {count} blocks.",
-        "description": "Shown until the node reports block propagation shares. {count} is a number such as \"45\".",
-        "id": "networkPulse.propagation.pending"
+        "defaultMessage": "!!!Block {block}",
+        "description": "First line of the tooltip of a ranking block on the blocks timeline. {block} is the block number.",
+        "id": "networkPulse.blocks.block"
       },
       {
-        "defaultMessage": "!!!The latest block arrived {seconds} s after its slot began.",
-        "description": "The delay of the latest fetched block. {seconds} is a number such as \"0.69\".",
-        "id": "networkPulse.propagation.latest"
+        "defaultMessage": "!!!{size}, empty",
+        "description": "A ranking block that applied no transactions, in its tooltip and as the latest block. {size} is the block's size, or \"Size not reported\".",
+        "id": "networkPulse.blocks.blockEmpty"
       },
       {
-        "defaultMessage": "!!!{seconds} s",
-        "description": "A duration in seconds, as in \"20 s\".",
-        "id": "networkPulse.duration.seconds"
+        "defaultMessage": "!!!{size}, {transactions}",
+        "description": "A ranking block with transactions of its own, in its tooltip and as the latest block. {size} is the block's size, or \"Size not reported\"; {transactions} is a number of transactions, such as \"1,922 transactions\".",
+        "id": "networkPulse.blocks.blockTransactions"
       },
       {
-        "defaultMessage": "!!!{minutes} min",
-        "description": "A duration in whole minutes, as in \"5 min\".",
-        "id": "networkPulse.duration.minutes"
+        "defaultMessage": "!!!{size}, certified an endorser block",
+        "description": "A ranking block that certified an endorser block, in its tooltip and as the latest block. {size} is the block's size, or \"Size not reported\".",
+        "id": "networkPulse.blocks.blockCertified"
       },
       {
-        "defaultMessage": "!!!{minutes} min {seconds} s",
-        "description": "A duration in minutes and seconds, as in \"4 min 10 s\".",
-        "id": "networkPulse.duration.minutesSeconds"
+        "defaultMessage": "!!!{size}, arrived with block {block}",
+        "description": "Tooltip of a ranking block that arrived together with one other block between two readings, so what each applied is not known. {size} is the block's size, or \"Size not reported\"; {block} is the other block's number.",
+        "id": "networkPulse.blocks.blockArrivedWithBlock"
+      },
+      {
+        "defaultMessage": "!!!{size}, arrived with blocks {blocks}",
+        "description": "Tooltip of a ranking block that arrived together with other blocks between two readings, so what each applied is not known. {size} is the block's size, or \"Size not reported\"; {blocks} names the other blocks, such as \"15,706 and 15,707\" or \"15,706 to 15,709\".",
+        "id": "networkPulse.blocks.blockArrivedWithBlocks"
+      },
+      {
+        "defaultMessage": "!!!{first} and {second}",
+        "description": "Two block numbers, in a ranking or endorser block tooltip.",
+        "id": "networkPulse.blocks.blocksPair"
+      },
+      {
+        "defaultMessage": "!!!{first} to {last}",
+        "description": "A run of three or more block numbers, in a ranking or endorser block tooltip.",
+        "id": "networkPulse.blocks.blocksRange"
+      },
+      {
+        "defaultMessage": "!!!Size not reported",
+        "description": "In place of a ranking block's size when the node did not report it, because the block arrived with later ones between two readings.",
+        "id": "networkPulse.blocks.sizeNotReported"
+      },
+      {
+        "defaultMessage": "!!!Arrived {ago}",
+        "description": "Last line of a ranking block's tooltip. {ago} is how long ago, such as \"18 s ago\".",
+        "id": "networkPulse.blocks.arrived"
+      },
+      {
+        "defaultMessage": "!!!Arrived {ago}, {seconds} s after its slot began",
+        "description": "Last line of a ranking block's tooltip when the node reported how long after the start of its slot the block arrived. {ago} is how long ago, such as \"18 s ago\"; {seconds} is a number of seconds, such as \"0.55\".",
+        "id": "networkPulse.blocks.arrivedAfterSlot"
+      },
+      {
+        "defaultMessage": "!!!Endorser block",
+        "description": "First line of the tooltip of a certified endorser block on the blocks timeline.",
+        "id": "networkPulse.blocks.endorserBlock"
+      },
+      {
+        "defaultMessage": "!!!{transactions}, {size}",
+        "description": "The transactions applied with a certified endorser block, in its tooltip. {transactions} is a number of transactions, such as \"1,922 transactions\"; {size} is their size, such as \"2.59 MB\".",
+        "id": "networkPulse.blocks.endorserApplied"
+      },
+      {
+        "defaultMessage": "!!!Certified in block {block}",
+        "description": "Last line of a certified endorser block's tooltip. {block} is the number of the ranking block that certified it.",
+        "id": "networkPulse.blocks.endorserCertifiedIn"
+      },
+      {
+        "defaultMessage": "!!!Applied with blocks {blocks}, which arrived together",
+        "description": "Last line of a certified endorser block's tooltip when the ranking block that certified it arrived with others between two readings. {blocks} names the blocks, such as \"15,706 and 15,707\".",
+        "id": "networkPulse.blocks.endorserAppliedWith"
+      }
+    ],
+    "path": "source/renderer/app/components/network-pulse/NetworkPulseTimeline.tsx"
+  },
+  {
+    "descriptors": [
+      {
+        "defaultMessage": "!!!{value} bytes",
+        "description": "A size under 1,000 bytes on the network pulse page.",
+        "id": "networkPulse.size.bytes"
       },
       {
         "defaultMessage": "!!!{value} kB",
-        "description": "A size in kilobytes (1,000 bytes), as in \"90.1 kB\".",
+        "description": "A size in kilobytes (1,000 bytes) on the network pulse page.",
         "id": "networkPulse.size.kilobytes"
       },
       {
         "defaultMessage": "!!!{value} MB",
-        "description": "A size in megabytes (1,000,000 bytes), as in \"1.2 MB\".",
+        "description": "A size in megabytes (1,000,000 bytes) on the network pulse page.",
         "id": "networkPulse.size.megabytes"
       },
       {
+        "defaultMessage": "!!!{value} GB",
+        "description": "A size in gigabytes (1,000,000,000 bytes) on the network pulse page.",
+        "id": "networkPulse.size.gigabytes"
+      },
+      {
+        "defaultMessage": "!!!{seconds} s",
+        "description": "A duration in seconds on the network pulse page.",
+        "id": "networkPulse.duration.seconds"
+      },
+      {
+        "defaultMessage": "!!!{minutes} min",
+        "description": "A duration in whole minutes on the network pulse page.",
+        "id": "networkPulse.duration.minutes"
+      },
+      {
+        "defaultMessage": "!!!{hours} h",
+        "description": "A duration in whole hours on the network pulse page.",
+        "id": "networkPulse.duration.hours"
+      },
+      {
+        "defaultMessage": "!!!{hours} h {minutes} min",
+        "description": "A duration in hours and minutes on the network pulse page.",
+        "id": "networkPulse.duration.hoursMinutes"
+      },
+      {
+        "defaultMessage": "!!!{duration} ago",
+        "description": "How long ago something happened on the network pulse page. {duration} is a duration such as \"18 s\" or \"12 min\".",
+        "id": "networkPulse.duration.ago"
+      },
+      {
+        "defaultMessage": "!!!{count, plural, one {{value} transaction} other {{value} transactions}}",
+        "description": "A number of transactions on the network pulse page. {value} is the number formatted for display.",
+        "id": "networkPulse.transactions"
+      },
+      {
         "defaultMessage": "!!!{value} %",
-        "description": "A share in per cent, as in \"92.1 %\".",
+        "description": "A percentage on the network pulse page.",
         "id": "networkPulse.percent"
       }
     ],
-    "path": "source/renderer/app/components/network-pulse/NetworkPulse.tsx"
+    "path": "source/renderer/app/components/network-pulse/networkPulseFormat.ts"
   },
   {
     "descriptors": [

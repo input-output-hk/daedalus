@@ -11,3 +11,7 @@ export const THEMES = {
   YELLOW: 'yellow',
   WHITE: 'white',
 };
+
+// The themes drawn as ink on paper and dyed cloth, with textures of their own.
+export const isDojoTheme = (theme: string): boolean =>
+  theme === THEMES.DOJO || theme === THEMES.DARK_DOJO;

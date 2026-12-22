@@ -494,17 +494,16 @@
           # Dollar signs are doubled for NSIS.
           psFilter = "$$p = $$env:DAEDALUS_INSTDIR.TrimEnd('\\') + '\\'; $$b = 'cardano-node.exe','cardano-wallet.exe','cardano-cli.exe','cardano-address.exe','mithril-client.exe','snapshot-converter.exe'; $$a = @(Get-CimInstance Win32_Process -ErrorAction Stop); $$n = ($$a | Where-Object { $$_.ProcessId -eq $$PID }).ParentProcessId; $$l = @($$a | Where-Object { $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith($$p, [StringComparison]::OrdinalIgnoreCase) -and $$_.ProcessId -ne $$n });";
           guardStrings = ''
-            ; The Japanese slots hold the English text.
             LangString AppRunning ''${LANG_ENGLISH} "${ic.spacedName} is still running. Quit ${ic.spacedName}, then click Retry. Cancel stops without changing anything."
-            LangString AppRunning ''${LANG_JAPANESE} "${ic.spacedName} is still running. Quit ${ic.spacedName}, then click Retry. Cancel stops without changing anything."
+            LangString AppRunning ''${LANG_JAPANESE} "${ic.spacedName}はまだ起動しています。${ic.spacedName}を終了してから「再試行」をクリックしてください。「キャンセル」をクリックすると、何も変更せずに処理を中止します。"
             LangString BackendLeft ''${LANG_ENGLISH} "Programs of the installed version are still running, but ${ic.spacedName} is not, for example cardano-wallet.exe or cardano-node.exe. They must end before continuing. End them now? Ending cardano-node.exe this way can make ${ic.spacedName} verify the whole blockchain database the next time it starts."
-            LangString BackendLeft ''${LANG_JAPANESE} "Programs of the installed version are still running, but ${ic.spacedName} is not, for example cardano-wallet.exe or cardano-node.exe. They must end before continuing. End them now? Ending cardano-node.exe this way can make ${ic.spacedName} verify the whole blockchain database the next time it starts."
+            LangString BackendLeft ''${LANG_JAPANESE} "${ic.spacedName}は終了しましたが、インストール済みのバージョンに含まれるプログラム（cardano-wallet.exeやcardano-node.exeなど）がまだ動作しています。続行するにはこれらのプログラムを終了する必要があります。今すぐ終了しますか？この方法でcardano-node.exeを終了すると、次回の起動時に${ic.spacedName}がブロックチェーンデータベース全体を検証する場合があります。"
             LangString StillRunning ''${LANG_ENGLISH} "${ic.spacedName} or programs of the installed version are still running. Nothing was changed. Quit them and try again."
-            LangString StillRunning ''${LANG_JAPANESE} "${ic.spacedName} or programs of the installed version are still running. Nothing was changed. Quit them and try again."
+            LangString StillRunning ''${LANG_JAPANESE} "${ic.spacedName}またはインストール済みのバージョンに含まれるプログラムがまだ動作しています。変更は行われませんでした。すべて終了してから、もう一度お試しください。"
             LangString CheckFailed ''${LANG_ENGLISH} "Could not check whether ${ic.spacedName} is running. Nothing was changed. Quit ${ic.spacedName} and try again."
             LangString CheckWarning ''${LANG_ENGLISH} "Could not check whether ${ic.spacedName} is still running. Make sure ${ic.spacedName} is closed, then select OK to continue. Cancel stops without changing anything."
-            LangString CheckWarning ''${LANG_JAPANESE} "Could not check whether ${ic.spacedName} is still running. Make sure ${ic.spacedName} is closed, then select OK to continue. Cancel stops without changing anything."
-            LangString CheckFailed ''${LANG_JAPANESE} "Could not check whether ${ic.spacedName} is running. Nothing was changed. Quit ${ic.spacedName} and try again."
+            LangString CheckWarning ''${LANG_JAPANESE} "${ic.spacedName}がまだ起動しているかどうかを確認できませんでした。${ic.spacedName}が終了していることを確認してから「OK」を選択して続行してください。「キャンセル」を選択すると、何も変更せずに処理を中止します。"
+            LangString CheckFailed ''${LANG_JAPANESE} "${ic.spacedName}が起動しているかどうかを確認できませんでした。変更は行われませんでした。${ic.spacedName}を終了してから、もう一度お試しください。"
           '';
           guardFunctions = prefix: ''
             ; Exit code of ${prefix}ProbeInstall: 0 nothing from $INSTDIR is running, 10 something

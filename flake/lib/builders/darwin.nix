@@ -21,7 +21,6 @@
       inherit
         (common)
         daedalusConfigs
-        cardanoNodeVersion
         cardanoWalletVersion
         ;
 
@@ -31,10 +30,9 @@
         if pkgs.stdenv.hostPlatform.system == "aarch64-darwin"
         then "arm64"
         else "x64";
-      packageVersion = originalPackageJson.version;
-      installerName = cluster: "daedalus-${packageVersion}-${toString sourceLib.buildCounter}-${cluster}-${sourceLib.buildRevShort}-${pkgs.stdenv.hostPlatform.system}";
+      installerName = cluster: "daedalus-${sourceLib.versionFor cluster}-${toString sourceLib.buildCounter}-${cluster}-${sourceLib.buildRevShort}-${pkgs.stdenv.hostPlatform.system}";
 
-      genClusters = lib.genAttrs installerClusters;
+      genClusters = lib.genAttrs (installerClusters ++ sourceLib.experimentalClustersFor system);
 
       inherit (common) nodejs yarn yarn2nix offlineCache srcLockfiles srcWithoutNix;
 
@@ -264,12 +262,14 @@
       '';
 
       bundle-cardano-launcher = mkBundle "cardano-launcher" (common.cardano-launcher + "/bin/cardano-launcher");
-      bundle-cardano-node = mkBundle "cardano-node" (lib.getExe common.cardano-node);
+      # The node, cardano-cli and snapshot-converter of each cluster's node: an
+      # experimental network's pin, the node of flake.lock otherwise.
+      bundle-cardano-node = genClusters (cluster: mkBundle "cardano-node" (lib.getExe (common.nodeForCluster cluster).packages.cardano-node));
       bundle-cardano-watchdog = mkBundle "cardano-watchdog" (lib.getExe common.cardano-watchdog);
-      bundle-cardano-cli = mkBundle "cardano-cli" (lib.getExe common.cardano-cli);
+      bundle-cardano-cli = genClusters (cluster: mkBundle "cardano-cli" (lib.getExe (common.nodeForCluster cluster).packages.cardano-cli));
       bundle-cardano-address = mkBundle "cardano-address" (lib.getExe common.cardano-address);
       bundle-mithril-client = mkBundle "mithril-client" (common.mithril-client + "/bin/mithril-client");
-      bundle-snapshot-converter = mkBundle "snapshot-converter" (lib.getExe common.snapshot-converter);
+      bundle-snapshot-converter = genClusters (cluster: mkBundle "snapshot-converter" (lib.getExe (common.nodeForCluster cluster).packages.snapshot-converter));
       # Unfortunately they bundle it upstream, but not in a subdir:
       bundle-cardano-wallet = genClusters (cluster:
         pkgs.runCommand "bundle-cardano-wallet" {} ''
@@ -312,6 +312,16 @@
 
       package = genClusters (cluster: let
         pname = "daedalus";
+        # An experimental network's application carries the version of its
+        # entry in packaging/experimental-networks.toml, which the frontend
+        # build and the packaged app read from package.json. A release
+        # network's build takes package.json as it is.
+        isExperimental = sourceLib.experimentalNetworks ? ${cluster};
+        patchedPackageJson = pkgs.writeText "package.json" (builtins.toJSON (
+          lib.recursiveUpdate originalPackageJson {
+            version = sourceLib.versionFor cluster;
+          }
+        ));
       in
         pkgs.stdenv.mkDerivation {
           name = pname;
@@ -328,7 +338,7 @@
           BUILD_REV_SHORT = sourceLib.buildRevShort;
           BUILD_COUNTER = sourceLib.buildCounter;
           CARDANO_WALLET_VERSION = cardanoWalletVersion cluster;
-          CARDANO_NODE_VERSION = cardanoNodeVersion;
+          CARDANO_NODE_VERSION = common.cardanoNodeVersionFor cluster;
           configurePhase =
             common.setupCacheAndGypDirs
             + darwinSpecificCaches
@@ -338,8 +348,11 @@
               chmod -R +w .
             '';
           outputs = ["out" "futureInstaller"];
+          # The package.json an experimental network's build installs, readable
+          # without building the app. Not part of the derivation.
+          passthru = lib.optionalAttrs isExperimental {inherit patchedPackageJson;};
           buildPhase = ''
-            patchShebangs .
+            patchShebangs .${lib.optionalString isExperimental "\ncp ${patchedPackageJson} package.json"}
             sed -r 's#.*patch-electron-rebuild.*#${common.patchElectronRebuild}/bin/*#' -i scripts/rebuild-native-modules.sh
 
             ${common.temporaryNodeModulesPatches}
@@ -393,19 +406,19 @@
             echo "Preparing files ..."
             cp installers/daedalus-config.json "$dataDir"/
 
-            cp -r ${bundle-cardano-node}/. "$dir"/ && chmod -R +w "$dir/"
+            cp -r ${bundle-cardano-node.${cluster}}/. "$dir"/ && chmod -R +w "$dir/"
             cp -r ${bundle-cardano-watchdog}/. "$dir"/ && chmod -R +w "$dir/"
-            cp -r ${bundle-cardano-cli}/. "$dir"/ && chmod -R +w "$dir/"
+            cp -r ${bundle-cardano-cli.${cluster}}/. "$dir"/ && chmod -R +w "$dir/"
             cp -r ${bundle-cardano-address}/. "$dir"/ && chmod -R +w "$dir/"
             cp -r ${bundle-cardano-wallet.${cluster}}/. "$dir"/ && chmod -R +w "$dir/"
             cp -r ${bundle-mithril-client}/. "$dir"/ && chmod -R +w "$dir/"
-            cp -r ${bundle-snapshot-converter}/. "$dir"/ && chmod -R +w "$dir/"
+            cp -r ${bundle-snapshot-converter.${cluster}}/. "$dir"/ && chmod -R +w "$dir/"
 
             cp installers/{config.yaml,genesis.json,topology.yaml} "$dataDir"/
             cp installers/{genesis-byron.json,genesis-shelley.json,genesis-alonzo.json} "$dataDir"/
             cp installers/genesis-conway.json "$dataDir"/ || true
             cp installers/genesis-dijkstra.json "$dataDir"/ || true
-            cp installers/checkpoints.json "$dataDir"/ || true
+            cp installers/checkpoints.json "$dataDir"/ || true${lib.optionalString isExperimental "\ncp installers/peer-snapshot.json \"$dataDir\"/"}
 
             chmod -R +w "$dir"
             rm -r "$dataDir/app/installers"
@@ -475,6 +488,9 @@
         pkgs.stdenv.mkDerivation {
           name = "daedalus-unsigned-darwin-installer";
           meta.mainProgram = "daedalus-${cluster}-installer";
+          # An experimental network's installer file name, readable without
+          # building it. Not part of the derivation.
+          passthru = lib.optionalAttrs (sourceLib.experimentalNetworks ? ${cluster}) {fileName = "${installerName cluster}.pkg";};
           dontUnpack = true;
           buildPhase = ''
             ${makeSignedInstaller.${cluster}}/bin/* | tee make-installer.log

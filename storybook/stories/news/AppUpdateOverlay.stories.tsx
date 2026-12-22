@@ -26,6 +26,7 @@ storiesOf('News / Overlays', module)
     let isLinux = boolean('isLinux', false);
     const isFlight = boolean('isFlight', false);
     const isTestnet = boolean('isTestnet', false);
+    const isDojo = boolean('isDojo', false);
     let isWaitingToQuitDaedalus = boolean('isWaitingToQuitDaedalus', false);
     let installationProgress = 0;
 
@@ -82,6 +83,7 @@ storiesOf('News / Overlays', module)
         isLinux={isLinux}
         isFlight={isFlight}
         isTestnet={isTestnet}
+        isDojo={isDojo}
         installationProgress={installationProgress}
       />
     );

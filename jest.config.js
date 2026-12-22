@@ -200,6 +200,7 @@ module.exports = {
       },
     ],
     '^.+\\.svg$': 'svg-jest',
+    '^.+\\.png$': '<rootDir>/tests/jest/transforms/imageFile.js',
     '.+\\.(css|styl|less|sass|scss)$': 'jest-css-modules-transform',
   },
 

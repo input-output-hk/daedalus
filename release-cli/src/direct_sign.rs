@@ -54,6 +54,8 @@ struct Source {
     nar_hash: String,
     version: String,
     path: PathBuf,
+    /// Whether the release environment is an experimental network.
+    experimental: bool,
 }
 
 fn validate_reference(reference: &str) -> Result<()> {
@@ -114,34 +116,52 @@ fn resolve(reference: &str, verbose: bool) -> Result<Source> {
         nar_hash: nar_hash.into(),
         version: version.into(),
         path: source_path.into(),
+        experimental: false,
     })
 }
 
-/// The application version of an environment's build: the `version` of its
-/// table in the source's `packaging/experimental-networks.toml` when it has
-/// one, otherwise the version in `package.json`.
-fn environment_version(source_path: &Path, package_version: &str, env: &str) -> Result<String> {
-    let file = Path::new(source_path).join("packaging/experimental-networks.toml");
-    if !file.try_exists()? {
-        return Ok(package_version.into());
-    }
-    let text = fs::read_to_string(&file).context("reading experimental-networks.toml")?;
-    entry_version(&text, package_version, env)
+/// What the source's `packaging/experimental-networks.toml` says of a release
+/// environment.
+#[derive(Debug, PartialEq)]
+struct Environment {
+    /// The application version of the environment's build: the `version` of
+    /// its table when it has one, otherwise the version in `package.json`.
+    version: String,
+    /// Whether the file has a table for the environment, which makes it an
+    /// experimental network.
+    experimental: bool,
 }
 
-fn entry_version(networks: &str, package_version: &str, env: &str) -> Result<String> {
+fn read_environment(source_path: &Path, package_version: &str, env: &str) -> Result<Environment> {
+    let file = Path::new(source_path).join("packaging/experimental-networks.toml");
+    if !file.try_exists()? {
+        return Ok(Environment {
+            version: package_version.into(),
+            experimental: false,
+        });
+    }
+    let text = fs::read_to_string(&file).context("reading experimental-networks.toml")?;
+    parse_environment(&text, package_version, env)
+}
+
+fn parse_environment(networks: &str, package_version: &str, env: &str) -> Result<Environment> {
     let table: toml::Table = networks
         .parse()
         .context("parsing experimental-networks.toml")?;
-    match table.get(env).and_then(|entry| entry.get("version")) {
-        Some(version) => Ok(version
+    let entry = table.get(env).and_then(|entry| entry.as_table());
+    let version = match entry.and_then(|entry| entry.get("version")) {
+        Some(version) => version
             .as_str()
             .with_context(|| {
                 format!("version of {env} in experimental-networks.toml is not a string")
             })?
-            .into()),
-        None => Ok(package_version.into()),
-    }
+            .into(),
+        None => package_version.into(),
+    };
+    Ok(Environment {
+        version,
+        experimental: entry.is_some(),
+    })
 }
 
 fn require_repository_revision(rev: &str, repository: &str) -> Result<()> {
@@ -323,7 +343,7 @@ fn acquire_unsigned(
         } else {
             "x86_64-darwin"
         };
-        let path = runtime.block_on(hydra.download(system, env, staging))?;
+        let path = runtime.block_on(hydra.download(system, env, source.experimental, staging))?;
         validate_name(&path, platform, source, env)?;
         return Ok(path);
     }
@@ -462,7 +482,9 @@ pub fn run(options: Options) -> Result<()> {
         !env.is_empty() && env.bytes().all(|b| b.is_ascii_lowercase() || b == b'-'),
         "invalid release environment"
     );
-    source.version = environment_version(&source.path, &source.version, &env)?;
+    let environment = read_environment(&source.path, &source.version, &env)?;
+    source.version = environment.version;
+    source.experimental = environment.experimental;
     ensure!(
         env != "pilot"
             || options.skip_code_sign
@@ -801,19 +823,47 @@ mod source_tests {
         "[dojo]\nversion = \"12.0.0\"\nnetwork = \"musashi\"\n\n[dojo.node]\nrev = \"abc\"\n";
 
     #[test]
-    fn an_entry_with_a_version_gives_that_version() {
-        assert_eq!(entry_version(NETWORKS, "11.7.0", "dojo").unwrap(), "12.0.0");
+    fn an_entry_with_a_version_gives_that_version_and_is_experimental() {
+        assert_eq!(
+            parse_environment(NETWORKS, "11.7.0", "dojo").unwrap(),
+            Environment {
+                version: "12.0.0".into(),
+                experimental: true,
+            }
+        );
     }
 
     #[test]
-    fn an_environment_without_an_entry_gives_the_package_version() {
+    fn an_environment_without_an_entry_gives_the_package_version_and_is_a_release_network() {
         assert_eq!(
-            entry_version(NETWORKS, "11.7.0", "mainnet").unwrap(),
-            "11.7.0"
+            parse_environment(NETWORKS, "11.7.0", "mainnet").unwrap(),
+            Environment {
+                version: "11.7.0".into(),
+                experimental: false,
+            }
         );
+    }
+
+    #[test]
+    fn an_entry_without_a_version_gives_the_package_version_and_is_experimental() {
         assert_eq!(
-            entry_version("[dojo]\nnetwork = \"musashi\"\n", "11.7.0", "dojo").unwrap(),
-            "11.7.0"
+            parse_environment("[dojo]\nnetwork = \"musashi\"\n", "11.7.0", "dojo").unwrap(),
+            Environment {
+                version: "11.7.0".into(),
+                experimental: true,
+            }
+        );
+    }
+
+    #[test]
+    fn a_source_without_the_networks_file_is_a_release_network() {
+        let source = tempfile::tempdir().unwrap();
+        assert_eq!(
+            read_environment(source.path(), "11.7.0", "mainnet").unwrap(),
+            Environment {
+                version: "11.7.0".into(),
+                experimental: false,
+            }
         );
     }
 
@@ -833,6 +883,7 @@ mod source_tests {
             nar_hash: String::new(),
             version: "12.0.0".into(),
             path: PathBuf::new(),
+            experimental: true,
         };
         let name = "daedalus-12.0.0-89476-dojo-7cd045af4-x86_64-windows.exe";
         validate_name(
@@ -844,6 +895,7 @@ mod source_tests {
         .unwrap();
         let mainnet = Source {
             version: "11.7.0".into(),
+            experimental: false,
             ..source
         };
         assert!(

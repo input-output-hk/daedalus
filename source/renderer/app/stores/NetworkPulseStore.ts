@@ -1,78 +1,67 @@
-import { action, computed, observable, runInAction } from 'mobx';
+import { computed, observable, runInAction } from 'mobx';
 import Store from './lib/Store';
 import { nodeMetricsChannel } from '../ipc/nodeMetricsChannel';
 import {
   PULSE_POLL_MS,
   activeSlotCoefficientFrom,
+  blockBodyLimitFrom,
   addPulseSample,
   hasBlockMetrics,
-  hasLeiosMetrics,
   hasThroughputMetrics,
   isPulseCatchingUp,
   praosCeiling,
-  pulseBlocks,
-  pulseEndorsements,
+  pulseFigures,
+  pulseLastTransactionsAt,
+  pulseMeasuredSeconds,
   pulsePropagation,
+  pulseReadingsSince,
   pulseThroughput,
+  pulseTimeline,
 } from '../utils/networkPulse';
 import type {
+  BlockBodyLimitSource,
   PraosCeiling,
-  PulseBlock,
-  PulseEndorsement,
+  PulseFigures,
   PulsePropagation,
   PulseSample,
   PulseThroughput,
+  PulseTimeline,
 } from '../utils/networkPulse';
 
-// `idle`: no page is reading. `reading`: the node answered the last read.
+// `reading`: the node answered the last read, or none has come back yet.
 // `not-configured`: the build names no metrics port. `unreachable`: the node
 // did not answer the last read.
-export type NetworkPulseStatus =
-  | 'idle'
-  | 'reading'
-  | 'not-configured'
-  | 'unreachable';
+export type NetworkPulseStatus = 'reading' | 'not-configured' | 'unreachable';
 
 // A Dojo build's network pulse: readings of the local node's metrics, taken
-// only while a page shows them.
+// from when the application starts until it quits, so the page shows the
+// last window as soon as it opens.
 export default class NetworkPulseStore extends Store {
   @observable
   samples: Array<PulseSample> = [];
   @observable
-  status: NetworkPulseStatus = 'idle';
+  status: NetworkPulseStatus = 'reading';
   @observable
   maxBlockBodySize: number | null = null;
+  // When the node's transaction counter last rose since the application
+  // started, kept beyond the window; null until a rise is seen.
+  @observable
+  lastTransactionsAt: number | null = null;
 
   _pollTimer: ReturnType<typeof setInterval> | null = null;
   _isReading = false;
-  _readers = 0;
 
-  @action
-  startReading = (): void => {
+  setup() {
+    super.setup();
     if (!global.isDojo) return;
-    this._readers += 1;
-    if (this._pollTimer) return;
-    this.samples = [];
-    this.status = 'reading';
     this._pollTimer = setInterval(this._read, PULSE_POLL_MS);
     this._read();
-  };
-
-  @action
-  stopReading = (): void => {
-    this._readers = Math.max(0, this._readers - 1);
-    if (this._readers > 0) return;
-    if (this._pollTimer) clearInterval(this._pollTimer);
-    this._pollTimer = null;
-    this.samples = [];
-    this.status = 'idle';
-  };
+  }
 
   teardown() {
     super.teardown();
     if (this._pollTimer) clearInterval(this._pollTimer);
     this._pollTimer = null;
-    this._readers = 0;
   }
 
   _read = async (): Promise<void> => {
@@ -86,10 +75,20 @@ export default class NetworkPulseStore extends Store {
         if (reading.status === 'ok') {
           this.status = 'reading';
           this.maxBlockBodySize = reading.maxBlockBodySize;
-          this.samples = addPulseSample(this.samples, {
+          const sample = {
             takenAt: reading.takenAt,
             metrics: reading.metrics,
-          });
+          };
+          const previous = this.samples[this.samples.length - 1];
+          const samples = addPulseSample(this.samples, sample);
+          if (samples !== this.samples) {
+            this.lastTransactionsAt = pulseLastTransactionsAt(
+              this.lastTransactionsAt,
+              previous,
+              sample
+            );
+            this.samples = samples;
+          }
         } else {
           this.status = reading.reason;
         }
@@ -108,14 +107,29 @@ export default class NetworkPulseStore extends Store {
     return pulseThroughput(this.samples);
   }
 
+  // The seconds of readings throughput is measured over so far.
   @computed
-  get blocks(): Array<PulseBlock> {
-    return pulseBlocks(this.samples);
+  get measuredSeconds(): number {
+    return pulseMeasuredSeconds(this.samples);
   }
 
+  // The blocks in the window, what each applied, and the endorser blocks
+  // they certified.
   @computed
-  get endorsements(): Array<PulseEndorsement> {
-    return pulseEndorsements(this.samples);
+  get timeline(): PulseTimeline {
+    return pulseTimeline(this.samples, this.blockBodyLimit);
+  }
+
+  // The node's figures from the newest reading.
+  @computed
+  get figures(): PulseFigures {
+    return pulseFigures(this.samples);
+  }
+
+  // When the readings in view began, while they cover less than the window.
+  @computed
+  get readingsSince(): number | null {
+    return pulseReadingsSince(this.samples);
   }
 
   @computed
@@ -129,11 +143,6 @@ export default class NetworkPulseStore extends Store {
   }
 
   @computed
-  get hasLeiosMetrics(): boolean {
-    return hasLeiosMetrics(this.samples);
-  }
-
-  @computed
   get isCatchingUp(): boolean {
     return isPulseCatchingUp(this.samples);
   }
@@ -143,13 +152,35 @@ export default class NetworkPulseStore extends Store {
     return pulsePropagation(this.samples);
   }
 
-  // The Praos ceiling from the block body limit in the node's genesis and the
-  // slot length and active slot coefficient the wallet reports.
+  // The block body limit and its source: the wallet's value when it reports
+  // one, otherwise the limit in the node's genesis.
+  @computed
+  get blockBodyLimitReading(): {
+    limit: number | null;
+    source: BlockBodyLimitSource;
+  } {
+    return blockBodyLimitFrom(
+      this.stores.networkStatus.getNetworkParametersRequest.result
+        ?.maximumBlockBodySize,
+      this.maxBlockBodySize
+    );
+  }
+
+  get blockBodyLimit(): number | null {
+    return this.blockBodyLimitReading.limit;
+  }
+
+  get blockBodyLimitSource(): BlockBodyLimitSource {
+    return this.blockBodyLimitReading.source;
+  }
+
+  // The Praos ceiling from the block body limit and the slot length and
+  // active slot coefficient the wallet reports.
   @computed
   get praos(): PraosCeiling | null {
     const { networkStatus } = this.stores;
     return praosCeiling({
-      maxBlockBodySize: this.maxBlockBodySize,
+      maxBlockBodySize: this.blockBodyLimit,
       slotLength: networkStatus.slotLength,
       activeSlotCoefficient: activeSlotCoefficientFrom(
         networkStatus.getNetworkParametersRequest.result?.activeSlotCoefficient

@@ -1,7 +1,8 @@
 # Experimental networks, built beside the release networks of
 # installer-clusters.cfg. Their outputs stay out of `checks` and out of the
-# release jobs: Hydra builds them in the `experimental` aggregate, and their own
-# checks are `packages.x86_64-linux.dojo-checks`.
+# release jobs: Hydra builds them under `experimental-networks`, the
+# `experimental` aggregate collects all but the Apple Silicon ones, and their
+# own checks are `packages.x86_64-linux.dojo-checks`.
 
 # Daedalus Dojo, on Musashi, the Leios testnet.
 [dojo]
@@ -10,7 +11,7 @@
 # a compatibility step (a network respin, a node or wallet pin move, a chain or
 # wallet database format change); the patch moves otherwise. Every published
 # build gets a new version. Numbers only: RPM and Arch versions reject a hyphen.
-version = "12.0.1"
+version = "12.1.0"
 # The spaced name is "Daedalus " followed by this.
 install-suffix = "Dojo"
 # The network this build runs on. The product directories stay the same when
@@ -28,7 +29,7 @@ faucet = "https://faucet.leios.play.dev.cardano.org/basic-faucet"
 # The host this build reads its newsfeed and the feed's hash from, over http or
 # https. Both are read from this host at the paths every build uses.
 newsfeed-url = "https://feed.daedaluswallet.io"
-platforms = ["x86_64-linux", "x86_64-windows"]
+platforms = ["x86_64-linux", "x86_64-windows", "aarch64-darwin"]
 hydra = true
 # Asserted false by dojo-checks; it switches nothing.
 cip30 = false
@@ -45,7 +46,8 @@ source-revision = "27df61a75a1f8dca1b81646bd0052d94e9f78911"
 [dojo.node]
 owner = "IntersectMBO"
 repo = "cardano-node"
-rev = "008eb71bd5f17b9b17dad1f45eadebb4d6f34971"
+# The commit the 11.3.0 tag points at.
+rev = "7dbbe7a9217ba3a7f8d1c1cbc7aad7e66f0ee917"
 # builtins.fetchTarball of https://github.com/<owner>/<repo>/archive/<rev>.tar.gz
 sha256 = "1mdbfp0hf5c8jccba397dgplgkhanavxhg3vaf39d9lkw7wgi7b4"
 # The encoding version of the ledger state in the node's snapshots, for the
@@ -56,8 +58,8 @@ ledger-snapshot-encoding = 2
 [dojo.wallet]
 owner = "se7en-labs-inc"
 repo = "cardano-wallet"
-rev = "c99903989487884928dcd6e9fbae99277e4a53c0"
-sha256 = "11v7imhdf5z60fgbfscdy4faam093vbm2nhhyqinpphj76ffzarn"
+rev = "4eab81db220763b64a35c169a52d1082ea6ababe"
+sha256 = "0ryr6z0zkija0xsdq6z7b5i4sdy9bdhmxr0xi8r9a7vnwnickldg"
 
 [dojo.windows]
 # Files the Windows installer copies from the bridge beyond the ones it copies
