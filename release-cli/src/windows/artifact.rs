@@ -583,22 +583,26 @@ pub(super) fn verify_signature(path: &Path, config: &ArtifactConfig) -> Result<S
     std::fs::write(at("signature.p7"), detached)?;
     std::fs::write(at("content.bin"), digested)?;
 
-    // The timestamp token must verify against the timestamp roots.
-    checked(
-        Command::new("openssl")
-            .args(["cms", "-verify", "-inform", "DER", "-in"])
-            .arg(at("token.der"))
-            .arg("-CAfile")
-            .arg(&config.tsa_ca_file)
-            .args(["-no-CApath", "-no-CAstore"])
-            .args([
-                "-purpose",
-                "timestampsign",
-                "-no_check_time",
-                "-binary",
-                "-out",
-            ])
-            .arg(at("tstinfo.der")),
+    // The token's signature and chain are verified first without regard to
+    // validity periods, because the time to check them at is inside the token.
+    let verify_token = |time: &[&str], output: &str, step: &str| {
+        checked(
+            Command::new("openssl")
+                .args(["cms", "-verify", "-inform", "DER", "-in"])
+                .arg(at("token.der"))
+                .arg("-CAfile")
+                .arg(&config.tsa_ca_file)
+                .args(["-no-CApath", "-no-CAstore"])
+                .args(["-purpose", "timestampsign"])
+                .args(time)
+                .args(["-binary", "-out"])
+                .arg(at(output)),
+            step,
+        )
+    };
+    verify_token(
+        &["-no_check_time"],
+        "tstinfo.der",
         "verifying the timestamp token",
     )?;
     let tst_info = std::fs::read(at("tstinfo.der"))?;
@@ -623,6 +627,14 @@ pub(super) fn verify_signature(path: &Path, config: &ArtifactConfig) -> Result<S
         .filter(|item| item.tag == 0x18)
         .context("timestamp has no time")?;
     let when = generalized_time(std::str::from_utf8(when.content)?)?;
+    let when = when.to_string();
+    // Every certificate in the timestamp authority's chain must have been valid
+    // when it issued the token; it may have expired since.
+    verify_token(
+        &["-attime", &when],
+        "tstinfo-at-time.der",
+        "verifying the timestamp authority's certificates at the time of the timestamp",
+    )?;
 
     // The signer is the certificate the SignerInfo names. The chain is checked
     // as of the timestamp, because the certificate has expired by now.
@@ -636,7 +648,7 @@ pub(super) fn verify_signature(path: &Path, config: &ArtifactConfig) -> Result<S
             .arg(&config.ca_file)
             .args(["-no-CApath", "-no-CAstore"])
             .args(["-purpose", "any", "-attime"])
-            .arg(when.to_string())
+            .arg(&when)
             .args(["-binary", "-out"])
             .arg(at("verified.bin"))
             .arg("-signer")

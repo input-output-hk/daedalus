@@ -1091,3 +1091,151 @@ fn roots_in_the_default_certificate_directory_are_not_trusted() {
     let error = format!("{:#}", verify(&pki, &image, &pki.config()).unwrap_err());
     assert!(error.contains("certificate chain"), "{error}");
 }
+
+/// Certificates with fixed validity periods, which `openssl x509 -req` can only
+/// set from OpenSSL 3.4 on. Dates are YYYYMMDDHHMMSSZ.
+impl Pki {
+    fn issue(
+        &self,
+        name: &str,
+        ca: Option<&str>,
+        subject: &str,
+        extensions: &str,
+        period: [&str; 2],
+    ) {
+        let mut command = openssl();
+        command.args(["req", "-new", "-subj", subject]);
+        Self::key_args(&mut command)
+            .arg("-keyout")
+            .arg(self.path(&format!("{name}.key")))
+            .arg("-out")
+            .arg(self.path(&format!("{name}.csr")));
+        run(&mut command);
+        let database = self.path(&format!("{name}.db"));
+        std::fs::create_dir(&database).unwrap();
+        std::fs::write(database.join("index.txt"), "").unwrap();
+        std::fs::write(
+            database.join("ca.cnf"),
+            format!(
+                "[ca]\ndefault_ca=d\n[d]\ndatabase={0}/index.txt\nnew_certs_dir={0}\nrand_serial=yes\ndefault_md=sha256\npolicy=p\nx509_extensions=e\n[p]\nC=optional\nO=optional\nCN=supplied\n[e]\n{extensions}\n",
+                database.display()
+            ),
+        )
+        .unwrap();
+        let mut command = openssl();
+        command
+            .args(["ca", "-batch", "-notext", "-preserveDN", "-config"])
+            .arg(database.join("ca.cnf"))
+            .args(["-startdate", period[0], "-enddate", period[1]])
+            .arg("-in")
+            .arg(self.path(&format!("{name}.csr")))
+            .arg("-keyfile")
+            .arg(self.path(&format!("{}.key", ca.unwrap_or(name))))
+            .arg("-out")
+            .arg(self.path(&format!("{name}.pem")));
+        match ca {
+            Some(ca) => command.arg("-cert").arg(self.path(&format!("{ca}.pem"))),
+            None => command.arg("-selfsign"),
+        };
+        run(&mut command);
+    }
+
+    /// An RFC 3161 token over `digest` that gives `time` as its genTime.
+    fn token_at(&self, tsa: &str, digest: &[u8], time: &str) -> Vec<u8> {
+        let algorithm = der::encode(0x30, &[der::encode(0x06, &SHA256_OID), vec![5, 0]].concat());
+        let info = [
+            der::encode(0x02, &[1]),
+            der::encode(0x06, &[0x2A, 3, 4, 1]),
+            der::encode(0x30, &[algorithm, der::encode(0x04, digest)].concat()),
+            der::encode(0x02, &[1]),
+            der::encode(0x18, time.as_bytes()),
+        ];
+        std::fs::write(self.path("tstinfo.der"), der::encode(0x30, &info.concat())).unwrap();
+        run(openssl()
+            .args(["cms", "-sign", "-binary", "-nodetach", "-nosmimecap"])
+            .args(["-outform", "DER", "-md", "sha256"])
+            .args(["-econtent_type", "1.2.840.113549.1.9.16.1.4"])
+            .arg("-in")
+            .arg(self.path("tstinfo.der"))
+            .arg("-signer")
+            .arg(self.path(&format!("{tsa}.pem")))
+            .arg("-inkey")
+            .arg(self.path(&format!("{tsa}.key")))
+            .arg("-out")
+            .arg(self.path("token.der")));
+        std::fs::read(self.path("token.der")).unwrap()
+    }
+}
+
+/// Verify a file signed and timestamped on 15 June 2020 by a signer valid from
+/// 2019 to 2021, with a timestamp authority and root of the given periods.
+fn verify_timestamped_in_2020(tsa: [&str; 2], tsa_root: [&str; 2]) -> Result<String> {
+    const AUTHORITY: &str =
+        "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign";
+    let leaf = |usage: &str| {
+        format!(
+            "basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,{usage}"
+        )
+    };
+    let period = ["20190101000000Z", "20210101000000Z"];
+    let pki = Pki::new();
+    pki.issue("ca", None, "/CN=Test CA", AUTHORITY, period);
+    pki.issue(
+        "signer",
+        Some("ca"),
+        "/C=US/O=Test Org/CN=Test Signer",
+        &leaf("codeSigning"),
+        period,
+    );
+    pki.issue("tsa-ca", None, "/CN=Test Timestamp CA", AUTHORITY, tsa_root);
+    pki.issue(
+        "tsa",
+        Some("tsa-ca"),
+        "/CN=Test TSA",
+        &leaf("timeStamping"),
+        tsa,
+    );
+    let chain = bag(&pki, "chain.pem", &["ca.pem"]);
+    let image = Build {
+        pki: &pki,
+        leaf: "signer",
+        bag: &chain,
+        tsa: None,
+    }
+    .signed_image(BODY);
+    let mut file = Cursor::new(&image);
+    let (offset, size) = pe_file(&mut file).unwrap().certificate.unwrap();
+    let pkcs7 = pe_pkcs7(&mut file, offset, size).unwrap();
+    let digest = Sha256::digest(signer_parts(&pkcs7).unwrap().signature);
+    let token = pki.token_at("tsa", &digest, "20200615120000Z");
+    let image = pe_image(BODY, Some(&attach_timestamp(&pkcs7, &token)));
+    verify(&pki, &image, &pki.config())
+}
+
+#[test]
+fn a_historical_timestamp_from_a_since_expired_authority_is_accepted() {
+    let period = ["20190101000000Z", "20210101000000Z"];
+    let signer = verify_timestamped_in_2020(period, period).unwrap();
+    assert!(signer.contains("CN=Test Signer"), "{signer}");
+}
+
+#[test]
+fn a_timestamp_outside_its_authoritys_validity_is_rejected() {
+    let valid = ["20190101000000Z", "20210101000000Z"];
+    let expired = ["20190101000000Z", "20200615115959Z"];
+    let has_expired = "certificate has expired";
+    // Valid today, but not when the timestamp was issued.
+    let not_yet_valid = ["20200615120001Z", "20991231235959Z"];
+    for (tsa, root, reason) in [
+        (expired, valid, has_expired),
+        (not_yet_valid, valid, "certificate is not yet valid"),
+        (valid, expired, has_expired),
+        (valid, not_yet_valid, "certificate is not yet valid"),
+    ] {
+        let error = format!("{:#}", verify_timestamped_in_2020(tsa, root).unwrap_err());
+        assert!(
+            error.contains("the timestamp authority's certificates") && error.contains(reason),
+            "{tsa:?} {root:?}: {error}"
+        );
+    }
+}
