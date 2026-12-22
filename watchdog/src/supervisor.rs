@@ -2654,7 +2654,7 @@ async fn run_node_wallet(
         let wallet_log = open_log(&wallet_log_path);
 
         let mut wallet_cmd = Command::new(&wallet_cfg.exe);
-        wallet_cmd.args(&wallet_cfg.args);
+        wallet_cmd.args(&wallet_cfg.args).envs(&wallet_cfg.env);
         if inject_port_flag {
             wallet_cmd.arg("--port").arg(wallet_port.to_string());
         }

@@ -820,28 +820,40 @@
                 // lib.optionalAttrs (experimental ? node.ledger-snapshot-encoding) {
                   ledger_snapshot_encoding = experimental.node.ledger-snapshot-encoding;
                 };
-              wallet = {
-                exe = wWalletBin;
-                args =
-                  [
-                    "serve"
-                    "--node-socket"
-                    wSocketPath
-                    "--database"
-                    wWalletDbPath
-                    "--sync-tolerance"
-                    "300s"
-                  ]
-                  ++ wNetworkMagicArgs
-                  ++ lib.optionals (daedalusConfig ? metadataUrl) [
-                    "--token-metadata-server"
-                    daedalusConfig.metadataUrl
-                  ];
-                state_dir = wStateDir;
-                # Restart a wallet whose API stops answering while its process
-                # stays alive. Every threshold is the watchdog's default.
-                health = {};
-              };
+              wallet =
+                {
+                  exe = wWalletBin;
+                  args =
+                    [
+                      "serve"
+                      "--node-socket"
+                      wSocketPath
+                      "--database"
+                      wWalletDbPath
+                      "--sync-tolerance"
+                      "300s"
+                    ]
+                    ++ wNetworkMagicArgs
+                    ++ lib.optionals (daedalusConfig ? metadataUrl) [
+                      "--token-metadata-server"
+                      daedalusConfig.metadataUrl
+                    ];
+                  state_dir = wStateDir;
+                  # Restart a wallet whose API stops answering while its process
+                  # stays alive. Every threshold is the watchdog's default.
+                  health = {};
+                }
+                # The format the wallet writes transactions in on a Dijkstra
+                # node, from the entry's wallet table. Without the variable the
+                # wallet writes Conway.
+                // lib.optionalAttrs (experimental ? wallet.dijkstra-tx-format) {
+                  env.CARDANO_WALLET_DIJKSTRA_TX_FORMAT = let
+                    format = experimental.wallet.dijkstra-tx-format;
+                  in
+                    # The wallet refuses to start on any other value.
+                    assert lib.assertMsg (builtins.elem format ["dijkstra" "conway"])
+                    "packaging/experimental-networks.toml: [${network}.wallet] dijkstra-tx-format must be \"dijkstra\" or \"conway\", not \"${format}\""; format;
+                };
               electron = {
                 exe = wElectronBin;
                 args = wElectronArgs;

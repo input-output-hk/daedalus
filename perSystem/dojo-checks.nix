@@ -113,6 +113,22 @@
                   jq -e --arg cluster ${cluster} '.dappNetwork.cluster == $cluster and .dappSandboxPackageCluster == $cluster' "$launcher"
                 expect "${target}: the wallet source revision is the entry's" \
                   jq -e --arg rev ${entry.wallet.rev} '.cardanoWalletSourceRevision == $rev' "$launcher"
+                ${
+                  if entry.wallet ? dijkstra-tx-format
+                  then ''
+                    expect "${target}: the wallet is given the entry's Dijkstra transaction format" \
+                      jq -e --arg format ${lib.escapeShellArg entry.wallet.dijkstra-tx-format} '.wallet.env.CARDANO_WALLET_DIJKSTRA_TX_FORMAT == $format' "$launcher"
+                  ''
+                  else ''
+                    expect "${target}: the wallet is given no environment" \
+                      jq -e '.wallet | has("env") | not' "$launcher"
+                  ''
+                }
+                ${lib.concatMapStringsSep "\n" (other: ''
+                    expect "${target}: the release network ${other} gives its wallet no environment" \
+                      jq -e '.wallet | has("env") | not' ${(configsFor target).${other}.configFiles}/daedalus-config.json
+                  '')
+                  sourceLib.installerClusters}
                 expect "${target}: the watchdog reads snapshots in the entry's encoding" \
                   jq -e --argjson encoding ${toString entry.node.ledger-snapshot-encoding} '.node.ledger_snapshot_encoding == $encoding' "$launcher"
                 expect "${target}: the frontend is given the faucet" \
