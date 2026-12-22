@@ -18,7 +18,10 @@ import type {
 } from '../types/file-dialog.types';
 import type { GenerateAddressPDFParams } from '../types/address-pdf-request.types';
 import type { GenerateVotingPDFParams } from '../types/voting-pdf-request.types';
-import type { NodeMetricsReading } from '../types/node-metrics.types';
+import type {
+  NodeMetricsReply,
+  NodeMetricsRequest,
+} from '../types/node-metrics.types';
 import type { GenerateCsvParams } from '../types/csv-request.types';
 import type { GenerateQRCodeParams } from '../types/save-qrCode.types';
 import type { CheckDiskSpaceResponse } from '../types/no-disk-space.types';
@@ -124,10 +127,11 @@ export const GET_GPU_STATUS_CHANNEL = 'GET_GPU_STATUS_CHANNEL';
 export type GetGPUStatusRendererRequest = void;
 export type GetGPUStatusMainResponse = GpuStatus;
 
-// A Dojo build's network pulse: one reading of the local node's metrics.
+// A Dojo build's network pulse: the readings of the local node's metrics the
+// renderer has not seen.
 export const NODE_METRICS_CHANNEL = 'NODE_METRICS_CHANNEL';
-export type NodeMetricsRendererRequest = void;
-export type NodeMetricsMainResponse = NodeMetricsReading;
+export type NodeMetricsRendererRequest = NodeMetricsRequest;
+export type NodeMetricsMainResponse = NodeMetricsReply;
 
 export const CLOSE_WINDOW_CHANNEL = 'close-window';
 export type CloseWindowRendererRequest = void;

@@ -3,6 +3,17 @@ import type {
   NodeMetricValues,
 } from '../../../common/types/node-metrics.types';
 
+import {
+  PULSE_POLL_MS,
+  PULSE_WINDOW_MS,
+} from '../../../common/utils/pulseSamples';
+
+export {
+  PULSE_POLL_MS,
+  PULSE_WINDOW_MS,
+  addPulseSample,
+} from '../../../common/utils/pulseSamples';
+
 // One reading of the node's metrics, timed by the main process.
 export type PulseSample = {
   takenAt: number;
@@ -11,9 +22,6 @@ export type PulseSample = {
   tipAgeSeconds?: number | null;
 };
 
-// How far back the pulse looks, and how often it reads.
-export const PULSE_WINDOW_MS = 5 * 60 * 1000;
-export const PULSE_POLL_MS = 2000;
 // Two readings further apart than this, as after the computer slept, are not
 // joined: nothing is known about what happened between them.
 export const MAX_READING_GAP_MS = 15 * 1000;
@@ -51,21 +59,6 @@ const delta = (
   const start = value(from, name);
   const end = value(to, name);
   return start == null || end == null ? null : end - start;
-};
-
-// Keeps the readings within the window of the newest one, oldest first. A
-// reading taken at the same time as the last one is dropped. One taken
-// earlier means the clock stepped back, so the window starts again from it.
-export const addPulseSample = (
-  samples: Array<PulseSample>,
-  sample: PulseSample,
-  windowMs: number = PULSE_WINDOW_MS
-): Array<PulseSample> => {
-  const last = samples[samples.length - 1];
-  if (last && sample.takenAt === last.takenAt) return samples;
-  if (last && sample.takenAt < last.takenAt) return [sample];
-  const since = sample.takenAt - windowMs;
-  return [...samples.filter(({ takenAt }) => takenAt >= since), sample];
 };
 
 export type PulseInterval = {
