@@ -84,8 +84,10 @@ obtain unsigned native PKGs from Hydra's Daedalus project. DRT searches its
 jobsets (including PRs) and paginated evaluation history for the exact full Git
 revision. No matching eval is an error. For the matching eval, DRT waits for
 unfinished `installer.aarch64-darwin.CLUSTER` or
-`installer.x86_64-darwin.CLUSTER` jobs, reporting "waiting for CI" every 30
-seconds. Build failure, missing job/product, wrong filename provenance or missing
+`installer.x86_64-darwin.CLUSTER` jobs, or, for an environment that
+`packaging/experimental-networks.toml` lists,
+`experimental-networks.<env>.installer.<system>`, reporting "waiting for CI"
+every 30 seconds. Build failure, missing job/product, wrong filename provenance or missing
 or mismatched SHA-256 is an error. There is no Darwin Nix/SSH build fallback.
 `DRT_HYDRA_URL` selects a Hydra server; its default is `https://ci.iog.io`.
 Each requested platform has a six-hour acquisition deadline; set
