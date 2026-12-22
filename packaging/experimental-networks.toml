@@ -58,8 +58,8 @@ ledger-snapshot-encoding = 2
 [dojo.wallet]
 owner = "se7en-labs-inc"
 repo = "cardano-wallet"
-rev = "c99903989487884928dcd6e9fbae99277e4a53c0"
-sha256 = "11v7imhdf5z60fgbfscdy4faam093vbm2nhhyqinpphj76ffzarn"
+rev = "4eab81db220763b64a35c169a52d1082ea6ababe"
+sha256 = "0ryr6z0zkija0xsdq6z7b5i4sdy9bdhmxr0xi8r9a7vnwnickldg"
 
 [dojo.windows]
 # Files the Windows installer copies from the bridge beyond the ones it copies
