@@ -57,4 +57,95 @@ describe('handleNotEnoughMoneyError', () => {
     const error = thrownBy({ code: 'not_enough_money' }, balance(10, 10, 0));
     expect(error.id).toBe('api.errors.NotEnoughFundsForTransactionError');
   });
+
+  describe('utxo_too_small', () => {
+    const UTXO_TOO_SMALL_ID = 'api.errors.utxoTooSmall';
+
+    it('reads the minimum from the structured info', () => {
+      const error = thrownBy({
+        code: 'utxo_too_small',
+        message: 'One of the outputs has too little ada.',
+        info: {
+          tx_output_index: 0,
+          tx_output_lovelace_specified: { quantity: 1000, unit: 'lovelace' },
+          tx_output_lovelace_required_minimum: {
+            quantity: 1155080,
+            unit: 'lovelace',
+          },
+        },
+      });
+      expect(error.id).toBe(UTXO_TOO_SMALL_ID);
+      expect(error.values.minimumAda).toBe('1.155080');
+    });
+
+    it('reads the minimum from the old message text', () => {
+      const error = thrownBy({
+        code: 'utxo_too_small',
+        message: 'Expected min coin value: 1.170000 ada',
+      });
+      expect(error.id).toBe(UTXO_TOO_SMALL_ID);
+      expect(error.values.minimumAda).toBe('1.170000');
+    });
+
+    it('prefers the old message text when both are present', () => {
+      const error = thrownBy({
+        code: 'utxo_too_small',
+        message: 'Expected min coin value: 1.170000 ada',
+        info: {
+          tx_output_lovelace_required_minimum: {
+            quantity: 2000000,
+            unit: 'lovelace',
+          },
+        },
+      });
+      expect(error.values.minimumAda).toBe('1.170000');
+    });
+
+    it('gives a minimum of zero when neither is present', () => {
+      const error = thrownBy({ code: 'utxo_too_small', message: 'Too small.' });
+      expect(error.id).toBe(UTXO_TOO_SMALL_ID);
+      expect(error.values.minimumAda).toBe(0);
+    });
+
+    it('gives a minimum of zero when the structured quantity is zero', () => {
+      const error = thrownBy({
+        code: 'utxo_too_small',
+        message: 'Too small.',
+        info: { tx_output_lovelace_required_minimum: { quantity: 0 } },
+      });
+      expect(error.values.minimumAda).toBe(0);
+    });
+
+    it('gives a minimum of zero when the structured quantity is negative', () => {
+      const error = thrownBy({
+        code: 'utxo_too_small',
+        message: 'Too small.',
+        info: { tx_output_lovelace_required_minimum: { quantity: -5 } },
+      });
+      expect(error.values.minimumAda).toBe(0);
+    });
+
+    it('leaves other error codes without a minimum', () => {
+      const error = thrownBy({
+        code: 'bad_request',
+        message: 'Bad request.',
+        info: {
+          tx_output_lovelace_required_minimum: { quantity: 1155080 },
+        },
+      });
+      expect(error.id).not.toBe(UTXO_TOO_SMALL_ID);
+      expect(error.values.minimumAda).toBeUndefined();
+    });
+
+    it('gives a minimum of zero when the structured quantity is not valid', () => {
+      const error = thrownBy({
+        code: 'utxo_too_small',
+        message: 'Too small.',
+        info: {
+          tx_output_lovelace_required_minimum: { quantity: 'abc' },
+        },
+      });
+      expect(error.values.minimumAda).toBe(0);
+    });
+  });
 });

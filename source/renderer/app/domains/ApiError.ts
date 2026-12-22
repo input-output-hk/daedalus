@@ -57,6 +57,7 @@ type LoggingType = {
 export type ErrorType = {
   code?: KnownErrorType;
   message?: string;
+  info?: Record<string, unknown>;
 };
 export default class ApiError {
   @observable
