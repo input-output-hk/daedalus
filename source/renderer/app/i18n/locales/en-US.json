@@ -1609,6 +1609,7 @@
   "wallet.restore.dialog.tab.title.certificate": "Daedalus paper wallet",
   "wallet.restore.dialog.tab.title.recoveryPhrase": "Daedalus wallet",
   "wallet.restore.dialog.tab.title.yoroi": "Yoroi wallet",
+  "wallet.restore.dialog.testnetFreshPhraseWarning": "This is a test network. Do not restore a recovery phrase that is or has ever been used on mainnet. Create a new wallet with a fresh recovery phrase for testing.",
   "wallet.restore.dialog.title": "Restore a wallet",
   "wallet.restore.dialog.title.label": "Restore a wallet",
   "wallet.restore.dialog.titleSuccess": "Wallet Restored",

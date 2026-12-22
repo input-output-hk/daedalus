@@ -9,6 +9,10 @@ import type {
 } from '../types/walletRestoreTypes';
 
 const { isMainnet } = global.environment;
+// Networks that do not hold real funds. Read at call time so that a spec can
+// change the environment after import.
+export const showTestnetRestoreWarning = (): boolean =>
+  !global.environment.isMainnet;
 export const RESTORE_WALLET_STEPS: Array<RestoreWalletStep> = [
   'type',
   'mnemonics',
