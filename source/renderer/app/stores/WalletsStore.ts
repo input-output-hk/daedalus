@@ -954,7 +954,8 @@ export default class WalletsStore extends Store {
             isLegacy: wallet.isLegacy,
             assets: formattedAssets,
             hasAssetsRemainingAfterTransaction,
-          }).promise
+          }).promise,
+        JSON.stringify(['payment', receiver, amount, formattedAssets])
       );
     } else {
       transaction = await this.submitConstructedNativeTransaction({

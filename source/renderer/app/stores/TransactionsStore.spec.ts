@@ -50,6 +50,42 @@ describe('TransactionsStore wallet send coordinator', () => {
     expect(order).toEqual(['a1-start', 'b', 'a1-end', 'a2']);
   });
 
+  it('gives a repeated submission the result of the one running or waiting', async () => {
+    const transactions = store();
+    const blocker = await transactions.acquireWalletSendLock('wallet-a');
+    const work = jest.fn(async () => 'tx-1');
+    const first = transactions.withWalletSendLock('wallet-a', work, 'payment');
+    const again = transactions.withWalletSendLock('wallet-a', work, 'payment');
+    const different = jest.fn(async () => 'tx-2');
+    const other = transactions.withWalletSendLock(
+      'wallet-a',
+      different,
+      'another payment'
+    );
+    blocker.release();
+    await expect(Promise.all([first, again, other])).resolves.toEqual([
+      'tx-1',
+      'tx-1',
+      'tx-2',
+    ]);
+    expect(work).toHaveBeenCalledTimes(1);
+    expect(different).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs a submission again after the first has failed', async () => {
+    const transactions = store();
+    const fail = async () => {
+      throw new Error('wrong password');
+    };
+    const first = transactions.withWalletSendLock('wallet', fail, 'payment');
+    const again = transactions.withWalletSendLock('wallet', fail, 'payment');
+    await expect(first).rejects.toThrow('wrong password');
+    await expect(again).rejects.toThrow('wrong password');
+    await expect(
+      transactions.withWalletSendLock('wallet', async () => 'tx', 'payment')
+    ).resolves.toBe('tx');
+  });
+
   it('releases exactly once after failure or manual cancellation', async () => {
     const transactions = store();
     await expect(

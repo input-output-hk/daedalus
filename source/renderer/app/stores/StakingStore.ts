@@ -42,6 +42,7 @@ import { EventCategories } from '../analytics';
 export default class StakingStore extends Store {
   @observable
   isDelegationTransactionPending = false;
+  private joiningWalletId: string | null = null;
   @observable
   fetchingStakePoolsFailed = false;
   @observable
@@ -374,6 +375,16 @@ export default class StakingStore extends Store {
   @action
   _joinStakePool = async (request: JoinStakePoolRequest) => {
     const { walletId, stakePoolId, isHardwareWallet } = request;
+    // The confirmation stays open while the transaction is awaited in the
+    // ledger, and pressing Enter in it again must not send another. A build
+    // with the dApp connector asks for an approval each time instead.
+    if (
+      !global.cip30Enabled &&
+      this.isDelegationTransactionPending &&
+      this.joiningWalletId === walletId
+    )
+      return;
+    this.joiningWalletId = walletId;
     // Set join transaction in "PENDING" state
     this.isDelegationTransactionPending = true;
 

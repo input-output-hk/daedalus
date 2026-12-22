@@ -98,6 +98,52 @@ describe('upstream staking transaction dispatch', () => {
     }
   );
 
+  it('joins once when the confirmation is submitted again before the ledger has it', async () => {
+    const fixture = buildStore();
+    fixture.release();
+    const request = {
+      walletId: 'wallet',
+      stakePoolId: 'pool',
+      passphrase: 'collected-password',
+      isHardwareWallet: false,
+    };
+    const first = fixture.store._joinStakePool(request);
+    const duringSubmit = fixture.store._joinStakePool(request);
+    await flushRequestTimers();
+    await Promise.all([first, duringSubmit]);
+    const afterAccepted = fixture.store._joinStakePool(request);
+    await flushRequestTimers();
+    await afterAccepted;
+    expect(fixture.joinStakePool).toHaveBeenCalledTimes(1);
+
+    // Another wallet can join meanwhile.
+    const other = fixture.store._joinStakePool({
+      ...request,
+      walletId: 'another-wallet',
+    });
+    await flushRequestTimers();
+    await other;
+    expect(fixture.joinStakePool).toHaveBeenCalledTimes(2);
+  });
+
+  it('submits a second join for approval in a build with the dApp connector', async () => {
+    global.cip30Enabled = true;
+    const fixture = buildStore();
+    fixture.release();
+    const request = {
+      walletId: 'wallet',
+      stakePoolId: 'pool-a',
+      passphrase: undefined,
+      isHardwareWallet: false,
+    };
+    await fixture.store._joinStakePool(request as never);
+    await fixture.store._joinStakePool({
+      ...request,
+      stakePoolId: 'pool-b',
+    } as never);
+    expect(fixture.exactSoftware).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves the vote alone when the wallet already has one', async () => {
     const fixture = buildStore();
     fixture.release();

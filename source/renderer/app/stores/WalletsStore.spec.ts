@@ -1,3 +1,4 @@
+import TransactionsStore from './TransactionsStore';
 import WalletsStore from './WalletsStore';
 import type Wallet from '../domains/Wallet';
 import type { Api } from '../api';
@@ -150,6 +151,57 @@ describe('WalletsStore dApp routes', () => {
     expect(store.all).toEqual([]);
     expect(store.isDeleting).toBe(false);
     expect(store.active).toBeNull();
+  });
+});
+
+describe('WalletsStore payment submission', () => {
+  const originalCapability = global.cip30Enabled;
+  afterEach(() => {
+    global.cip30Enabled = originalCapability;
+  });
+
+  it('sends one payment when the confirmation is submitted again while it runs', async () => {
+    global.cip30Enabled = false;
+    let accept = (_transaction: { id: string }): void => undefined;
+    const createTransaction = jest.fn(
+      () =>
+        new Promise<{ id: string }>((resolve) => {
+          accept = resolve;
+        })
+    );
+    const closeActiveDialog = jest.fn();
+    const api = { ada: { createTransaction } } as unknown as Api;
+    const actions = {
+      dialogs: { closeActiveDialog: { trigger: closeActiveDialog } },
+    } as unknown as ActionsMap;
+    const analytics = { sendEvent: jest.fn() } as unknown as AnalyticsTracker;
+    const store = new WalletsStore(api, actions, analytics);
+    store.configure({
+      transactions: new TransactionsStore(api, actions, analytics),
+    } as unknown as StoresMap);
+    store.active = wallet('wallet-a');
+    store.refreshWalletsData = jest.fn();
+    store.goToWalletRoute = jest.fn();
+    const payment = {
+      receiver: 'addr_test1receiver',
+      amount: '1000000',
+      passphrase: 'secret',
+    };
+    const submitted = [1, 2, 3].map(() => store._sendMoney(payment));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    submitted.push(store._sendMoney(payment));
+    accept({ id: 'tx-1' });
+    await Promise.all(submitted);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(createTransaction).toHaveBeenCalledTimes(1);
+    expect(closeActiveDialog).toHaveBeenCalled();
+
+    // A payment made afterwards is a new one.
+    const next = store._sendMoney(payment);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    accept({ id: 'tx-2' });
+    await next;
+    expect(createTransaction).toHaveBeenCalledTimes(2);
   });
 });
 

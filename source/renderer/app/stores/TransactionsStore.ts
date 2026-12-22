@@ -130,6 +130,7 @@ export default class TransactionsStore extends Store {
   @observable
   calculateTransactionFeeRequest: Request<GetTransactionFeeRequest> =
     new Request(this.api.ada.calculateTransactionFee);
+  private readonly runningSubmissions = new Map<string, Promise<unknown>>();
   private readonly walletSendTails = new Map<string, Promise<void>>();
   @observable
   selectedTransaction: SelectedTransaction | undefined;
@@ -184,16 +185,30 @@ export default class TransactionsStore extends Store {
     });
   };
 
-  withWalletSendLock = async <T>(
+  // Runs `work` once the wallet's earlier submissions have finished. When
+  // `submission` says what is sent, a call for the same made while one is
+  // running or waiting for the wallet gets its result and runs nothing:
+  // pressing Enter again in a confirmation must not send a second transaction.
+  withWalletSendLock = <T>(
     walletId: string,
-    work: () => Promise<T>
+    work: () => Promise<T>,
+    submission?: string
   ): Promise<T> => {
-    const lease = await this.acquireWalletSendLock(walletId);
-    try {
-      return await work();
-    } finally {
-      lease.release();
-    }
+    const key = submission && `${walletId}:${submission}`;
+    const running = key && this.runningSubmissions.get(key);
+    if (running) return running as Promise<T>;
+    const run = async () => {
+      const lease = await this.acquireWalletSendLock(walletId);
+      try {
+        return await work();
+      } finally {
+        lease.release();
+        if (key) this.runningSubmissions.delete(key);
+      }
+    };
+    const result = run();
+    if (key) this.runningSubmissions.set(key, result);
+    return result;
   };
 
   setup() {

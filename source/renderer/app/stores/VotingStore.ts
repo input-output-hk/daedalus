@@ -105,6 +105,7 @@ export default class VotingStore extends Store {
   transactionConfirmations = 0;
   @observable
   isTransactionPending = false;
+  private isSendingRegistration = false;
   @observable
   isTransactionConfirmed = false;
   @observable
@@ -545,7 +546,21 @@ export default class VotingStore extends Store {
       throw e;
     }
   };
-  _sendTransaction = async ({
+  // Each registration makes a voting key, and the QR code is made from the
+  // latest one, so submitting the form again while one is being sent is ignored.
+  _sendTransaction = async (registration: {
+    amount: number;
+    passphrase: string | null | undefined;
+  }) => {
+    if (this.isSendingRegistration) return;
+    this.isSendingRegistration = true;
+    try {
+      await this._sendRegistration(registration);
+    } finally {
+      this.isSendingRegistration = false;
+    }
+  };
+  _sendRegistration = async ({
     amount,
     passphrase,
   }: {
