@@ -78,6 +78,7 @@ export default class NetworkPulseStore extends Store {
           const sample = {
             takenAt: reading.takenAt,
             metrics: reading.metrics,
+            tipAgeSeconds: reading.tipAgeSeconds,
           };
           const previous = this.samples[this.samples.length - 1];
           const samples = addPulseSample(this.samples, sample);

@@ -50,6 +50,9 @@ export type NodeMetricsReading =
       // The largest block body the node's Shelley genesis allows, in bytes,
       // or null when it could not be read.
       maxBlockBodySize: number | null;
+      // How long before `takenAt` the slot of the node's tip began, in
+      // seconds, or null when the tip or the genesis could not be read.
+      tipAgeSeconds: number | null;
     }
   | {
       status: 'unavailable';

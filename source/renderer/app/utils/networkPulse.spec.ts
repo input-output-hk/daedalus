@@ -132,6 +132,48 @@ describe('pulseIntervals', () => {
     expect(slow.isCatchingUp).toBe(false);
   });
 
+  it('marks an interval in which transactions were applied without a block number as catching up', () => {
+    const [replaying, first, live] = pulseIntervals([
+      sample(0, { cumulativeTxs: 1000 }),
+      sample(2, { cumulativeTxs: 61000 }),
+      sample(4, { cumulativeTxs: 90000, blockNum: 19025 }),
+      sample(6, { cumulativeTxs: 90010, blockNum: 19026 }),
+    ]);
+    expect(replaying.isCatchingUp).toBe(true);
+    expect(first.isCatchingUp).toBe(true);
+    expect(live.isCatchingUp).toBe(false);
+  });
+
+  it('does not take a node that has applied nothing and has no block number yet for one catching up', () => {
+    const [interval] = pulseIntervals([
+      sample(0, { cumulativeTxs: 1000 }),
+      sample(2, { cumulativeTxs: 1000 }),
+    ]);
+    expect(interval.isCatchingUp).toBe(false);
+  });
+
+  it('marks an interval in which the node added old blocks as catching up, however few', () => {
+    const at = (seconds: number, blockNum: number, tipAgeSeconds: number) => ({
+      ...sample(seconds, { blockNum }),
+      tipAgeSeconds,
+    });
+    const intervals = pulseIntervals([
+      at(0, 100, 5000),
+      at(2, 102, 4960), // two old blocks
+      at(4, 105, 3), // the last of them, up to a recent one
+      at(6, 106, 1), // a new block
+      at(130, 106, 125), // no block for two minutes
+      at(132, 107, 1), // and then one
+    ]);
+    expect(intervals.map(({ isCatchingUp }) => isCatchingUp)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it('lets the block number go down in a rollback without breaking the interval', () => {
     const [interval] = pulseIntervals([
       sample(0, { blockNum: 100, cumulativeTxs: 50 }),
@@ -221,6 +263,26 @@ describe('pulseThroughput', () => {
     // The blocks at 20 and 60 seconds; the one at 40 seconds shares the
     // interval of the replay and is left out with it.
     expect(throughput?.transactionsPerSecond).toBeCloseTo(20 / 76);
+  });
+
+  it('leaves out the stored blocks a node applies again when it starts', () => {
+    // The node reports no block number until they are applied. No transaction
+    // follows.
+    const samples = Array.from({ length: 60 }, (_, index) =>
+      index < 15
+        ? sample(index * 2, {
+            cumulativeTxs: index * 62594,
+            cumulativeTxBytes: index * 81_370_632,
+          })
+        : sample(index * 2, {
+            cumulativeTxs: 938917,
+            cumulativeTxBytes: 1_220_559_477,
+            blockNum: 19025 + Math.floor(index / 15),
+          })
+    );
+    const throughput = pulseThroughput(samples);
+    expect(throughput?.transactions).toBe(0);
+    expect(throughput?.bytesPerSecond).toBe(0);
   });
 
   it('gives nothing when the node serves no transaction counters', () => {

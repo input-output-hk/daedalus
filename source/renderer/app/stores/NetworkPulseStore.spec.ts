@@ -82,6 +82,24 @@ describe('NetworkPulseStore', () => {
     store.teardown();
   });
 
+  it('says the node is catching up while it adds a few old blocks', async () => {
+    let index = 0;
+    request.mockImplementation(async () => {
+      index += 1;
+      return {
+        ...reading(1000 + index * 2000, 100 + index),
+        tipAgeSeconds: 5000,
+      };
+    });
+    const store = createStore();
+    store.setup();
+    await settle();
+    jest.advanceTimersByTime(PULSE_POLL_MS);
+    await settle();
+    expect(store.isCatchingUp).toBe(true);
+    store.teardown();
+  });
+
   it('keeps when the transaction counter last rose, beyond the window', async () => {
     const counts = [100, 100, 130, 130];
     let index = 0;

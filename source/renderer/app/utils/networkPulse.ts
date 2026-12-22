@@ -7,6 +7,8 @@ import type {
 export type PulseSample = {
   takenAt: number;
   metrics: NodeMetricValues;
+  // How old the node's tip was, by its slot, when the reading was taken.
+  tipAgeSeconds?: number | null;
 };
 
 // How far back the pulse looks, and how often it reads.
@@ -22,6 +24,9 @@ export const MIN_THROUGHPUT_SECONDS = 30;
 // per second, is applying stored or fetched blocks faster than the network
 // makes them: replaying its ledger after a start or catching up after a gap.
 export const CATCH_UP_MIN_BLOCKS = 5;
+// A block that is older than this when it reaches the node's chain was made
+// while the node was not following the network.
+export const CATCH_UP_TIP_AGE_SECONDS = 60;
 
 // Counters only grow while the node runs; one that goes down was reset.
 const COUNTERS: Array<NodeMetricName> = [
@@ -74,6 +79,26 @@ export type PulseInterval = {
   isCatchingUp: boolean;
 };
 
+// Whether the node applied old blocks between the readings: it gave no block
+// number yet, as before a starting node adds its first block; it added blocks
+// faster than the network makes them; or the blocks it added were old.
+const isCatchingUpBetween = (
+  from: PulseSample,
+  to: PulseSample,
+  seconds: number
+): boolean => {
+  const blocks = delta(from, to, 'blockNum');
+  if (blocks == null) return (delta(from, to, 'cumulativeTxs') ?? 0) > 0;
+  const isOld = ({ tipAgeSeconds }: PulseSample) =>
+    tipAgeSeconds != null && tipAgeSeconds > CATCH_UP_TIP_AGE_SECONDS;
+  return (
+    blocks > Math.max(CATCH_UP_MIN_BLOCKS, seconds) ||
+    (blocks > 0 && isOld(to)) ||
+    // The last blocks of catching up: the newest is recent, those before not.
+    (blocks > 1 && isOld(from))
+  );
+};
+
 export const pulseIntervals = (
   samples: Array<PulseSample>
 ): Array<PulseInterval> =>
@@ -89,15 +114,13 @@ export const pulseIntervals = (
       return change != null && change < 0;
     });
     const seconds = elapsed / 1000;
-    const blocks = delta(from, to, 'blockNum');
     return {
       from,
       to,
       seconds,
       isContinuous:
         elapsed > 0 && elapsed <= MAX_READING_GAP_MS && !restarted && !reset,
-      isCatchingUp:
-        blocks != null && blocks > Math.max(CATCH_UP_MIN_BLOCKS, seconds),
+      isCatchingUp: isCatchingUpBetween(from, to, seconds),
     };
   });
 

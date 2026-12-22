@@ -102,15 +102,15 @@ export const readNodeMetricsSettings = (
   }
 };
 
-// The largest block body the network's Shelley genesis allows, in bytes:
-// `protocolParams.maxBlockBodySize` of the `ShelleyGenesisFile` the node
-// configuration names, which a relative path resolves against the
-// configuration's directory, as cardano-node resolves it. Null when any step
-// fails. A protocol parameter update can change the limit after genesis.
-export const readMaxBlockBodySize = (
+// The `ShelleyGenesisFile` the node configuration names, which a relative
+// path resolves against the configuration's directory, as cardano-node
+// resolves it. Null when any step fails.
+type Genesis = Record<string, unknown>;
+
+const readShelleyGenesis = (
   nodeConfigPath: string | null,
-  readFile: ReadFile = readUtf8
-): number | null => {
+  readFile: ReadFile
+): Genesis | null => {
   try {
     if (!nodeConfigPath) return null;
     const nodeConfig: unknown = JSON.parse(readFile(nodeConfigPath));
@@ -121,15 +121,56 @@ export const readMaxBlockBodySize = (
     const genesis: unknown = JSON.parse(
       readFile(path.resolve(path.dirname(nodeConfigPath), genesisFile))
     );
-    const params = isRecord(genesis) ? genesis.protocolParams : undefined;
-    const size = isRecord(params) ? params.maxBlockBodySize : undefined;
-    return typeof size === 'number' && Number.isInteger(size) && size > 0
-      ? size
-      : null;
+    return isRecord(genesis) ? genesis : null;
   } catch {
     return null;
   }
 };
+
+// The largest block body the network's Shelley genesis allows, in bytes:
+// its `protocolParams.maxBlockBodySize`. A protocol parameter update can
+// change the limit after genesis.
+const maxBlockBodySizeOf = (genesis: Genesis | null): number | null => {
+  const params = genesis?.protocolParams;
+  const size = isRecord(params) ? params.maxBlockBodySize : undefined;
+  return typeof size === 'number' && Number.isInteger(size) && size > 0
+    ? size
+    : null;
+};
+
+export const readMaxBlockBodySize = (
+  nodeConfigPath: string | null,
+  readFile: ReadFile = readUtf8
+): number | null =>
+  maxBlockBodySizeOf(readShelleyGenesis(nodeConfigPath, readFile));
+
+type SlotClock = { startsAt: number; slotLengthMs: number };
+
+// When slot 0 began, in milliseconds since the Unix epoch, and how long a slot
+// lasts, from the Shelley genesis. It holds for a network whose slots have
+// had that length from its start, as those of the experimental networks do.
+const slotClockOf = (genesis: Genesis | null): SlotClock | null => {
+  const startsAt =
+    typeof genesis?.systemStart === 'string'
+      ? Date.parse(genesis.systemStart)
+      : NaN;
+  const slotLength = genesis?.slotLength;
+  return Number.isFinite(startsAt) &&
+    typeof slotLength === 'number' &&
+    Number.isFinite(slotLength) &&
+    slotLength > 0
+    ? { startsAt, slotLengthMs: slotLength * 1000 }
+    : null;
+};
+
+const tipAgeSeconds = (
+  clock: SlotClock | null,
+  slotNum: number | undefined,
+  takenAt: number
+): number | null =>
+  clock && slotNum !== undefined
+    ? (takenAt - clock.startsAt - slotNum * clock.slotLengthMs) / 1000
+    : null;
 
 // One read of the node's metrics endpoint on loopback. Rejects on any status
 // but 200, on a body over `maxBytes`, and after `timeoutMs`.
@@ -199,24 +240,28 @@ export const createNodeMetricsReader = ({
   now?: () => number;
 }): (() => Promise<NodeMetricsReading>) => {
   let settings: NodeMetricsSettings | undefined;
-  let maxBlockBodySize: number | null | undefined;
+  let genesis: Genesis | null | undefined;
   return async () => {
     if (settings === undefined)
       settings = readNodeMetricsSettings(configPath, env, readFile);
     if (settings.port == null)
       return { status: 'unavailable', reason: 'not-configured' };
-    if (maxBlockBodySize === undefined)
-      maxBlockBodySize = readMaxBlockBodySize(
-        settings.nodeConfigPath,
-        readFile
-      );
+    if (genesis === undefined)
+      genesis = readShelleyGenesis(settings.nodeConfigPath, readFile);
     try {
       const body = await fetchMetrics(settings.port);
+      const takenAt = now();
+      const metrics = parseNodeMetrics(body);
       return {
         status: 'ok',
-        takenAt: now(),
-        metrics: parseNodeMetrics(body),
-        maxBlockBodySize,
+        takenAt,
+        metrics,
+        maxBlockBodySize: maxBlockBodySizeOf(genesis),
+        tipAgeSeconds: tipAgeSeconds(
+          slotClockOf(genesis),
+          metrics.slotNum,
+          takenAt
+        ),
       };
     } catch {
       return { status: 'unavailable', reason: 'unreachable' };

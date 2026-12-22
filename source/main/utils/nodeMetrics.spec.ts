@@ -315,6 +315,45 @@ describe('createNodeMetricsReader', () => {
     expect(fetchMetrics).toHaveBeenCalledWith(12835);
   });
 
+  const withGenesis = (genesis: Record<string, unknown>) =>
+    files({
+      '/c.json': launcherConfig({
+        metrics_port: 12835,
+        args: ['run', '--config', '/n/config.json'],
+      }),
+      '/n/config.json': JSON.stringify({ ShelleyGenesisFile: 'g.json' }),
+      '/n/g.json': JSON.stringify({
+        systemStart: '2026-12-18T00:00:00Z',
+        ...genesis,
+      }),
+    });
+
+  it.each([
+    ['a slot of one second', { slotLength: 1 }, 19],
+    ['a slot of two seconds', { slotLength: 2 }, -402921],
+    ['no slot length', {}, null],
+    ['no start time', { slotLength: 1, systemStart: 'soon' }, null],
+  ])('gives the age of the tip: %s', async (_case, genesis, age) => {
+    const read = createNodeMetricsReader({
+      configPath: '/c.json',
+      env: {},
+      readFile: withGenesis(genesis),
+      fetchMetrics: async () => 'cardano_node_metrics_slotNum_int 402940',
+      now: () => Date.parse('2026-12-22T15:55:59Z'),
+    });
+    await expect(read()).resolves.toMatchObject({ tipAgeSeconds: age });
+  });
+
+  it('gives no tip age before the node reports a slot', async () => {
+    const read = createNodeMetricsReader({
+      configPath: '/c.json',
+      env: {},
+      readFile: withGenesis({ slotLength: 1 }),
+      fetchMetrics: async () => '',
+    });
+    await expect(read()).resolves.toMatchObject({ tipAgeSeconds: null });
+  });
+
   it('reads the configuration files once', async () => {
     const readFile = jest.fn(config);
     const read = createNodeMetricsReader({
